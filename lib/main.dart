@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 void main() => runApp(const SudanDesignApp());
@@ -66,10 +68,9 @@ class HomeScreen extends StatelessWidget {
             return GestureDetector(
               onTap: () {
                 if (i == 1) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const PosterStudioPage()),
-                  );
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const PosterStudioPage()));
+                } else if (i == 3) {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const PhotoEditorPage()));
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${s['title']} قادم في المرحلة القادمة')),
@@ -103,48 +104,52 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+// ==========================================
+// 1. استوديو البوسترات (متقدم - سحب وإفلات ومقاسات)
+// ==========================================
 class PosterStudioPage extends StatefulWidget {
   const PosterStudioPage({super.key});
-
   @override
   State<PosterStudioPage> createState() => _PosterStudioPageState();
 }
 
 class _PosterStudioPageState extends State<PosterStudioPage> {
   final GlobalKey _canvasKey = GlobalKey();
-  File? _image;
+  File? _bgImage;
   final TextEditingController _titleCtrl = TextEditingController(text: 'عنوان البوستر');
-  final TextEditingController _subCtrl = TextEditingController(text: 'نص فرعي');
   Color _textColor = Colors.white;
   Color _bgColor = Colors.black;
-  double _textSize = 32;
+  double _canvasW = 320;
+  double _canvasH = 420;
+  double _textSize = 28;
+  Offset _textPos = const Offset(20, 50);
 
-  Future<void> _pickImage() async {
+  final List<Map<String, dynamic>> _presets = [
+    {'name': 'بوستر', 'w': 320.0, 'h': 420.0},
+    {'name': 'إنستغرام', 'w': 320.0, 'h': 320.0},
+    {'name': 'فيسبوك', 'w': 320.0, 'h': 180.0},
+    {'name': 'ستوري', 'w': 220.0, 'h': 390.0},
+    {'name': 'كارت', 'w': 320.0, 'h': 200.0},
+  ];
+
+  Future<void> _pickBg() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() => _image = File(picked.path));
-    }
+    if (picked != null) setState(() => _bgImage = File(picked.path));
   }
 
   Future<void> _export() async {
     try {
-      final boundary =
-          _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final img = await boundary.toImage(pixelRatio: 2.0);
-      final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+      final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       final dir = await getApplicationDocumentsDirectory();
-      final file = File(
-          '${dir.path}/poster_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File('${dir.path}/poster_${DateTime.now().millisecondsSinceEpoch}.png');
       await file.writeAsBytes(bytes!.buffer.asUint8List());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم التصدير: ${file.path}')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم التصدير: ${file.path}')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل التصدير: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('فشل التصدير: $e')));
     }
   }
 
@@ -153,9 +158,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('استوديو البوسترات'),
-        actions: [
-          IconButton(icon: const Icon(Icons.download), onPressed: _export),
-        ],
+        actions: [IconButton(icon: const Icon(Icons.download), onPressed: _export)],
       ),
       body: Column(
         children: [
@@ -164,36 +167,36 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
               child: RepaintBoundary(
                 key: _canvasKey,
                 child: Container(
-                  width: 300,
-                  height: 400,
+                  width: _canvasW,
+                  height: _canvasH,
                   color: _bgColor,
                   child: Stack(
-                    fit: StackFit.expand,
                     children: [
-                      if (_image != null)
-                        Image.file(_image!, fit: BoxFit.cover),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            _titleCtrl.text,
-                            style: TextStyle(
-                              color: _textColor,
-                              fontSize: _textSize,
-                              fontWeight: FontWeight.bold,
+                      if (_bgImage != null)
+                        Positioned.fill(child: Image.file(_bgImage!, fit: BoxFit.cover)),
+                      Positioned(
+                        left: _textPos.dx,
+                        top: _textPos.dy,
+                        child: GestureDetector(
+                          onPanUpdate: (d) => setState(() {
+                            _textPos = Offset(
+                              (_textPos.dx + d.delta.dx).clamp(0, _canvasW - 100),
+                              (_textPos.dy + d.delta.dy).clamp(0, _canvasH - 50),
+                            );
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            color: Colors.transparent,
+                            child: Text(
+                              _titleCtrl.text,
+                              style: TextStyle(
+                                color: _textColor,
+                                fontSize: _textSize,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _subCtrl.text,
-                            style: TextStyle(
-                              color: _textColor,
-                              fontSize: _textSize * 0.5,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -201,66 +204,189 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
+          Container(
+            padding: const EdgeInsets.all(10),
+            color: const Color(0xFF151A22),
             child: Column(
               children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _presets.map((p) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          label: Text(p['name']),
+                          onPressed: () => setState(() {
+                            _canvasW = p['w'];
+                            _canvasH = p['h'];
+                          }),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
+                    ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية صورة')),
+                    const SizedBox(width: 8),
                     ElevatedButton.icon(
-                      onPressed: _pickImage,
-                      icon: const Icon(Icons.photo),
-                      label: const Text('اختيار صورة'),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton.icon(
-                      onPressed: () => setState(() {}),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('تحديث النص'),
+                      onPressed: () => setState(() => _bgColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]),
+                      icon: const Icon(Icons.color_lens),
+                      label: const Text('لون خلفية'),
                     ),
                   ],
                 ),
                 TextField(
                   controller: _titleCtrl,
-                  decoration: const InputDecoration(labelText: 'العنوان'),
-                  onChanged: (_) => setState(() {}),
-                ),
-                TextField(
-                  controller: _subCtrl,
-                  decoration: const InputDecoration(labelText: 'النص الفرعي'),
+                  decoration: const InputDecoration(labelText: 'نص البوستر'),
                   onChanged: (_) => setState(() {}),
                 ),
                 Row(
                   children: [
-                    const Text('حجم النص'),
+                    const Text('الحجم'),
                     Expanded(
                       child: Slider(
                         value: _textSize,
                         min: 12,
-                        max: 72,
+                        max: 60,
                         onChanged: (v) => setState(() => _textSize = v),
                       ),
                     ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    const Text('لون النص: '),
-                    ...Colors.primaries.take(6).map((c) => GestureDetector(
-                          onTap: () => setState(() => _textColor = c),
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: 24,
-                            height: 24,
-                            color: c,
-                          ),
-                        )),
+                    GestureDetector(
+                      onTap: () => setState(() => _textColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]),
+                      child: CircleAvatar(radius: 14, backgroundColor: _textColor),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 2. استوديو تعديل الصور (فلاتر حقيقية)
+// ==========================================
+class PhotoEditorPage extends StatefulWidget {
+  const PhotoEditorPage({super.key});
+  @override
+  State<PhotoEditorPage> createState() => _PhotoEditorPageState();
+}
+
+class _PhotoEditorPageState extends State<PhotoEditorPage> {
+  File? _imageFile;
+  Uint8List? _editedBytes;
+  bool _isLoading = false;
+
+  Future<void> _pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() {
+        _imageFile = File(picked.path);
+        _editedBytes = null;
+      });
+    }
+  }
+
+  Future<void> _applyFilter(String filter) async {
+    if (_imageFile == null) return;
+    setState(() => _isLoading = true);
+    try {
+      final bytes = await _imageFile!.readAsBytes();
+      img.Image? image = img.decodeImage(bytes);
+      if (image == null) return;
+
+      if (filter == 'gray') {
+        image = img.grayscale(image);
+      } else if (filter == 'bright') {
+        image = img.adjustColor(image, brightness: 1.3);
+      } else if (filter == 'contrast') {
+        image = img.adjustColor(image, contrast: 1.5);
+      } else if (filter == 'warm') {
+        image = img.adjustColor(image, saturation: 1.3);
+      }
+      final encoded = Uint8List.fromList(img.encodeJpg(image));
+      setState(() => _editedBytes = encoded);
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _saveEdited() async {
+    if (_editedBytes == null) return;
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/edited_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    await file.writeAsBytes(_editedBytes!);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم الحفظ: ${file.path}')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('استوديو الصور'),
+        actions: [
+          IconButton(icon: const Icon(Icons.save), onPressed: _saveEdited),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: _isLoading
+                  ? const CircularProgressIndicator()
+                  : _editedBytes != null
+                      ? Image.memory(_editedBytes!)
+                      : _imageFile != null
+                          ? Image.file(_imageFile!)
+                          : const Text('اختر صورة للبدء'),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(10),
+            color: const Color(0xFF151A22),
+            child: Column(
+              children: [
+                ElevatedButton.icon(onPressed: _pickImage, icon: const Icon(Icons.photo), label: const Text('اختيار صورة')),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _filterBtn('أصلي', 'orig'),
+                      _filterBtn('أبيض وأسود', 'gray'),
+                      _filterBtn('ساطع', 'bright'),
+                      _filterBtn('تباين', 'contrast'),
+                      _filterBtn('دافئ', 'warm'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterBtn(String label, String type) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        label: Text(label),
+        onPressed: () {
+          if (type == 'orig') {
+            setState(() => _editedBytes = null);
+          } else {
+            _applyFilter(type);
+          }
+        },
       ),
     );
   }
