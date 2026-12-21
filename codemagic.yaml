@@ -11,10 +11,19 @@ workflows:
           if [ ! -d "android" ]; then
             flutter create --platforms=android --project-name sudan_design_studio_pro .
           fi
-      - name: Disable Lint to bypass image_picker crash
+      - name: Disable Lint via Python
         script: |
-          # تعطيل فحص Lint في ملف build.gradle الخاص بالتطبيق
-          sed -i '/android {/a \    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }' android/app/build.gradle
+          python3 -c "
+          import re
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          if 'lintOptions' not in s:
+              s = re.sub(r'(android\s*\{)', r'\1\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }', s, count=1)
+              open(p, 'w').write(s)
+              print('Lint config added successfully.')
+          else:
+              print('Lint config already exists.')
+          "
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build APK
