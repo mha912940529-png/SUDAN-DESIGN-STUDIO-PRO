@@ -1,279 +1,247 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
-void main() {
-  runApp(const DesignApp());
-}
+void main() => runApp(const SudanDesignApp());
 
-// 1. تشغيل التطبيق
-class DesignApp extends StatelessWidget {
-  const DesignApp({super.key});
-
+class SudanDesignApp extends StatelessWidget {
+  const SudanDesignApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'SUDAN DESIGN STUDIO PRO',
       debugShowCheckedModeBanner: false,
-      title: 'Sudan Design Studio Pro',
-      theme: ThemeData.dark(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.cyan,
+      theme: ThemeData.dark().copyWith(
+        primaryColor: Colors.blueAccent,
+        scaffoldBackgroundColor: const Color(0xFF0E1116),
       ),
-      home: const EditorPage(),
+      home: const HomeScreen(),
     );
   }
 }
 
-// 2. نموذج عنصر النص
-class TextItem {
-  TextItem(
-    this.text,
-    this.position, {
-    this.size = 28,
-    this.color = Colors.black,
-  });
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
-  String text;
-  Offset position;
-  double size;
-  Color color;
-}
+  final List<Map<String, dynamic>> studios = const [
+    {'title': 'استوديو الصحف', 'icon': Icons.menu_book, 'color': Colors.orange},
+    {'title': 'استوديو البوسترات', 'icon': Icons.image, 'color': Colors.blue},
+    {'title': 'استوديو الكروت', 'icon': Icons.credit_card, 'color': Colors.purple},
+    {'title': 'استوديو الصور', 'icon': Icons.photo_filter, 'color': Colors.teal},
+    {'title': 'استوديو الشعارات', 'icon': Icons.draw, 'color': Colors.red},
+    {'title': 'استوديو السوشيال', 'icon': Icons.phone_android, 'color': Colors.green},
+    {'title': 'استوديو الكتب', 'icon': Icons.library_books, 'color': Colors.amber},
+  ];
 
-// 3. شاشة المحرر
-class EditorPage extends StatefulWidget {
-  const EditorPage({super.key});
-
-  @override
-  State<EditorPage> createState() => _EditorPageState();
-}
-
-class _EditorPageState extends State<EditorPage> {
-  final List<TextItem> items = [];
-
-  int? selected;
-
-  Size pageSize = const Size(595, 842);
-
-  final TransformationController transform =
-      TransformationController();
-
-  // 4. إضافة النصوص
-  Future<void> addText() async {
-    final controller = TextEditingController(
-      text: 'عنوان جديد',
-    );
-
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('إضافة نص'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textDirection: TextDirection.rtl,
-            maxLines: 3,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx, controller.text);
-              },
-              child: const Text('إضافة'),
-            ),
-          ],
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (result != null && result.trim().isNotEmpty) {
-      setState(() {
-        items.add(
-          TextItem(
-            result,
-            const Offset(60, 80),
-          ),
-        );
-
-        selected = items.length - 1;
-      });
-    }
-  }
-
-  // 5. حذف العنصر
-  void deleteSelected() {
-    if (selected == null) return;
-
-    setState(() {
-      items.removeAt(selected!);
-      selected = null;
-    });
-  }
-
-  // 6. واجهة التطبيق
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SUDAN DESIGN STUDIO'),
-        actions: [
-          IconButton(
-            tooltip: 'حذف العنصر',
-            onPressed:
-                selected == null ? null : deleteSelected,
-            icon: const Icon(Icons.delete_outline),
-          ),
-
-          // 7. مقاسات التصميم
-          PopupMenuButton<Size>(
-            tooltip: 'حجم الصفحة',
-            onSelected: (size) {
-              setState(() {
-                pageSize = size;
-              });
-            },
-            itemBuilder: (_) {
-              return [
-                const PopupMenuItem(
-                  value: Size(595, 842),
-                  child: Text('A4 عمودي'),
-                ),
-                const PopupMenuItem(
-                  value: Size(842, 595),
-                  child: Text('A4 أفقي'),
-                ),
-                const PopupMenuItem(
-                  value: Size(1080, 1080),
-                  child: Text('بوستر مربع'),
-                ),
-              ];
-            },
-          ),
-        ],
+        title: const Text('SUDAN DESIGN STUDIO PRO'),
+        centerTitle: true,
       ),
-
-      // 8. مساحة التصميم
-      body: Container(
-        color: const Color(0xff252932),
-        child: InteractiveViewer(
-          transformationController: transform,
-          constrained: false,
-          minScale: 0.2,
-          maxScale: 5,
-          boundaryMargin: const EdgeInsets.all(1000),
-          child: Padding(
-            padding: const EdgeInsets.all(80),
-            child: Container(
-              width: pageSize.width,
-              height: pageSize.height,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black54,
-                    blurRadius: 20,
-                  ),
-                ],
-              ),
-
-              // 9. عناصر التصميم
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Positioned(
-                      left: items[i].position.dx,
-                      top: items[i].position.dy,
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            selected = i;
-                          });
-                        },
-                        onPanUpdate: (details) {
-                          setState(() {
-                            items[i].position +=
-                                details.delta /
-                                transform.value
-                                    .getMaxScaleOnAxis();
-                          });
-                        },
-                        child: Container(
-                          constraints: BoxConstraints(
-                            maxWidth: pageSize.width - 30,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: selected == i
-                                  ? Colors.blue
-                                  : Colors.transparent,
-                              width: 2,
-                            ),
-                          ),
-                          child: Text(
-                            items[i].text,
-                            textDirection:
-                                TextDirection.rtl,
-                            style: TextStyle(
-                              fontSize: items[i].size,
-                              color: items[i].color,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: GridView.builder(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.1,
           ),
-        ),
-      ),
-
-      // 10. شريط الأدوات
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              FilledButton.icon(
-                onPressed: addText,
-                icon: const Icon(Icons.text_fields),
-                label: const Text('إضافة نص'),
-              ),
-              const SizedBox(width: 12),
-              const Text('حجم الخط'),
-              Expanded(
-                child: Slider(
-                  min: 12,
-                  max: 100,
-                  value: selected == null
-                      ? 28
-                      : items[selected!].size,
-                  onChanged: selected == null
-                      ? null
-                      : (value) {
-                          setState(() {
-                            items[selected!].size =
-                                value;
-                          });
-                        },
+          itemCount: studios.length,
+          itemBuilder: (context, i) {
+            final s = studios[i];
+            return GestureDetector(
+              onTap: () {
+                if (i == 1) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PosterStudioPage()),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${s['title']} قادم في المرحلة القادمة')),
+                  );
+                }
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1F27),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: s['color'].withOpacity(0.5)),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(s['icon'], size: 42, color: s['color']),
+                    const SizedBox(height: 10),
+                    Text(s['title'], textAlign: TextAlign.center),
+                  ],
                 ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+class PosterStudioPage extends StatefulWidget {
+  const PosterStudioPage({super.key});
+  @override
+  State<PosterStudioPage> createState() => _PosterStudioPageState();
+}
+
+class _PosterStudioPageState extends State<PosterStudioPage> {
+  final GlobalKey _canvasKey = GlobalKey();
+  File? _image;
+  final TextEditingController _titleCtrl = TextEditingController(text: 'عنوان البوستر');
+  final TextEditingController _subCtrl = TextEditingController(text: 'نص فرعي');
+  Color _textColor = Colors.white;
+  double _textSize = 32;
+
+  Future<void> _pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() => _image = File(picked.path));
+    }
+  }
+
+  Future<void> _export() async {
+    try {
+      final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await boundary.toImage(pixelRatio: 2.0);
+      final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/poster_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم التصدير: ${file.path}')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل التصدير: $e')),
+      );
+    }
+  }
 
   @override
-  void dispose() {
-    transform.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('استوديو البوسترات'),
+        actions: [
+          IconButton(icon: const Icon(Icons.download), onPressed: _export),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: RepaintBoundary(
+                key: _canvasKey,
+                child: Container(
+                  width: 300,
+                  height: 400,
+                  color: Colors.black,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_image != null)
+                        Image.file(_image!, fit: BoxFit.cover),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _titleCtrl.text,
+                            style: TextStyle(
+                              color: _textColor,
+                              fontSize: _textSize,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _subCtrl.text,
+                            style: TextStyle(color: _textColor, fontSize: _textSize * 0.5),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: _pickImage,
+                      icon: const Icon(Icons.photo),
+                      label: const Text('اختيار صورة'),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      onPressed: () => setState(() {}),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('تحديث النص'),
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: _titleCtrl,
+                  decoration: const InputDecoration(labelText: 'العنوان'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                TextField(
+                  controller: _subCtrl,
+                  decoration: const InputDecoration(labelText: 'النص الفرعي'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                Row(
+                  children: [
+                    const Text('حجم النص'),
+                    Expanded(
+                      child: Slider(
+                        value: _textSize,
+                        min: 12,
+                        max: 72,
+                        onChanged: (v) => setState(() => _textSize = v),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    const Text('لون النص: '),
+                    ...Colors.primaries.map((c) => GestureDetector(
+                          onTap: () => setState(() => _textColor = c),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: 24,
+                            height: 24,
+                            color: c,
+                          ),
+                        )),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
