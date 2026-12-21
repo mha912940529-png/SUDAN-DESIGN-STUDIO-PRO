@@ -6,6 +6,11 @@ workflows:
     environment:
       flutter: stable
     scripts:
+      - name: Generate Android folder automatically
+        script: |
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --project-name sudan_design_studio_pro .
+          fi
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build APK
