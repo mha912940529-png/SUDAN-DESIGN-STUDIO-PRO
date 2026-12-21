@@ -11,18 +11,28 @@ workflows:
           if [ ! -d "android" ]; then
             flutter create --platforms=android --project-name sudan_design_studio_pro .
           fi
-      - name: Disable Lint via Python
+      - name: Disable Lint (supports both Groovy and Kotlin DSL)
         script: |
           python3 -c "
-          import re
-          p = 'android/app/build.gradle'
-          s = open(p).read()
-          if 'lintOptions' not in s:
-              s = re.sub(r'(android\s*\{)', r'\1\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }', s, count=1)
-              open(p, 'w').write(s)
-              print('Lint config added successfully.')
-          else:
+          import os, re
+          paths = ['android/app/build.gradle', 'android/app/build.gradle.kts']
+          target = next((p for p in paths if os.path.exists(p)), None)
+          if not target:
+              print('ERROR: build.gradle not found in android/app/')
+              exit(1)
+          print(f'Found: {target}')
+          s = open(target).read()
+          if 'lintOptions' in s or 'lint {' in s:
               print('Lint config already exists.')
+          else:
+              # Groovy DSL
+              if target.endswith('.gradle'):
+                  s = re.sub(r'(android\s*\{)', r'\1\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }', s, count=1)
+              # Kotlin DSL
+              else:
+                  s = re.sub(r'(android\s*\{)', r'\1\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', s, count=1)
+              open(target, 'w').write(s)
+              print('Lint config added successfully.')
           "
       - name: Get Flutter packages
         script: flutter pub get
