@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -10,6 +9,7 @@ void main() => runApp(const SudanDesignApp());
 
 class SudanDesignApp extends StatelessWidget {
   const SudanDesignApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -18,6 +18,10 @@ class SudanDesignApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         primaryColor: Colors.blueAccent,
         scaffoldBackgroundColor: const Color(0xFF0E1116),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF151A22),
+          elevation: 0,
+        ),
       ),
       home: const HomeScreen(),
     );
@@ -41,7 +45,10 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SUDAN DESIGN STUDIO PRO'),
+        title: const Text(
+          'SUDAN DESIGN STUDIO PRO',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
       ),
       body: Padding(
@@ -80,7 +87,11 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Icon(s['icon'], size: 42, color: s['color']),
                     const SizedBox(height: 10),
-                    Text(s['title'], textAlign: TextAlign.center),
+                    Text(
+                      s['title'],
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
                   ],
                 ),
               ),
@@ -94,6 +105,7 @@ class HomeScreen extends StatelessWidget {
 
 class PosterStudioPage extends StatefulWidget {
   const PosterStudioPage({super.key});
+
   @override
   State<PosterStudioPage> createState() => _PosterStudioPageState();
 }
@@ -104,6 +116,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
   final TextEditingController _titleCtrl = TextEditingController(text: 'عنوان البوستر');
   final TextEditingController _subCtrl = TextEditingController(text: 'نص فرعي');
   Color _textColor = Colors.white;
+  Color _bgColor = Colors.black;
   double _textSize = 32;
 
   Future<void> _pickImage() async {
@@ -115,16 +128,20 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
 
   Future<void> _export() async {
     try {
-      final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final boundary =
+          _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await boundary.toImage(pixelRatio: 2.0);
       final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
       final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/poster_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File(
+          '${dir.path}/poster_${DateTime.now().millisecondsSinceEpoch}.png');
       await file.writeAsBytes(bytes!.buffer.asUint8List());
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تم التصدير: ${file.path}')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('فشل التصدير: $e')),
       );
@@ -149,7 +166,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
                 child: Container(
                   width: 300,
                   height: 400,
-                  color: Colors.black,
+                  color: _bgColor,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -170,7 +187,10 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
                           const SizedBox(height: 8),
                           Text(
                             _subCtrl.text,
-                            style: TextStyle(color: _textColor, fontSize: _textSize * 0.5),
+                            style: TextStyle(
+                              color: _textColor,
+                              fontSize: _textSize * 0.5,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -226,7 +246,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
                 Row(
                   children: [
                     const Text('لون النص: '),
-                    ...Colors.primaries.map((c) => GestureDetector(
+                    ...Colors.primaries.take(6).map((c) => GestureDetector(
                           onTap: () => setState(() => _textColor = c),
                           child: Container(
                             margin: const EdgeInsets.symmetric(horizontal: 4),
