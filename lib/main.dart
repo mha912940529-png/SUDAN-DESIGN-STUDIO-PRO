@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 void main() => runApp(const SudanDesignApp());
 
@@ -69,8 +70,12 @@ class HomeScreen extends StatelessWidget {
               onTap: () {
                 if (i == 1) {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const PosterStudioPage()));
+                } else if (i == 2) {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const CardStudioPage()));
                 } else if (i == 3) {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const PhotoEditorPage()));
+                } else if (i == 5) {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const SocialStudioPage()));
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${s['title']} قادم في المرحلة القادمة')),
@@ -105,7 +110,7 @@ class HomeScreen extends StatelessWidget {
 }
 
 // ==========================================
-// 1. استوديو البوسترات (متقدم - سحب وإفلات ومقاسات)
+// استوديو البوسترات (المرحلة الثانية)
 // ==========================================
 class PosterStudioPage extends StatefulWidget {
   const PosterStudioPage({super.key});
@@ -189,11 +194,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
                             color: Colors.transparent,
                             child: Text(
                               _titleCtrl.text,
-                              style: TextStyle(
-                                color: _textColor,
-                                fontSize: _textSize,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: TextStyle(color: _textColor, fontSize: _textSize, fontWeight: FontWeight.bold),
                             ),
                           ),
                         ),
@@ -229,12 +230,12 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية صورة')),
+                    ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية')),
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
                       onPressed: () => setState(() => _bgColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]),
                       icon: const Icon(Icons.color_lens),
-                      label: const Text('لون خلفية'),
+                      label: const Text('لون'),
                     ),
                   ],
                 ),
@@ -270,7 +271,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
 }
 
 // ==========================================
-// 2. استوديو تعديل الصور (فلاتر حقيقية)
+// استوديو تعديل الصور (المرحلة الثانية)
 // ==========================================
 class PhotoEditorPage extends StatefulWidget {
   const PhotoEditorPage({super.key});
@@ -331,9 +332,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('استوديو الصور'),
-        actions: [
-          IconButton(icon: const Icon(Icons.save), onPressed: _saveEdited),
-        ],
+        actions: [IconButton(icon: const Icon(Icons.save), onPressed: _saveEdited)],
       ),
       body: Column(
         children: [
@@ -387,6 +386,273 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
             _applyFilter(type);
           }
         },
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 3. استوديو الكروت + QR (المرحلة الثالثة)
+// ==========================================
+class CardStudioPage extends StatefulWidget {
+  const CardStudioPage({super.key});
+  @override
+  State<CardStudioPage> createState() => _CardStudioPageState();
+}
+
+class _CardStudioPageState extends State<CardStudioPage> {
+  final GlobalKey _canvasKey = GlobalKey();
+  final TextEditingController _nameCtrl = TextEditingController(text: 'اسمك هنا');
+  final TextEditingController _titleCtrl = TextEditingController(text: 'مصمم جرافيك');
+  final TextEditingController _qrDataCtrl = TextEditingController(text: 'https://github.com');
+  Color _cardColor = const Color(0xFF1F2937);
+  Color _textColor = Colors.white;
+  bool _isBack = false;
+
+  Future<void> _exportCard() async {
+    try {
+      final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/card_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ الكارت: ${file.path}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('فشل الحفظ: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('استوديو الكروت'),
+        actions: [IconButton(icon: const Icon(Icons.download), onPressed: _exportCard)],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: RepaintBoundary(
+                key: _canvasKey,
+                child: Container(
+                  width: 320,
+                  height: 190,
+                  decoration: BoxDecoration(
+                    color: _cardColor,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: _isBack
+                      ? Center(
+                          child: QrImageView(
+                            data: _qrDataCtrl.text,
+                            size: 130,
+                            backgroundColor: Colors.white,
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(_nameCtrl.text, style: TextStyle(color: _textColor, fontSize: 22, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 6),
+                            Text(_titleCtrl.text, style: TextStyle(color: _textColor.withOpacity(0.8), fontSize: 14)),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(10),
+            color: const Color(0xFF151A22),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('الوجه الأمامي'),
+                      selected: !_isBack,
+                      onSelected: (_) => setState(() => _isBack = false),
+                    ),
+                    ChoiceChip(
+                      label: const Text('الوجه الخلفي (QR)'),
+                      selected: _isBack,
+                      onSelected: (_) => setState(() => _isBack = true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (!_isBack) ...[
+                  TextField(
+                    controller: _nameCtrl,
+                    decoration: const InputDecoration(labelText: 'الاسم'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  TextField(
+                    controller: _titleCtrl,
+                    decoration: const InputDecoration(labelText: 'المسمى الوظيفي'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ] else ...[
+                  TextField(
+                    controller: _qrDataCtrl,
+                    decoration: const InputDecoration(labelText: 'رابط أو نص الـ QR'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                Row(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () => setState(() => _cardColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]),
+                      child: const Text('تغيير لون الكارت'),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      onPressed: () => setState(() => _textColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]),
+                      child: const Text('لون النص'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 4. استوديو السوشيال ميديا (المرحلة الثالثة)
+// ==========================================
+class SocialStudioPage extends StatefulWidget {
+  const SocialStudioPage({super.key});
+  @override
+  State<SocialStudioPage> createState() => _SocialStudioPageState();
+}
+
+class _SocialStudioPageState extends State<SocialStudioPage> {
+  final GlobalKey _canvasKey = GlobalKey();
+  File? _bgImage;
+  final TextEditingController _captionCtrl = TextEditingController(text: 'منشور جديد');
+  Color _bgColor = const Color(0xFF0B3D91);
+  Color _textColor = Colors.white;
+  double _canvasW = 320;
+  double _canvasH = 320;
+
+  final List<Map<String, dynamic>> _socialPresets = [
+    {'name': 'فيسبوك منشور', 'w': 320.0, 'h': 320.0},
+    {'name': 'غلاف فيسبوك', 'w': 320.0, 'h': 120.0},
+    {'name': 'إنستغرام مربع', 'w': 320.0, 'h': 320.0},
+    {'name': 'إنستغرام ستوري', 'w': 200.0, 'h': 356.0},
+    {'name': 'يوتيوب ثامنيل', 'w': 320.0, 'h': 180.0},
+  ];
+
+  Future<void> _pickBg() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) setState(() => _bgImage = File(picked.path));
+  }
+
+  Future<void> _export() async {
+    try {
+      final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/social_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم التصدير: ${file.path}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('فشل التصدير: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('استوديو السوشيال ميديا'),
+        actions: [IconButton(icon: const Icon(Icons.download), onPressed: _export)],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: RepaintBoundary(
+                key: _canvasKey,
+                child: Container(
+                  width: _canvasW,
+                  height: _canvasH,
+                  color: _bgColor,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_bgImage != null) Image.file(_bgImage!, fit: BoxFit.cover),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            _captionCtrl.text,
+                            style: TextStyle(color: _textColor, fontSize: 24, fontWeight: FontWeight.bold),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(10),
+            color: const Color(0xFF151A22),
+            child: Column(
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _socialPresets.map((p) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          label: Text(p['name']),
+                          onPressed: () => setState(() {
+                            _canvasW = p['w'];
+                            _canvasH = p['h'];
+                          }),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                Row(
+                  children: [
+                    ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية')),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () => setState(() => _bgColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]),
+                      child: const Text('لون'),
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: _captionCtrl,
+                  decoration: const InputDecoration(labelText: 'نص المنشور'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
