@@ -1,0 +1,16 @@
+name: sudan_design_studio
+description: Sudan Design Studio Pro
+publish_to: none
+
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  
