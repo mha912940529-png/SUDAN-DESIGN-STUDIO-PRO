@@ -16,6 +16,72 @@ workflows:
           M=android/app/src/main/AndroidManifest.xml
           perl -pi -e 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
           perl -pi -e 's|android:label="sudan_design_studio"|android:label="Sudan Design Studio"|' $M
+      - name: Change home title
+        script: |
+          perl -pi -e 's/ماذا ستبتكر اليوم؟/ابدأ مشروعك/' lib/main.dart
+      - name: Download fonts
+        script: |
+          python3 - <<'EOF'
+          import os, subprocess, urllib.parse
+
+          BASE = 'https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/'
+          W = {'Regular': 400, 'Light': 300, 'Medium': 500, 'Bold': 700, 'ExtraBold': 800, 'Black': 900}
+
+          def static(folder, stem, styles):
+              return [(f'{folder}/{stem}-{s}.ttf', W[s]) for s in styles.split()]
+
+          def var(folder, stem, axes='wght'):
+              return [(f'{folder}/{stem}[{axes}].ttf', None)]
+
+          fonts = {
+              'Aref Ruqaa': static('arefruqaa', 'ArefRuqaa', 'Regular Bold'),
+              'Amiri': static('amiri', 'Amiri', 'Regular Bold'),
+              'Noto Naskh Arabic': var('notonaskharabic', 'NotoNaskhArabic'),
+              'Scheherazade New': static('scheherazadenew', 'ScheherazadeNew', 'Regular Bold'),
+              'Lateef': static('lateef', 'Lateef', 'Light Regular Bold'),
+              'Harmattan': static('harmattan', 'Harmattan', 'Regular Bold'),
+              'Markazi Text': var('markazitext', 'MarkaziText'),
+              'Mirza': static('mirza', 'Mirza', 'Regular Bold'),
+              'Cairo': var('cairo', 'Cairo', 'slnt,wght'),
+              'Tajawal': static('tajawal', 'Tajawal', 'Light Regular Medium Bold Black'),
+              'Almarai': static('almarai', 'Almarai', 'Light Regular Bold ExtraBold'),
+              'IBM Plex Sans Arabic': static('ibmplexsansarabic', 'IBMPlexSansArabic', 'Light Regular Bold'),
+              'Readex Pro': var('readexpro', 'ReadexPro', 'HEXP,wght'),
+              'Vazirmatn': var('vazirmatn', 'Vazirmatn'),
+              'Mada': var('mada', 'Mada'),
+              'Changa': var('changa', 'Changa'),
+              'El Messiri': var('elmessiri', 'ElMessiri'),
+              'Alexandria': var('alexandria', 'Alexandria'),
+              'Reem Kufi': var('reemkufi', 'ReemKufi'),
+              'Noto Kufi Arabic': var('notokufiarabic', 'NotoKufiArabic'),
+              'Kufam': var('kufam', 'Kufam'),
+              'Qahiri': static('qahiri', 'Qahiri', 'Regular'),
+              'Lalezar': static('lalezar', 'Lalezar', 'Regular'),
+              'Rakkas': static('rakkas', 'Rakkas', 'Regular'),
+              'Jomhuria': static('jomhuria', 'Jomhuria', 'Regular'),
+              'Katibeh': static('katibeh', 'Katibeh', 'Regular'),
+              'Lemonada': var('lemonada', 'Lemonada'),
+              'Marhey': var('marhey', 'Marhey'),
+              'Blaka': static('blaka', 'Blaka', 'Regular'),
+              'Gulzar': static('gulzar', 'Gulzar', 'Regular'),
+              'Noto Nastaliq Urdu': var('notonastaliqurdu', 'NotoNastaliqUrdu'),
+          }
+
+          os.makedirs('assets/fonts', exist_ok=True)
+          lines = ['', '  fonts:']
+          for family, files in fonts.items():
+              lines += [f'    - family: {family}', '      fonts:']
+              for i, (path, weight) in enumerate(files):
+                  dest = f"assets/fonts/{family.replace(' ', '')}{i}.ttf"
+                  url = BASE + urllib.parse.quote(path)
+                  subprocess.run(['curl', '-fsSL', '--retry', '3', '-o', dest, url], check=True)
+                  lines.append(f'        - asset: {dest}')
+                  if weight:
+                      lines.append(f'          weight: {weight}')
+
+          with open('pubspec.yaml', 'a') as f:
+              f.write('\n'.join(lines) + '\n')
+          EOF
       - name: Get packages
         script: flutter pub get
       - name: Build APK
