@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -38,7 +39,7 @@ class Layer {
       'color': type == 'frame' ? 0xFFD4AF37 : 0xFF2D7FF9,
       'font': 'Cairo',
       'weight': 500,
-      'thickness': 8.0,
+      'thickness': type == 'frame' ? 18.0 : 8.0,
       'filled': true,
       'stroke': false,
       'shadow': false,
@@ -143,12 +144,54 @@ class _EditorScreenState extends State<EditorScreen> {
   bool _dirty = false;
   double _startScale = 1;
   double _startRotation = 0;
+  final _undo = <String>[];
+  final _redo = <String>[];
+  String? _lastTag;
+  DateTime _lastTime = DateTime.now();
 
   Project get p => widget.project;
 
-  void _change(VoidCallback fn) => setState(() {
+  String _snapshot() => jsonEncode(p.toJson());
+
+  // tag يدمج الحركة المستمرة (سحب أو منزلق) في خطوة تراجع واحدة
+  void _change(VoidCallback fn, {String? tag}) => setState(() {
+        final now = DateTime.now();
+        final merge = tag != null &&
+            tag == _lastTag &&
+            now.difference(_lastTime).inMilliseconds < 600;
+        if (!merge) {
+          _undo.add(_snapshot());
+          if (_undo.length > 40) _undo.removeAt(0);
+          _redo.clear();
+        }
+        _lastTag = tag;
+        _lastTime = now;
         fn();
         _dirty = true;
+      });
+
+  void _travel(List<String> from, List<String> to) {
+    if (from.isEmpty) return;
+    setState(() {
+      to.add(_snapshot());
+      final old = Project.fromJson(
+          jsonDecode(from.removeLast()) as Map<String, dynamic>);
+      p.layers
+        ..clear()
+        ..addAll(old.layers);
+      p.color = old.color;
+      p.gradient = old.gradient;
+      p.pattern = old.pattern;
+      p.image = old.image;
+      _selected = null;
+      _lastTag = null;
+      _dirty = true;
+    });
+  }
+
+  void _delete(Layer layer) => _change(() {
+        p.layers.removeWhere((l) => l.id == layer.id);
+        _selected = null;
       });
 
   void _add(String type, String value, {double w = 200, double h = 200}) {
@@ -289,18 +332,21 @@ class _EditorScreenState extends State<EditorScreen> {
     final target = _selected;
     final f = await pickFrame(context);
     if (f == null) return;
-    _add('frame', f, w: 320, h: 320);
-    if (target != null && target.type != 'frame') {
-      _change(() {
+    _change(() {
+      final frame =
+          Layer.create('frame', f, p.w / 2, p.h / 2, w: 320, h: 320);
+      if (target != null && target.type != 'frame') {
         for (final k in ['x', 'y', 'rotation', 'scale']) {
-          _selected!.data[k] = target.data[k];
+          frame.data[k] = target.data[k];
         }
-        _selected!.data['w'] = target.number('w') + 16;
+        frame.data['w'] = target.number('w') + 36;
         if (target.type != 'text') {
-          _selected!.data['h'] = target.number('h') + 16;
+          frame.data['h'] = target.number('h') + 36;
         }
-      });
-    }
+      }
+      p.layers.add(frame);
+      _selected = frame;
+    });
   }
 
   Future<int?> _pickColor() {
@@ -384,7 +430,26 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _font() async {
-    final f = await _pick({for (final f in FontManager.all) f: f});
+    final current = _selected?.font;
+    final f = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => ListView.builder(
+        itemCount: FontManager.all.length,
+        itemBuilder: (ctx, i) {
+          final name = FontManager.all[i];
+          return ListTile(
+            title: Text(
+              'أبجد هوز - $name',
+              style: FontManager.style(name, const TextStyle(fontSize: 20)),
+            ),
+            trailing: name == current
+                ? const Icon(Icons.check_circle, color: Colors.green)
+                : null,
+            onTap: () => Navigator.pop(ctx, name),
+          );
+        },
+      ),
+    );
     if (f != null) _change(() => _selected?.data['font'] = f);
   }
 
@@ -446,7 +511,8 @@ class _EditorScreenState extends State<EditorScreen> {
                     max: max,
                     value: layer.number(key).clamp(min, max).toDouble(),
                     onChanged: (v) {
-                      _change(() => layer.data[key] = v);
+                      _change(() => layer.data[key] = v,
+                          tag: '$key${layer.id}');
                       setSheet(() {});
                     },
                   ),
@@ -593,6 +659,7 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _layer(Layer l) {
+    final selected = _selected?.id == l.id;
     return Positioned(
       key: ValueKey(l.id),
       left: l.number('x'),
@@ -630,17 +697,39 @@ class _EditorScreenState extends State<EditorScreen> {
                     final r = _startRotation + d.rotation;
                     l.data['rotation'] = atan2(sin(r), cos(r));
                   }
-                });
+                }, tag: 'drag${l.id}');
               },
-              child: Container(
-                foregroundDecoration: _selected == l
-                    ? BoxDecoration(
-                        border: Border.all(color: Colors.blueAccent, width: 2))
-                    : null,
-                child: Opacity(
-                  opacity: l.number('opacity'),
-                  child: _content(l),
-                ),
+              child: Stack(
+                children: [
+                  Container(
+                    foregroundDecoration: selected
+                        ? BoxDecoration(
+                            border:
+                                Border.all(color: Colors.blueAccent, width: 2))
+                        : null,
+                    child: Opacity(
+                      opacity: l.number('opacity'),
+                      child: _content(l),
+                    ),
+                  ),
+                  if (selected)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Transform.scale(
+                        scale: 1 / l.number('scale'),
+                        alignment: Alignment.topLeft,
+                        child: GestureDetector(
+                          onTap: () => _delete(l),
+                          child: const CircleAvatar(
+                            radius: 22,
+                            backgroundColor: Colors.red,
+                            child: Icon(Icons.close, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -677,16 +766,37 @@ class _EditorScreenState extends State<EditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(p.name, style: const TextStyle(fontSize: 15)),
           actions: [
             IconButton(
+              tooltip: 'تراجع',
+              icon: const Icon(Icons.undo),
+              onPressed:
+                  _undo.isEmpty ? null : () => _travel(_undo, _redo),
+            ),
+            IconButton(
+              tooltip: 'إعادة',
+              icon: const Icon(Icons.redo),
+              onPressed:
+                  _redo.isEmpty ? null : () => _travel(_redo, _undo),
+            ),
+            IconButton(
+              tooltip: 'حذف',
+              icon: const Icon(Icons.delete),
+              onPressed: s == null ? null : () => _delete(s),
+            ),
+            IconButton(
+              tooltip: 'حفظ',
               icon: const Icon(Icons.save),
               onPressed: () async {
                 await _save();
                 _message('تم حفظ المشروع');
               },
             ),
-            IconButton(icon: const Icon(Icons.ios_share), onPressed: _export),
+            IconButton(
+              tooltip: 'تصدير',
+              icon: const Icon(Icons.ios_share),
+              onPressed: _export,
+            ),
           ],
         ),
         body: GestureDetector(
@@ -751,16 +861,6 @@ class _EditorScreenState extends State<EditorScreen> {
                       s == null ? null : () => _move(1)),
                   _tool(Icons.flip_to_back, 'للخلف',
                       s == null ? null : () => _move(-1)),
-                  _tool(
-                    Icons.delete,
-                    'حذف',
-                    s == null
-                        ? null
-                        : () => _change(() {
-                              p.layers.remove(s);
-                              _selected = null;
-                            }),
-                  ),
                 ],
               ),
             ),
