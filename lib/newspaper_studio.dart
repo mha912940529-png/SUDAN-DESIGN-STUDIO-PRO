@@ -7,20 +7,20 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background_manager.dart';
+import 'emoji_keyboard.dart';
 import 'font_manager.dart';
 import 'photo_studio.dart';
+import 'shapes.dart';
 import 'tools_data.dart';
 
 typedef Json = Map<String, dynamic>;
 
-// المقاسات بالمليمتر
 const _sizes = <String, (double, double)>{
   'A4': (210, 297),
   'A3': (297, 420),
@@ -32,6 +32,7 @@ const _sizes = <String, (double, double)>{
 };
 
 const _pt = 72 / 25.4;
+const _m = 24.0; // هامش الصفحة
 
 Json _blank() => <String, dynamic>{
       'size': 'A4',
@@ -41,6 +42,48 @@ Json _blank() => <String, dynamic>{
     };
 
 double _n(Json e, String k) => (e[k] as num).toDouble();
+
+Json _box(String type, double x, double y, double w, double h,
+        [Json extra = const {}]) =>
+    <String, dynamic>{
+      'type': type,
+      'x': x,
+      'y': y,
+      'w': w,
+      'h': h,
+      'color': 0xFF000000,
+      ...extra,
+    };
+
+Json _textBox(double x, double y, double w, double h, String text,
+        {double size = 14,
+        String font = 'Amiri',
+        bool bold = false,
+        String align = 'justify',
+        int color = 0xFF000000}) =>
+    _box('text', x, y, w, h, {
+      'text': text,
+      'font': font,
+      'size': size,
+      'spacing': 1.5,
+      'bold': bold,
+      'italic': false,
+      'underline': false,
+      'align': align,
+      'wrap': true,
+      'bg': 0,
+      'color': color,
+    });
+
+Json _shapeBox(
+        String shape, double x, double y, double w, double h, int color,
+        {bool filled = true, double thickness = 2}) =>
+    _box('shape', x, y, w, h, {
+      'shape': shape,
+      'color': color,
+      'filled': filled,
+      'thickness': thickness,
+    });
 
 class NewspaperStudio extends StatefulWidget {
   const NewspaperStudio({super.key});
@@ -60,16 +103,18 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   final _stroke = <Offset>[];
   Json _doc = _blank();
   Json? _sel;
-  String _tool = 'select';
-  String _tab = 'props';
+  String _tab = 'add';
   String? _name;
+  bool _drawing = false;
   bool _grid = false;
   bool _ready = false;
+  int _guides = 0;
   int _page = 0;
   Size _view = Size.zero;
 
   double get _w => _n(_doc, 'w');
   double get _h => _n(_doc, 'h');
+  double get _cw => _w - _m * 2;
   List<dynamic> get _pages => _doc['pages'] as List<dynamic>;
   List<dynamic> get _items => _pages[_page] as List<dynamic>;
 
@@ -93,17 +138,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     } catch (e) {
       debugPrint('Draft load failed: $e');
     }
-    if (!mounted) return;
-    setState(() => _ready = true);
-    _waitFonts();
-  }
-
-  Future<void> _waitFonts() async {
-    await WidgetsBinding.instance.endOfFrame;
-    try {
-      await GoogleFonts.pendingFonts();
-    } catch (_) {}
-    if (mounted) setState(() {});
+    if (mounted) setState(() => _ready = true);
   }
 
   Future<void> _persist() async {
@@ -127,10 +162,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     setState(() {
       _doc = doc;
       _sel = null;
+      _tab = 'add';
       _page = min(_page, _pages.length - 1);
     });
     _persist();
-    _waitFonts();
   }
 
   void _travel(List<String> from, List<String> to) {
@@ -167,53 +202,168 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  // ───── إضافة العناصر ─────
+  // ───── الإضافة ─────
 
-  void _add(String type, double w, double h, [Json extra = const {}]) {
+  void _insert(List<Json> elements) {
     _change(() {
-      final e = <String, dynamic>{
-        'type': type,
-        'x': (_w - w) / 2,
-        'y': (_h - h) / 2,
-        'w': w,
-        'h': h,
-        'color': 0xFF000000,
-        ...extra,
-      };
-      _items.add(e);
-      _sel = e;
-      _tool = 'select';
-      _tab = 'props';
+      _items.addAll(elements);
+      _sel = elements.last;
+      _tab = 'edit';
+      _drawing = false;
     });
   }
 
   Future<void> _addText() async {
     final text = await _ask('اكتب أو الصق النص', '', 4);
     if (text == null || text.isEmpty) return;
-    _add('text', _w - 60, min(260, _h - 60), {
-      'text': text,
-      'font': 'Amiri',
-      'size': 14.0,
-      'spacing': 1.5,
-      'bold': false,
-      'italic': false,
-      'underline': false,
-      'align': 'justify',
-      'wrap': true,
-      'bg': 0,
-    });
-    _waitFonts();
+    _insert([_textBox(_m, _h * 0.3, _cw, min(260, _h * 0.5), text)]);
   }
 
-  Future<void> _addImage() async {
+  Future<void> _addTitle(String label, double size, int color) async {
+    final text = await _ask(label);
+    if (text == null || text.isEmpty) return;
+    _insert([
+      _textBox(_m, _h * 0.2, _cw, size * 2, text,
+          size: size,
+          font: 'Cairo',
+          bold: true,
+          align: 'center',
+          color: color),
+    ]);
+  }
+
+  // يقسم النص على أعمدة متجاورة من اليمين
+  Future<void> _addColumns(int count) async {
+    final text = await _ask('الصق النص ليتوزع على $count أعمدة', '', 6);
+    if (text == null || text.trim().isEmpty) return;
+    final words = text.trim().split(' ');
+    final each = (words.length / count).ceil();
+    const gap = 12.0;
+    final width = (_cw - gap * (count - 1)) / count;
+    final top = _h * 0.3;
+    final height = _h - top - _m;
+    _insert([
+      for (var i = 1; i < count; i++)
+        _shapeBox('rect', _m + i * (width + gap) - gap / 2 - 0.4, top, 0.8,
+            height, 0xFF000000),
+      for (var i = 0; i < count; i++)
+        _textBox(
+          _w - _m - width - i * (width + gap),
+          top,
+          width,
+          height,
+          words.skip(i * each).take(each).join(' '),
+          size: 12,
+        ),
+    ]);
+  }
+
+  Future<void> _masthead() async {
+    final name = await _ask('اسم الصحيفة', 'فجر السودان');
+    if (name == null || name.isEmpty) return;
+    if (!mounted) return;
+    final date = await _ask(
+        'اليوم والتاريخ', 'الثلاثاء 22 ديسمبر 2026م - العدد 1');
+    if (date == null) return;
+    _insert([
+      _textBox(_m, _m, _cw, 66, name,
+          size: 40,
+          font: 'Aref Ruqaa',
+          bold: true,
+          align: 'center',
+          color: 0xFFC0392B),
+      _shapeBox('rect', _m, _m + 68, _cw, 24, 0xFF007A3D),
+      _textBox(_m, _m + 69, _cw, 22, date,
+          size: 12,
+          font: 'Cairo',
+          bold: true,
+          align: 'center',
+          color: 0xFFFFFFFF),
+      _shapeBox('double_line', _m, _m + 94, _cw, 12, 0xFF000000),
+    ]);
+  }
+
+  Future<void> _sectionBar() async {
+    final title = await _ask('عنوان القسم', 'اعلانات محاكم');
+    if (title == null || title.isEmpty) return;
+    final top = _h * 0.16;
+    _insert([
+      _shapeBox('rect', _m, top, _cw, 26, 0xFF000000),
+      _textBox(_m, top + 2, _cw, 24, title,
+          size: 14,
+          font: 'Cairo',
+          bold: true,
+          align: 'center',
+          color: 0xFFFFFFFF),
+    ]);
+  }
+
+  Future<void> _courtNotice() async {
+    final text = await _ask(
+        'نص الإعلان',
+        'السلطة القضائية\nمحكمة \nالتاريخ: \nالنمرة: \n'
+            'الموضوع: إعلان بالنشر\nإلى المدعى عليه: \nالقاضي: ',
+        8);
+    if (text == null || text.isEmpty) return;
+    final width = (_cw - 16) / 3;
+    _insert([
+      _shapeBox('rect', _w - _m - width, _h * 0.3, width, 260, 0xFF000000,
+          filled: false, thickness: 1),
+      _textBox(_w - _m - width + 5, _h * 0.3 + 5, width - 10, 250, text,
+          size: 11, bold: true, align: 'right'),
+    ]);
+  }
+
+  Future<void> _addImage({bool caption = false}) async {
     final path = await BackgroundManager.fromGallery();
     if (path == null) return;
     final image = await decodeImageFromList(await File(path).readAsBytes());
     final w = _w * 0.45;
     final h = min(w * image.height / image.width, _h * 0.6);
     image.dispose();
-    if (mounted) _add('image', w, h, {'path': path, 'fit': 'cover'});
+    if (!mounted) return;
+    final text = caption ? await _ask('تعليق الصورة') : null;
+    final x = (_w - w) / 2;
+    final y = (_h - h) / 2;
+    _insert([
+      if (text != null && text.isNotEmpty)
+        _textBox(x, y + h + 2, w, 22, text,
+            size: 11, bold: true, align: 'center'),
+      _box('image', x, y, w, h, {'path': path, 'fit': 'cover'}),
+    ]);
   }
+
+  Future<void> _addShape() async {
+    final shape = await pickShape(context);
+    if (shape == null) return;
+    final line = isLineShape(shape);
+    final w = line ? _cw : 120.0;
+    final h = line ? 24.0 : 120.0;
+    _insert([
+      _shapeBox(shape, (_w - w) / 2, (_h - h) / 2, w, h, 0xFF000000,
+          thickness: line ? 3 : 2),
+    ]);
+  }
+
+  Future<void> _addFrame() async {
+    final frame = await pickFrame(context);
+    if (frame == null) return;
+    _insert([
+      _box('frame', _m, _m, _cw, _h - _m * 2,
+          {'frame': frame, 'thickness': 6.0}),
+    ]);
+  }
+
+  Future<void> _addEmoji() async {
+    final emoji = await pickEmoji(context);
+    if (emoji == null) return;
+    _insert([
+      _textBox((_w - 60) / 2, _h / 2, 60, 64, emoji,
+          size: 40, align: 'center'),
+    ]);
+  }
+
+  // ───── أوامر العنصر ─────
 
   Future<void> _editText(Json e) async {
     final text = await _ask('تعديل النص', e['text'] as String, 4);
@@ -246,7 +396,23 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   void _delete(Json e) => _change(() {
         _items.remove(e);
         _sel = null;
+        _tab = 'add';
       });
+
+  void _duplicate(Json e) {
+    final copy = jsonDecode(jsonEncode(e)) as Json;
+    copy['x'] = _n(e, 'x') + 14;
+    copy['y'] = _n(e, 'y') + 14;
+    copy['locked'] = false;
+    _insert([copy]);
+  }
+
+  void _order(Json e, int to) {
+    final from = _items.indexOf(e);
+    final target = to.clamp(0, _items.length - 1).toInt();
+    if (from == target) return;
+    _change(() => _items.insert(target, _items.removeAt(from)));
+  }
 
   // ───── الملفات ─────
 
@@ -316,10 +482,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     final current = _page;
     final pdf = pw.Document();
     for (var i = 0; i < _pages.length; i++) {
-      setState(() {
-        _page = i;
-        _sel = null;
-      });
+      setState(() => _page = i);
       final png = await _capture();
       pdf.addPage(pw.Page(
         pageFormat: PdfPageFormat(_w, _h),
@@ -332,6 +495,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _output(String kind) async {
+    setState(() {
+      _sel = null;
+      _tab = 'add';
+    });
     try {
       if (kind == 'print') {
         final bytes = await _pdf();
@@ -339,25 +506,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       } else if (kind == 'share') {
         await Printing.sharePdf(bytes: await _pdf(), filename: 'newspaper.pdf');
       } else {
-        final type = await showModalBottomSheet<String>(
-          context: context,
-          builder: (ctx) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                  title: const Text('الصفحة الحالية PNG'),
-                  onTap: () => Navigator.pop(ctx, 'png')),
-              ListTile(
-                  title: const Text('كل الصفحات PDF'),
-                  onTap: () => Navigator.pop(ctx, 'pdf')),
-            ],
-          ),
-        );
-        if (type == null) return;
-        setState(() => _sel = null);
-        final bytes = type == 'png' ? await _capture() : await _pdf();
+        final bytes = kind == 'png' ? await _capture() : await _pdf();
         await FilePicker.platform
-            .saveFile(fileName: 'newspaper.$type', bytes: bytes);
+            .saveFile(fileName: 'newspaper.$kind', bytes: bytes);
       }
     } catch (e) {
       _message('فشل: $e');
@@ -365,13 +516,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   void _zoomBy(double factor) {
-    final s = (_zoom.value.getMaxScaleOnAxis() * factor).clamp(1.0, 6.0);
+    final s =
+        (_zoom.value.getMaxScaleOnAxis() * factor).clamp(1.0, 6.0).toDouble();
     _zoom.value = Matrix4.identity()
       ..translate(_view.width / 2 * (1 - s), _view.height / 2 * (1 - s))
-      ..scale(s.toDouble());
+      ..scale(s);
   }
 
-  // ───── عرض العناصر ─────
+  // ───── عرض الصفحة ─────
 
   List<Rect> _obstacles(Json text) {
     final origin = Offset(_n(text, 'x'), _n(text, 'y'));
@@ -422,82 +574,110 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           errorBuilder: (_, __, ___) =>
               const Icon(Icons.broken_image, color: Colors.grey),
         );
+      case 'frame':
+        return CustomPaint(
+          painter: FramePainter(
+              e['frame'] as String, color, _n(e, 'thickness')),
+        );
+      case 'draw':
+        return CustomPaint(painter: _DrawPaint(e));
       default:
-        return CustomPaint(painter: _ShapePaint(e));
+        return CustomPaint(
+          painter: ShapePainter(
+            (e['shape'] ?? e['type']) as String,
+            color,
+            e['filled'] == true,
+            _n(e, 'thickness'),
+          ),
+        );
     }
   }
 
   Widget _element(Json e) {
     final selected = identical(_sel, e);
-    final active = _tool == 'select';
+    final locked = e['locked'] == true;
     double snap(double v) => _grid ? (v / 10).round() * 10.0 : v;
+    void select() => setState(() {
+          _sel = e;
+          _tab = 'edit';
+        });
+    final width = max(1.0, _n(e, 'w'));
     return Positioned(
       key: ObjectKey(e),
       left: snap(_n(e, 'x')),
       top: snap(_n(e, 'y')),
-      width: _n(e, 'w'),
-      height: _n(e, 'h'),
+      width: width,
+      height: max(1.0, _n(e, 'h')),
       child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: active ? () => setState(() => _sel = e) : null,
-        onDoubleTap:
-            active && e['type'] == 'text' ? () => _editText(e) : null,
-        onPanStart: active
-            ? (_) {
+        behavior: e['type'] == 'frame'
+            ? HitTestBehavior.deferToChild
+            : HitTestBehavior.opaque,
+        onTap: select,
+        onDoubleTap: e['type'] == 'text' ? () => _editText(e) : null,
+        onPanStart: locked
+            ? null
+            : (_) {
                 _checkpoint();
-                setState(() => _sel = e);
-              }
-            : null,
-        onPanUpdate: active
-            ? (d) => setState(() {
+                select();
+              },
+        onPanUpdate: locked
+            ? null
+            : (d) => setState(() {
                   e['x'] = _n(e, 'x') + d.delta.dx;
                   e['y'] = _n(e, 'y') + d.delta.dy;
-                })
-            : null,
-        onPanEnd: active ? (_) => _persist() : null,
+                }),
+        onPanEnd: locked ? null : (_) => _persist(),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _content(e),
+            Transform.rotate(
+              angle: ((e['angle'] ?? 0) as num) * pi / 180,
+              child: _content(e),
+            ),
             if (selected) ...[
               IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                      border: Border.all(color: Colors.blue, width: 1.5)),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                top: 0,
-                width: 22,
-                height: 22,
-                child: GestureDetector(
-                  onTap: () => _delete(e),
-                  child: const ColoredBox(
-                    color: Colors.red,
-                    child: Icon(Icons.close, size: 16, color: Colors.white),
+                    border: Border.all(
+                        color: locked ? Colors.orange : Colors.blue,
+                        width: 1.5),
                   ),
                 ),
               ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                width: 28,
-                height: 28,
-                child: GestureDetector(
-                  onPanStart: (_) => _checkpoint(),
-                  onPanUpdate: (d) => setState(() {
-                    e['w'] = max(30.0, _n(e, 'w') + d.delta.dx);
-                    e['h'] = max(20.0, _n(e, 'h') + d.delta.dy);
-                  }),
-                  onPanEnd: (_) => _persist(),
-                  child: const ColoredBox(
-                    color: Colors.blue,
-                    child:
-                        Icon(Icons.open_in_full, size: 18, color: Colors.white),
+              if (!locked) ...[
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  width: 20,
+                  height: 20,
+                  child: GestureDetector(
+                    onTap: () => _delete(e),
+                    child: const ColoredBox(
+                      color: Colors.red,
+                      child: Icon(Icons.close, size: 14, color: Colors.white),
+                    ),
                   ),
                 ),
-              ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  width: 26,
+                  height: 26,
+                  child: GestureDetector(
+                    onPanStart: (_) => _checkpoint(),
+                    onPanUpdate: (d) => setState(() {
+                      e['w'] = max(20.0, _n(e, 'w') + d.delta.dx);
+                      e['h'] = max(12.0, _n(e, 'h') + d.delta.dy);
+                    }),
+                    onPanEnd: (_) => _persist(),
+                    child: const ColoredBox(
+                      color: Colors.blue,
+                      child: Icon(Icons.open_in_full,
+                          size: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ],
         ),
@@ -518,28 +698,22 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       for (final p in _stroke) ...[(p.dx - left) / w, (p.dy - top) / h],
     ];
     _change(() {
-      _items.add(<String, dynamic>{
-        'type': 'draw',
-        'x': left,
-        'y': top,
-        'w': w,
-        'h': h,
-        'color': 0xFF000000,
-        'thickness': 2.0,
-        'points': points,
-      });
+      _items.add(
+          _box('draw', left, top, w, h, {'thickness': 2.0, 'points': points}));
       _stroke.clear();
     });
   }
 
   Widget _pageView() {
-    final drawing = _tool == 'draw';
     return Stack(
       children: [
         RepaintBoundary(
           key: _canvas,
           child: GestureDetector(
-            onTap: () => setState(() => _sel = null),
+            onTap: () => setState(() {
+              _sel = null;
+              if (_tab == 'edit') _tab = 'add';
+            }),
             child: Container(
               width: _w,
               height: _h,
@@ -550,10 +724,12 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             ),
           ),
         ),
-        if (_grid)
-          Positioned.fill(
-              child: IgnorePointer(child: CustomPaint(painter: _GridPaint()))),
-        if (drawing)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(painter: _GuidePaint(_grid, _guides)),
+          ),
+        ),
+        if (_drawing)
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -567,95 +743,100 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  // ───── الأشرطة ─────
+  // ───── لوحة الأدوات ─────
 
-  Widget _button(IconData icon, String label, VoidCallback? onTap,
+  Widget _tile(IconData icon, String label, int color, VoidCallback onTap,
       {bool active = false}) {
-    final color = onTap == null
-        ? Colors.white30
-        : active
-            ? Colors.blueAccent
-            : Colors.white;
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 68,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: color),
-            Text(label, style: TextStyle(fontSize: 9, color: color)),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Color(color),
+                borderRadius: BorderRadius.circular(13),
+                border: active
+                    ? Border.all(color: Colors.white, width: 2.5)
+                    : null,
+              ),
+              child: Icon(icon, color: Colors.white, size: 24),
+            ),
+            const SizedBox(height: 3),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10)),
           ],
         ),
       ),
     );
   }
 
-  Widget _topBar() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
+  Widget _section(String title, List<Widget> tiles) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E2430),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _button(Icons.arrow_back, 'رجوع', () => Navigator.pop(context)),
-          _button(Icons.note_add, 'جديد', () {
-            _name = null;
-            _change(() {
-              _doc = _blank();
-              _page = 0;
-              _sel = null;
-            });
-          }),
-          _button(Icons.folder_open, 'فتح', _open),
-          _button(Icons.save, 'حفظ', _save),
-          _button(Icons.undo, 'تراجع',
-              _undo.isEmpty ? null : () => _travel(_undo, _redo)),
-          _button(Icons.redo, 'إعادة',
-              _redo.isEmpty ? null : () => _travel(_redo, _undo)),
-          _button(Icons.print, 'طباعة', () => _output('print')),
-          _button(Icons.file_download, 'تصدير', () => _output('export')),
-          _button(Icons.share, 'مشاركة', () => _output('share')),
+          Text(title,
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 4, runSpacing: 8, children: tiles),
         ],
       ),
     );
   }
 
-  Widget _rail() {
-    void pick(String tool) => setState(() {
-          _tool = tool;
-          _sel = null;
-        });
-    return Container(
-      width: 54,
-      color: const Color(0xFF151A22),
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            _button(Icons.near_me, 'تحديد', () => pick('select'),
-                active: _tool == 'select'),
-            _button(Icons.title, 'نص', _addText),
-            _button(
-                Icons.crop_square,
-                'مستطيل',
-                () => _add('rect', 200, 100,
-                    {'filled': false, 'thickness': 2.0})),
-            _button(
-                Icons.circle_outlined,
-                'دائرة',
-                () => _add('circle', 120, 120,
-                    {'filled': false, 'thickness': 2.0})),
-            _button(Icons.horizontal_rule, 'خط',
-                () => _add('line', _w - 60, 20, {'thickness': 2.0})),
-            _button(Icons.image, 'صورة', _addImage),
-            _button(Icons.brush, 'رسم', () => pick('draw'),
-                active: _tool == 'draw'),
-            _button(Icons.zoom_in, 'تكبير', () => _zoomBy(1.4)),
-            _button(Icons.zoom_out, 'تصغير', () => _zoomBy(1 / 1.4)),
-            _button(Icons.grid_on, 'شبكة', () => setState(() => _grid = !_grid),
-                active: _grid),
-          ],
-        ),
-      ),
-    );
+  List<Widget> _addTab() {
+    const blue = 0xFF2D7FF9;
+    const red = 0xFFE74C3C;
+    const green = 0xFF16A085;
+    const purple = 0xFF8E44AD;
+    const orange = 0xFFE67E22;
+    return [
+      _section('النصوص', [
+        _tile(Icons.notes, 'نص', blue, _addText),
+        _tile(Icons.title, 'مانشيت', red,
+            () => _addTitle('العنوان الرئيسي', 34, 0xFFC0392B)),
+        _tile(Icons.short_text, 'عنوان فرعي', red,
+            () => _addTitle('العنوان الفرعي', 20, 0xFF000000)),
+        _tile(Icons.view_column, 'عمودين', blue, () => _addColumns(2)),
+        _tile(Icons.view_week, '3 أعمدة', blue, () => _addColumns(3)),
+        _tile(Icons.calendar_view_week, '4 أعمدة', blue,
+            () => _addColumns(4)),
+      ]),
+      _section('عناصر الصحيفة', [
+        _tile(Icons.newspaper, 'ترويسة', green, _masthead),
+        _tile(Icons.view_day, 'شريط قسم', green, _sectionBar),
+        _tile(Icons.gavel, 'إعلان محكمة', green, _courtNotice),
+        _tile(Icons.filter_frames, 'إطار', green, _addFrame),
+      ]),
+      _section('الصور والأشكال', [
+        _tile(Icons.category, 'الأشكال', purple, _addShape),
+        _tile(Icons.image, 'صورة', orange, _addImage),
+        _tile(Icons.subtitles, 'صورة بتعليق', orange,
+            () => _addImage(caption: true)),
+        _tile(Icons.brush, 'رسم حر', purple, () {
+          setState(() {
+            _drawing = !_drawing;
+            _sel = null;
+          });
+        }, active: _drawing),
+        _tile(Icons.emoji_emotions, 'إيموجي', orange, _addEmoji),
+      ]),
+    ];
   }
 
   Future<void> _pickFont(Json e) async {
@@ -666,8 +847,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         itemBuilder: (ctx, i) {
           final name = FontManager.all[i];
           return ListTile(
-            title: Text('فجر السودان - $name',
-                style: FontManager.style(name, const TextStyle(fontSize: 18))),
+            title: Text('فجر السودان',
+                style: FontManager.style(name, const TextStyle(fontSize: 22))),
+            subtitle: Text(name),
             trailing: name == e['font']
                 ? const Icon(Icons.check_circle, color: Colors.green)
                 : null,
@@ -676,22 +858,17 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         },
       ),
     );
-    if (font != null) {
-      _change(() => e['font'] = font);
-      _waitFonts();
-    }
+    if (font != null) _change(() => e['font'] = font);
   }
 
-  Widget _circles(Json e, String key) {
+  Widget _circles(Json e, String key, String label) {
     return SizedBox(
-      height: 38,
+      height: 42,
       child: ListView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(key == 'bg' ? 'الخلفية' : 'اللون'),
-          ),
+          Padding(padding: const EdgeInsets.all(8), child: Text(label)),
           if (key == 'bg')
             IconButton(
               icon: const Icon(Icons.format_color_reset),
@@ -703,7 +880,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               child: Padding(
                 padding: const EdgeInsets.all(3),
                 child: CircleAvatar(
-                  radius: 15,
+                  radius: 16,
                   backgroundColor:
                       e[key] == c ? Colors.greenAccent : Colors.white38,
                   child: CircleAvatar(radius: 13, backgroundColor: Color(c)),
@@ -715,77 +892,121 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  Widget _properties() {
+  List<Widget> _editTab() {
     final e = _sel;
     if (e == null) {
-      return const Center(child: Text('المس عنصراً لتظهر خصائصه'));
+      return const [
+        Padding(
+          padding: EdgeInsets.all(30),
+          child: Center(child: Text('المس عنصراً في الصفحة لتعديله')),
+        ),
+      ];
     }
     final type = e['type'];
+    const blue = 0xFF2D7FF9;
+    const grey = 0xFF5D6D7E;
     void step(String key, double by, double low, double high) => _change(
         () => e[key] = (_n(e, key) + by).clamp(low, high).toDouble());
-    Widget toggle(IconData icon, String label, String key) => _button(
-        icon, label, () => _change(() => e[key] = e[key] != true),
+    Widget toggle(IconData icon, String label, String key) => _tile(
+        icon, label, grey, () => _change(() => e[key] = e[key] != true),
         active: e[key] == true);
+    Widget align(String value, IconData icon, String label) => _tile(
+        icon, label, grey, () => _change(() => e['align'] = value),
+        active: e['align'] == value);
 
-    return ListView(
-      children: [
-        Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            if (type == 'text') ...[
-              _button(Icons.edit, 'تعديل', () => _editText(e)),
-              _button(Icons.font_download, '${e['font']}', () => _pickFont(e)),
-              _button(Icons.text_decrease, 'أصغر', () => step('size', -1, 6, 150)),
-              _button(Icons.text_increase, '${_n(e, 'size').toInt()}',
-                  () => step('size', 1, 6, 150)),
-              toggle(Icons.format_bold, 'عريض', 'bold'),
-              toggle(Icons.format_italic, 'مائل', 'italic'),
-              toggle(Icons.format_underline, 'تسطير', 'underline'),
-              for (final a in const [
-                ('right', Icons.format_align_right, 'يمين'),
-                ('center', Icons.format_align_center, 'وسط'),
-                ('left', Icons.format_align_left, 'يسار'),
-                ('justify', Icons.format_align_justify, 'ضبط'),
-              ])
-                _button(a.$2, a.$3, () => _change(() => e['align'] = a.$1),
-                    active: e['align'] == a.$1),
-              _button(Icons.density_small, 'تقارب',
-                  () => step('spacing', -0.1, 1, 3)),
-              _button(Icons.density_large, 'تباعد',
-                  () => step('spacing', 0.1, 1, 3)),
-              toggle(Icons.wrap_text, 'التفاف', 'wrap'),
-            ],
-            if (type == 'image') ...[
-              _button(Icons.swap_horiz, 'استبدال', () => _replaceImage(e)),
-              _button(Icons.crop, 'قص وفلاتر', () => _cropImage(e)),
-              _button(
-                  Icons.fit_screen,
-                  e['fit'] == 'cover' ? 'ملء' : 'احتواء',
-                  () => _change(() =>
-                      e['fit'] = e['fit'] == 'cover' ? 'contain' : 'cover')),
-            ],
-            if (type == 'rect' || type == 'circle')
-              toggle(Icons.format_color_fill, 'تعبئة', 'filled'),
-            if (type != 'text' && type != 'image') ...[
-              _button(Icons.remove, 'أرفع', () => step('thickness', -1, 1, 30)),
-              _button(Icons.add, 'أسمك', () => step('thickness', 1, 1, 30)),
-            ],
-            _button(Icons.copy, 'نسخ', () {
-              _change(() {
-                final copy = jsonDecode(jsonEncode(e)) as Json;
-                copy['x'] = _n(e, 'x') + 15;
-                copy['y'] = _n(e, 'y') + 15;
-                _items.add(copy);
-                _sel = copy;
-              });
-            }),
-            _button(Icons.delete, 'حذف', () => _delete(e)),
-          ],
-        ),
-        if (type != 'image') _circles(e, 'color'),
-        if (type == 'text') _circles(e, 'bg'),
+    return [
+      if (type != 'image') _circles(e, 'color', 'اللون'),
+      if (type == 'text') _circles(e, 'bg', 'الخلفية'),
+      if (type == 'text') ...[
+        _section('الخط', [
+          _tile(Icons.edit, 'تعديل النص', blue, () => _editText(e)),
+          _tile(Icons.font_download, '${e['font']}', blue, () => _pickFont(e)),
+          _tile(Icons.text_increase, 'تكبير ${_n(e, 'size').toInt()}', blue,
+              () => step('size', 1, 6, 150)),
+          _tile(Icons.text_decrease, 'تصغير', blue,
+              () => step('size', -1, 6, 150)),
+          toggle(Icons.format_bold, 'عريض', 'bold'),
+          toggle(Icons.format_italic, 'مائل', 'italic'),
+          toggle(Icons.format_underline, 'تسطير', 'underline'),
+        ]),
+        _section('الفقرة', [
+          align('right', Icons.format_align_right, 'يمين'),
+          align('center', Icons.format_align_center, 'وسط'),
+          align('left', Icons.format_align_left, 'يسار'),
+          align('justify', Icons.format_align_justify, 'ضبط'),
+          _tile(Icons.density_small, 'تقارب', grey,
+              () => step('spacing', -0.1, 1, 3)),
+          _tile(Icons.density_large, 'تباعد', grey,
+              () => step('spacing', 0.1, 1, 3)),
+          toggle(Icons.wrap_text, 'التفاف', 'wrap'),
+        ]),
       ],
-    );
+      if (type == 'image')
+        _section('الصورة', [
+          _tile(Icons.swap_horiz, 'استبدال', blue, () => _replaceImage(e)),
+          _tile(Icons.crop, 'قص وفلاتر', blue, () => _cropImage(e)),
+          _tile(
+              Icons.fit_screen,
+              e['fit'] == 'cover' ? 'ملء' : 'احتواء',
+              grey,
+              () => _change(() =>
+                  e['fit'] = e['fit'] == 'cover' ? 'contain' : 'cover')),
+        ]),
+      if (type != 'text' && type != 'image')
+        _section('الشكل', [
+          if (e['filled'] != null)
+            toggle(Icons.format_color_fill, 'تعبئة', 'filled'),
+          _tile(Icons.remove, 'أرفع', grey,
+              () => step('thickness', -0.5, 0.5, 30)),
+          _tile(Icons.add, 'أسمك', grey,
+              () => step('thickness', 0.5, 0.5, 30)),
+        ]),
+      _section('أوامر', [
+        _tile(Icons.copy, 'نسخ', 0xFF16A085, () => _duplicate(e)),
+        toggle(Icons.lock, 'قفل', 'locked'),
+        _tile(Icons.delete, 'حذف', 0xFFE74C3C, () => _delete(e)),
+      ]),
+    ];
+  }
+
+  List<Widget> _arrangeTab() {
+    final e = _sel;
+    if (e == null) return _editTab();
+    const color = 0xFF8E44AD;
+    void set(String key, double value) => _change(() => e[key] = value);
+    void rotate(double by) =>
+        _change(() => e['angle'] = (((e['angle'] ?? 0) as num) + by) % 360);
+    return [
+      _section('المحاذاة على الصفحة', [
+        _tile(Icons.align_horizontal_right, 'يمين', color,
+            () => set('x', _w - _m - _n(e, 'w'))),
+        _tile(Icons.align_horizontal_center, 'وسط', color,
+            () => set('x', (_w - _n(e, 'w')) / 2)),
+        _tile(Icons.align_horizontal_left, 'يسار', color, () => set('x', _m)),
+        _tile(Icons.align_vertical_top, 'أعلى', color, () => set('y', _m)),
+        _tile(Icons.align_vertical_center, 'منتصف', color,
+            () => set('y', (_h - _n(e, 'h')) / 2)),
+        _tile(Icons.align_vertical_bottom, 'أسفل', color,
+            () => set('y', _h - _m - _n(e, 'h'))),
+        _tile(Icons.swap_horiz, 'عرض كامل', color, () {
+          _change(() {
+            e['x'] = _m;
+            e['w'] = _cw;
+          });
+        }),
+      ]),
+      _section('الترتيب والتدوير', [
+        _tile(Icons.flip_to_front, 'للمقدمة', 0xFF2D7FF9,
+            () => _order(e, _items.length - 1)),
+        _tile(Icons.arrow_upward, 'للأمام', 0xFF2D7FF9,
+            () => _order(e, _items.indexOf(e) + 1)),
+        _tile(Icons.arrow_downward, 'للخلف', 0xFF2D7FF9,
+            () => _order(e, _items.indexOf(e) - 1)),
+        _tile(Icons.flip_to_back, 'للآخر', 0xFF2D7FF9, () => _order(e, 0)),
+        _tile(Icons.rotate_right, 'تدوير 15°', 0xFF5D6D7E, () => rotate(15)),
+        _tile(Icons.rotate_left, 'عكسي 15°', 0xFF5D6D7E, () => rotate(-15)),
+      ]),
+    ];
   }
 
   Future<void> _customSize() async {
@@ -807,149 +1028,160 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         _doc['h'] = h * _pt;
       });
 
-  Widget _pageTab() {
-    return ListView(
-      padding: const EdgeInsets.all(6),
-      children: [
-        Wrap(
-          spacing: 6,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final s in _sizes.entries)
-              ChoiceChip(
-                label: Text(s.key),
-                selected: _doc['size'] == s.key,
-                onSelected: (_) => _setSize(s.key, s.value.$1, s.value.$2),
-              ),
-            ChoiceChip(
-              label: const Text('مخصص'),
-              selected: _doc['size'] == 'مخصص',
-              onSelected: (_) => _customSize(),
-            ),
-          ],
+  void _goPage(int page) => setState(() {
+        _page = page;
+        _sel = null;
+      });
+
+  List<Widget> _pageTab() {
+    const color = 0xFF16A085;
+    return [
+      _section('الصفحات  ${_page + 1} / ${_pages.length}', [
+        _tile(Icons.chevron_right, 'السابقة', color, () {
+          if (_page > 0) _goPage(_page - 1);
+        }),
+        _tile(Icons.chevron_left, 'التالية', color, () {
+          if (_page < _pages.length - 1) _goPage(_page + 1);
+        }),
+        _tile(Icons.note_add, 'صفحة جديدة', color, () {
+          _change(() {
+            _pages.add(<dynamic>[]);
+            _page = _pages.length - 1;
+            _sel = null;
+          });
+        }),
+        _tile(Icons.copy_all, 'تكرار', color, () {
+          _change(() {
+            _pages.insert(
+                _page + 1, jsonDecode(jsonEncode(_items)) as List<dynamic>);
+            _page++;
+            _sel = null;
+          });
+        }),
+        _tile(Icons.delete_forever, 'حذف', 0xFFE74C3C, () {
+          if (_pages.length == 1) return;
+          _change(() {
+            _pages.removeAt(_page);
+            _page = min(_page, _pages.length - 1);
+            _sel = null;
+          });
+        }),
+      ]),
+      _section('المقاس', [
+        for (final s in _sizes.entries)
+          ChoiceChip(
+            label: Text(s.key),
+            selected: _doc['size'] == s.key,
+            onSelected: (_) => _setSize(s.key, s.value.$1, s.value.$2),
+          ),
+        ChoiceChip(
+          label: const Text('مخصص'),
+          selected: _doc['size'] == 'مخصص',
+          onSelected: (_) => _customSize(),
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _button(
-                Icons.chevron_right,
-                'السابقة',
-                _page == 0
-                    ? null
-                    : () => setState(() {
-                          _page--;
-                          _sel = null;
-                        })),
-            Text('${_page + 1} / ${_pages.length}'),
-            _button(
-                Icons.chevron_left,
-                'التالية',
-                _page >= _pages.length - 1
-                    ? null
-                    : () => setState(() {
-                          _page++;
-                          _sel = null;
-                        })),
-            _button(Icons.add, 'صفحة', () {
-              _change(() {
-                _pages.add(<dynamic>[]);
-                _page = _pages.length - 1;
-                _sel = null;
-              });
-            }),
-            _button(
-                Icons.delete_forever,
-                'حذف',
-                _pages.length == 1
-                    ? null
-                    : () => _change(() {
-                          _pages.removeAt(_page);
-                          _page = min(_page, _pages.length - 1);
-                          _sel = null;
-                        })),
-          ],
-        ),
-      ],
-    );
+      ]),
+      _section('العرض والأدلة', [
+        _tile(Icons.grid_on, 'شبكة', 0xFF5D6D7E,
+            () => setState(() => _grid = !_grid),
+            active: _grid),
+        _tile(
+            Icons.view_column_outlined,
+            _guides == 0 ? 'أدلة أعمدة' : '$_guides أعمدة',
+            0xFF5D6D7E,
+            () => setState(() =>
+                _guides = _guides == 0 ? 2 : (_guides == 6 ? 0 : _guides + 1))),
+        _tile(Icons.zoom_in, 'تكبير', 0xFF5D6D7E, () => _zoomBy(1.4)),
+        _tile(Icons.zoom_out, 'تصغير', 0xFF5D6D7E, () => _zoomBy(1 / 1.4)),
+      ]),
+    ];
   }
 
-  Widget _layers() {
+  List<Widget> _layersTab() {
     const names = {
-      'text': 'نص',
       'image': 'صورة',
-      'rect': 'مستطيل',
-      'circle': 'دائرة',
-      'line': 'خط',
+      'shape': 'شكل',
+      'frame': 'إطار',
       'draw': 'رسم',
     };
-    void move(int from, int to) {
-      if (to < 0 || to >= _items.length) return;
-      _change(() => _items.insert(to, _items.removeAt(from)));
-    }
-
-    return ListView(
-      children: [
-        for (var i = _items.length - 1; i >= 0; i--)
-          ListTile(
-            dense: true,
-            selected: identical(_sel, _items[i]),
-            title: Text(
-              (_items[i] as Json)['type'] == 'text'
-                  ? (_items[i] as Json)['text'] as String
-                  : names[(_items[i] as Json)['type']]!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () => setState(() {
-              _sel = _items[i] as Json;
-              _tool = 'select';
-            }),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                    icon: const Icon(Icons.arrow_upward),
-                    onPressed: () => move(i, i + 1)),
-                IconButton(
-                    icon: const Icon(Icons.arrow_downward),
-                    onPressed: () => move(i, i - 1)),
-                IconButton(
-                    icon: const Icon(Icons.delete),
-                    onPressed: () => _delete(_items[i] as Json)),
-              ],
-            ),
+    return [
+      for (final item in _items.reversed)
+        ListTile(
+          dense: true,
+          selected: identical(_sel, item),
+          title: Text(
+            (item as Json)['type'] == 'text'
+                ? item['text'] as String
+                : names[item['type']] ?? 'شكل',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-      ],
-    );
+          onTap: () => setState(() {
+            _sel = item;
+            _tab = 'edit';
+          }),
+          trailing: IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: () => _delete(item),
+          ),
+        ),
+    ];
   }
 
   Widget _panel() {
-    const tabs = {'props': 'الخصائص', 'page': 'الصفحة', 'layers': 'الطبقات'};
+    const tabs = <String, (IconData, String)>{
+      'add': (Icons.add_circle, 'إضافة'),
+      'edit': (Icons.tune, 'تعديل'),
+      'arrange': (Icons.layers, 'ترتيب'),
+      'page': (Icons.description, 'الصفحة'),
+      'layers': (Icons.list, 'الطبقات'),
+    };
+    final children = switch (_tab) {
+      'add' => _addTab(),
+      'edit' => _editTab(),
+      'arrange' => _arrangeTab(),
+      'page' => _pageTab(),
+      _ => _layersTab(),
+    };
     return Container(
-      height: 210,
+      height: MediaQuery.of(context).size.height * 0.34,
       color: const Color(0xFF151A22),
       child: Column(
         children: [
+          Expanded(
+            child: ListView(
+              key: ValueKey(_tab),
+              padding: const EdgeInsets.only(top: 8),
+              children: children,
+            ),
+          ),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (final t in tabs.entries)
-                Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: ChoiceChip(
-                    label: Text(t.value),
-                    selected: _tab == t.key,
-                    onSelected: (_) => setState(() => _tab = t.key),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _tab = t.key),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        children: [
+                          Icon(t.value.$1,
+                              color: _tab == t.key
+                                  ? Colors.blueAccent
+                                  : Colors.white60),
+                          Text(
+                            t.value.$2,
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: _tab == t.key
+                                    ? Colors.blueAccent
+                                    : Colors.white60),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
             ],
-          ),
-          Expanded(
-            child: _tab == 'page'
-                ? _pageTab()
-                : _tab == 'layers'
-                    ? _layers()
-                    : _properties(),
           ),
         ],
       ),
@@ -962,35 +1194,69 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text('${_page + 1}/${_pages.length}',
+            style: const TextStyle(fontSize: 14)),
+        actions: [
+          IconButton(
+            tooltip: 'تراجع',
+            icon: const Icon(Icons.undo),
+            onPressed: _undo.isEmpty ? null : () => _travel(_undo, _redo),
+          ),
+          IconButton(
+            tooltip: 'إعادة',
+            icon: const Icon(Icons.redo),
+            onPressed: _redo.isEmpty ? null : () => _travel(_redo, _undo),
+          ),
+          IconButton(
+              tooltip: 'فتح',
+              icon: const Icon(Icons.folder_open),
+              onPressed: _open),
+          IconButton(
+              tooltip: 'حفظ', icon: const Icon(Icons.save), onPressed: _save),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.ios_share),
+            onSelected: (v) {
+              if (v == 'new') {
+                _name = null;
+                _page = 0;
+                _checkpoint();
+                _restore(_blank());
+              } else {
+                _output(v);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'new', child: Text('ملف جديد')),
+              PopupMenuItem(value: 'print', child: Text('طباعة')),
+              PopupMenuItem(value: 'share', child: Text('مشاركة PDF')),
+              PopupMenuItem(value: 'png', child: Text('حفظ الصفحة PNG')),
+              PopupMenuItem(value: 'pdf', child: Text('حفظ كل الصفحات PDF')),
+            ],
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
-            _topBar(),
             Expanded(
-              child: Row(
-                textDirection: TextDirection.ltr,
-                children: [
-                  _rail(),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        _view = box.biggest;
-                        return InteractiveViewer(
-                          transformationController: _zoom,
-                          maxScale: 6,
-                          panEnabled: _tool != 'draw',
-                          scaleEnabled: _tool != 'draw',
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: FittedBox(child: _pageView()),
-                            ),
-                          ),
-                        );
-                      },
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  _view = box.biggest;
+                  return InteractiveViewer(
+                    transformationController: _zoom,
+                    maxScale: 6,
+                    panEnabled: !_drawing,
+                    scaleEnabled: !_drawing,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: FittedBox(child: _pageView()),
+                      ),
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
             _panel(),
@@ -1003,7 +1269,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
 // ───── الرسامين ─────
 
-// يرصّ الكلمات سطراً سطراً ويتجنب مستطيلات الصور
+// يرص الكلمات سطراً سطراً ويتجنب الصور
 class _FlowPainter extends CustomPainter {
   _FlowPainter({
     required this.text,
@@ -1021,7 +1287,7 @@ class _FlowPainter extends CustomPainter {
   final List<Rect> obstacles;
   final bool showOverflow;
 
-  // الكلمات اللاتينية المتتالية تبقى معاً حتى لا ينعكس ترتيبها
+  // الكلمات اللاتينية المتتالية تبقى معاً
   List<String> _tokens(String paragraph) {
     final latin = RegExp('[A-Za-z]');
     final result = <String>[];
@@ -1049,7 +1315,7 @@ class _FlowPainter extends CustomPainter {
         ],
       ];
     }
-    segments.sort((a, b) => b.$2.compareTo(a.$2)); // من اليمين
+    segments.sort((a, b) => b.$2.compareTo(a.$2));
     return segments;
   }
 
@@ -1073,16 +1339,16 @@ class _FlowPainter extends CustomPainter {
       }
       var i = 0;
       while (i < words.length) {
-        if (y + lineHeight > size.height + 1) {
+        if (y + lineHeight > size.height + 2) {
           if (showOverflow) {
-            canvas.drawCircle(Offset(10, size.height - 10), 7,
+            canvas.drawCircle(Offset(8, size.height - 8), 6,
                 Paint()..color = Colors.red);
           }
           return;
         }
         for (final s in _segments(y, size.width)) {
           final width = s.$2 - s.$1;
-          if (width < fontSize * 2) continue;
+          if (width < fontSize * 2 && width < size.width) continue;
           final first = i;
           var used = 0.0;
           while (i < words.length) {
@@ -1091,7 +1357,6 @@ class _FlowPainter extends CustomPainter {
             used = next;
             i++;
           }
-          // كلمة أطول من السطر كله
           if (i == first && width >= size.width - 1) {
             used = words[i].width;
             i++;
@@ -1124,58 +1389,70 @@ class _FlowPainter extends CustomPainter {
   bool shouldRepaint(_FlowPainter old) => true;
 }
 
-class _ShapePaint extends CustomPainter {
-  _ShapePaint(this.e);
+class _DrawPaint extends CustomPainter {
+  _DrawPaint(this.e);
   final Json e;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Color(e['color'] as int)
-      ..strokeWidth = _n(e, 'thickness')
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = e['filled'] == true ? PaintingStyle.fill : PaintingStyle.stroke;
-    switch (e['type']) {
-      case 'rect':
-        canvas.drawRect(Offset.zero & size, paint);
-      case 'circle':
-        canvas.drawOval(Offset.zero & size, paint);
-      case 'line':
-        canvas.drawLine(Offset(0, size.height / 2),
-            Offset(size.width, size.height / 2), paint);
-      case 'draw':
-        final v = e['points'] as List<dynamic>;
-        final path = Path()
-          ..moveTo((v[0] as num) * size.width, (v[1] as num) * size.height);
-        for (var i = 2; i < v.length; i += 2) {
-          path.lineTo(
-              (v[i] as num) * size.width, (v[i + 1] as num) * size.height);
-        }
-        canvas.drawPath(path, paint);
+    final v = e['points'] as List<dynamic>;
+    final path = Path()
+      ..moveTo((v[0] as num) * size.width, (v[1] as num) * size.height);
+    for (var i = 2; i < v.length; i += 2) {
+      path.lineTo((v[i] as num) * size.width, (v[i + 1] as num) * size.height);
     }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Color(e['color'] as int)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = _n(e, 'thickness'),
+    );
   }
 
   @override
-  bool shouldRepaint(_ShapePaint old) => true;
+  bool shouldRepaint(_DrawPaint old) => true;
 }
 
-class _GridPaint extends CustomPainter {
+// خطوط إرشادية لا تظهر في الطباعة
+class _GuidePaint extends CustomPainter {
+  _GuidePaint(this.grid, this.columns);
+  final bool grid;
+  final int columns;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = const Color(0x332196F3)
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5;
-    for (var x = 0.0; x <= size.width; x += 20) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    if (grid) {
+      for (var x = 0.0; x <= size.width; x += 20) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+      }
+      for (var y = 0.0; y <= size.height; y += 20) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      }
     }
-    for (var y = 0.0; y <= size.height; y += 20) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    if (columns > 0) {
+      paint.color = const Color(0x88E91E63);
+      const gap = 12.0;
+      final width = (size.width - _m * 2 - gap * (columns - 1)) / columns;
+      for (var i = 0; i < columns; i++) {
+        canvas.drawRect(
+          Rect.fromLTWH(
+              _m + i * (width + gap), _m, width, size.height - _m * 2),
+          paint,
+        );
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_GridPaint old) => false;
+  bool shouldRepaint(_GuidePaint old) =>
+      old.grid != grid || old.columns != columns;
 }
 
 class _LivePaint extends CustomPainter {
