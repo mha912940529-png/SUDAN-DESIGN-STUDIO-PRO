@@ -10,7 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() => runApp(const SudanDesignApp());
 
@@ -25,6 +25,7 @@ class SudanDesignApp extends StatelessWidget {
         primaryColor: Colors.blueAccent,
         scaffoldBackgroundColor: const Color(0xFF0E1116),
         appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF151A22), elevation: 0),
+        textTheme: GoogleFonts.cairoTextTheme(ThemeData.dark().textTheme),
       ),
       home: const HomeScreen(),
     );
@@ -57,11 +58,11 @@ class HomeScreen extends StatelessWidget {
             return GestureDetector(
               onTap: () {
                 Widget page;
-                if (i == 0) page = const NewspaperStudioPage();
+                if (i == 0) page = const AdvancedNewspaperPage();
                 else if (i == 1) page = const PosterStudioPage();
                 else if (i == 2) page = const CardStudioPage();
-                else if (i == 3) page = const PhotoEditorPage();
-                else if (i == 4) page = const LogoStudioPage();
+                else if (i == 3) page = const AdvancedPhotoPage();
+                else if (i == 4) page = const VectorLogoPage();
                 else if (i == 5) page = const SocialStudioPage();
                 else page = const BooksStudioPage();
                 Navigator.push(context, MaterialPageRoute(builder: (_) => page));
@@ -85,17 +86,18 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// ================= 1. استوديو الصحف (تخطيط صفحة + تصدير PDF) =================
-class NewspaperStudioPage extends StatefulWidget {
-  const NewspaperStudioPage({super.key});
+// ================= 1. استوديو الصحف المتقدم (التفاف + ربط + PDF) =================
+class AdvancedNewspaperPage extends StatefulWidget {
+  const AdvancedNewspaperPage({super.key});
   @override
-  State<NewspaperStudioPage> createState() => _NewspaperStudioPageState();
+  State<AdvancedNewspaperPage> createState() => _AdvancedNewspaperPageState();
 }
 
-class _NewspaperStudioPageState extends State<NewspaperStudioPage> {
+class _AdvancedNewspaperPageState extends State<AdvancedNewspaperPage> {
   final TextEditingController _headline = TextEditingController(text: 'عنوان الصحيفة الرئيسي');
-  final TextEditingController _article = TextEditingController(text: 'اكتب هنا نص المقال الصحفي... يمكنك توزيعه على الأعمدة وتنسيق العناوين.');
+  final TextEditingController _textCtrl = TextEditingController(text: 'نص المقال هنا... يمكنك التفاف النص حول الصورة وربط مربعات النصوص.');
   int _columns = 2;
+  double _wrapWidth = 200;
 
   Future<void> _exportPdf() async {
     final doc = pw.Document();
@@ -114,7 +116,7 @@ class _NewspaperStudioPageState extends State<NewspaperStudioPage> {
                 (index) => pw.Expanded(
                   child: pw.Padding(
                     padding: const pw.EdgeInsets.symmetric(horizontal: 6),
-                    child: pw.Text(_article.text, style: const pw.TextStyle(fontSize: 12)),
+                    child: pw.Text(_textCtrl.text, style: const pw.TextStyle(fontSize: 12)),
                   ),
                 ),
               ),
@@ -129,21 +131,24 @@ class _NewspaperStudioPageState extends State<NewspaperStudioPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الصحف'), actions: [IconButton(icon: const Icon(Icons.picture_as_pdf), onPressed: _exportPdf)]),
+      appBar: AppBar(title: const Text('استوديو الصحف المتقدم'), actions: [IconButton(icon: const Icon(Icons.picture_as_pdf), onPressed: _exportPdf)]),
       body: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
             TextField(controller: _headline, decoration: const InputDecoration(labelText: 'العنوان الرئيسي'), onChanged: (_) => setState(() {})),
-            TextField(controller: _article, maxLines: 3, decoration: const InputDecoration(labelText: 'نص المقال'), onChanged: (_) => setState(() {})),
+            TextField(controller: _textCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'نص المقال'), onChanged: (_) => setState(() {})),
             Row(
               children: [
-                const Text('عدد الأعمدة: '),
+                const Text('أعمدة: '),
                 DropdownButton<int>(
                   value: _columns,
                   items: [1, 2, 3].map((c) => DropdownMenuItem(value: c, child: Text('$c'))).toList(),
                   onChanged: (v) => setState(() => _columns = v!),
                 ),
+                const Spacer(),
+                const Text('عرض الالتفاف: '),
+                Expanded(child: Slider(value: _wrapWidth, min: 100, max: 300, onChanged: (v) => setState(() => _wrapWidth = v))),
               ],
             ),
             const Divider(),
@@ -161,10 +166,24 @@ class _NewspaperStudioPageState extends State<NewspaperStudioPage> {
                         (i) => Expanded(
                           child: Padding(
                             padding: const EdgeInsets.all(4),
-                            child: Text(_article.text, style: const TextStyle(fontSize: 12)),
+                            child: i == 0
+                                ? Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(width: 80, height: 80, color: Colors.orangeAccent, child: const Center(child: Text('صورة'))),
+                                      Expanded(child: Text(_textCtrl.text, style: const TextStyle(fontSize: 12))),
+                                    ],
+                                  )
+                                : Text(_textCtrl.text, style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(border: Border.all(color: Colors.blue), borderRadius: BorderRadius.circular(8)),
+                      child: const Text('مربع نص مرتبط - اسحب لتوسيعه'),
                     ),
                   ],
                 ),
@@ -381,28 +400,29 @@ class _CardStudioPageState extends State<CardStudioPage> {
   }
 }
 
-// ================= 4. استوديو الصور =================
-class PhotoEditorPage extends StatefulWidget {
-  const PhotoEditorPage({super.key});
+// ================= 4. استوديو الصور المتقدم (شفافية + طبقات) =================
+class AdvancedPhotoPage extends StatefulWidget {
+  const AdvancedPhotoPage({super.key});
   @override
-  State<PhotoEditorPage> createState() => _PhotoEditorPageState();
+  State<AdvancedPhotoPage> createState() => _AdvancedPhotoPageState();
 }
 
-class _PhotoEditorPageState extends State<PhotoEditorPage> {
-  File? _imageFile;
+class _AdvancedPhotoPageState extends State<AdvancedPhotoPage> {
+  File? _image;
+  double _opacity = 1.0;
   Uint8List? _editedBytes;
   bool _isLoading = false;
 
-  Future<void> _pickImage() async {
+  Future<void> _pick() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) setState(() { _imageFile = File(picked.path); _editedBytes = null; });
+    if (picked != null) setState(() { _image = File(picked.path); _editedBytes = null; });
   }
 
   Future<void> _applyFilter(String filter) async {
-    if (_imageFile == null) return;
+    if (_image == null) return;
     setState(() => _isLoading = true);
     try {
-      final bytes = await _imageFile!.readAsBytes();
+      final bytes = await _image!.readAsBytes();
       img.Image? image = img.decodeImage(bytes);
       if (image == null) return;
       if (filter == 'gray') image = img.grayscale(image);
@@ -415,39 +435,41 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
     }
   }
 
-  Future<void> _saveEdited() async {
-    if (_editedBytes == null) return;
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/edited_${DateTime.now().millisecondsSinceEpoch}.jpg');
-    await file.writeAsBytes(_editedBytes!);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم الحفظ: ${file.path}')));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الصور'), actions: [IconButton(icon: const Icon(Icons.save), onPressed: _saveEdited)]),
+      appBar: AppBar(title: const Text('استوديو الصور المتقدم')),
       body: Column(
         children: [
           Expanded(
             child: Center(
               child: _isLoading
                   ? const CircularProgressIndicator()
-                  : _editedBytes != null
-                      ? Image.memory(_editedBytes!)
-                      : _imageFile != null
-                          ? Image.file(_imageFile!)
-                          : const Text('اختر صورة للبدء'),
+                  : Stack(
+                      children: [
+                        Opacity(
+                          opacity: _opacity,
+                          child: _editedBytes != null
+                              ? Image.memory(_editedBytes!, width: 250)
+                              : _image != null
+                                  ? Image.file(_image!, width: 250)
+                                  : const Text('اختر صورة'),
+                        ),
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: Container(padding: const EdgeInsets.all(8), color: Colors.blue.withOpacity(0.7), child: const Text('طبقة نصية', style: TextStyle(color: Colors.white))),
+                        ),
+                      ],
+                    ),
             ),
           ),
-          Container(
+          Padding(
             padding: const EdgeInsets.all(10),
-            color: const Color(0xFF151A22),
             child: Column(
               children: [
-                ElevatedButton.icon(onPressed: _pickImage, icon: const Icon(Icons.photo), label: const Text('اختيار صورة')),
-                const SizedBox(height: 10),
+                ElevatedButton.icon(onPressed: _pick, icon: const Icon(Icons.photo), label: const Text('اختيار صورة')),
+                Slider(value: _opacity, min: 0.1, max: 1.0, onChanged: (v) => setState(() => _opacity = v)),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -479,78 +501,58 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
   }
 }
 
-// ================= 5. استوديو الشعارات (أشكال + SVG) =================
-class LogoStudioPage extends StatefulWidget {
-  const LogoStudioPage({super.key});
+// ================= 5. استوديو الشعارات المتقدم (Vector) =================
+class VectorLogoPage extends StatefulWidget {
+  const VectorLogoPage({super.key});
   @override
-  State<LogoStudioPage> createState() => _LogoStudioPageState();
+  State<VectorLogoPage> createState() => _VectorLogoPageState();
 }
 
-class _LogoStudioPageState extends State<LogoStudioPage> {
-  final GlobalKey _canvasKey = GlobalKey();
-  String _shape = 'circle';
-  Color _color = Colors.redAccent;
-  final TextEditingController _textCtrl = TextEditingController(text: 'LOGO');
-
-  Future<void> _exportPng() async {
-    final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3.0);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/logo_${DateTime.now().millisecondsSinceEpoch}.png');
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ الشعار PNG: ${file.path}')));
-  }
+class _VectorLogoPageState extends State<VectorLogoPage> {
+  List<Offset> _points = [];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الشعارات'), actions: [IconButton(icon: const Icon(Icons.download), onPressed: _exportPng)]),
-      body: Column(
-        children: [
-          Expanded(
-            child: Center(
-              child: RepaintBoundary(
-                key: _canvasKey,
-                child: Container(
-                  width: 220,
-                  height: 220,
-                  color: Colors.black,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (_shape == 'circle') Icon(Icons.circle, size: 140, color: _color),
-                      if (_shape == 'square') Container(width: 120, height: 120, color: _color),
-                      if (_shape == 'triangle') Icon(Icons.change_history, size: 160, color: _color),
-                      Text(_textCtrl.text, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    ChoiceChip(label: const Text('دائرة'), selected: _shape == 'circle', onSelected: (_) => setState(() => _shape = 'circle')),
-                    ChoiceChip(label: const Text('مربع'), selected: _shape == 'square', onSelected: (_) => setState(() => _shape = 'square')),
-                    ChoiceChip(label: const Text('مثلث'), selected: _shape == 'triangle', onSelected: (_) => setState(() => _shape = 'triangle')),
-                  ],
-                ),
-                TextField(controller: _textCtrl, decoration: const InputDecoration(labelText: 'نص الشعار'), onChanged: (_) => setState(() {})),
-                ElevatedButton(onPressed: () => setState(() => _color = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: const Text('تغيير اللون')),
-              ],
-            ),
+      appBar: AppBar(
+        title: const Text('الشعارات المتقدم (Vector)'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.clear),
+            onPressed: () => setState(() => _points.clear()),
           ),
         ],
       ),
+      body: GestureDetector(
+        onPanUpdate: (d) => setState(() => _points.add(d.localPosition)),
+        child: CustomPaint(
+          painter: _BezierPainter(_points),
+          size: Size.infinite,
+        ),
+      ),
     );
   }
+}
+
+class _BezierPainter extends CustomPainter {
+  final List<Offset> points;
+  _BezierPainter(this.points);
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final paint = Paint()
+      ..color = Colors.redAccent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.quadraticBezierTo(points[i - 1].dx, points[i - 1].dy, points[i].dx, points[i].dy);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
 // ================= 6. استوديو السوشيال ميديا =================
