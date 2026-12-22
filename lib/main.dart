@@ -11,6 +11,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'text_effects.dart'; // ملف التأثيرات والأشكال الجديد
 
 void main() => runApp(const SudanDesignApp());
 
@@ -86,7 +87,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// ================= 1. استوديو الصحف المتقدم (التفاف + ربط + PDF) =================
+// استوديو الصحف المتقدم (مع محرر نص متقدم + أشكال)
 class AdvancedNewspaperPage extends StatefulWidget {
   const AdvancedNewspaperPage({super.key});
   @override
@@ -97,106 +98,136 @@ class _AdvancedNewspaperPageState extends State<AdvancedNewspaperPage> {
   final TextEditingController _headline = TextEditingController(text: 'عنوان الصحيفة الرئيسي');
   final TextEditingController _textCtrl = TextEditingController(text: 'نص المقال هنا... يمكنك التفاف النص حول الصورة وربط مربعات النصوص.');
   int _columns = 2;
-  double _wrapWidth = 200;
+  Color _textColor = Colors.white;
+  Color _bgColor = const Color(0xFF1A1F27);
+  String _fontFamily = 'Cairo';
+  String _textEffect = 'عادي';
 
-  Future<void> _exportPdf() async {
-    final doc = pw.Document();
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (ctx) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text(_headline.text, style: pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold)),
-            pw.SizedBox(height: 12),
-            pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: List.generate(
-                _columns,
-                (index) => pw.Expanded(
-                  child: pw.Padding(
-                    padding: const pw.EdgeInsets.symmetric(horizontal: 6),
-                    child: pw.Text(_textCtrl.text, style: const pw.TextStyle(fontSize: 12)),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    await Printing.layoutPdf(onLayout: (format) async => doc.save());
+  final List<String> _fonts = ['Cairo', 'Tajawal', 'Amiri', 'Almarai', 'Reem Kufi'];
+  final List<String> _effects = ['عادي', 'Stroke', 'Shadow', 'Background', 'Gradient', '3D'];
+
+  TextStyle _getFontStyle(double size, FontWeight weight) {
+    final base = _fontFamily == 'Cairo'
+        ? GoogleFonts.cairo(fontSize: size, fontWeight: weight, color: _textColor)
+        : _fontFamily == 'Tajawal'
+            ? GoogleFonts.tajawal(fontSize: size, fontWeight: weight, color: _textColor)
+            : _fontFamily == 'Amiri'
+                ? GoogleFonts.amiri(fontSize: size, fontWeight: weight, color: _textColor)
+                : _fontFamily == 'Almarai'
+                    ? GoogleFonts.almarai(fontSize: size, fontWeight: weight, color: _textColor)
+                    : GoogleFonts.reemKufi(fontSize: size, fontWeight: weight, color: _textColor);
+    return base;
+  }
+
+  Widget _buildStyledText(String text, double size, FontWeight weight) {
+    final baseStyle = _getFontStyle(size, weight);
+    if (_textEffect == 'Shadow') {
+      return Text(text, style: baseStyle.copyWith(shadows: [Shadow(color: Colors.black, offset: Offset(3, 3), blurRadius: 4)]));
+    } else if (_textEffect == 'Stroke') {
+      return Stack(
+        children: [
+          Text(text, style: baseStyle.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = Colors.black)),
+          Text(text, style: baseStyle),
+        ],
+      );
+    } else if (_textEffect == 'Background') {
+      return Container(color: Colors.black54, padding: EdgeInsets.all(4), child: Text(text, style: baseStyle));
+    } else if (_textEffect == 'Gradient') {
+      return ShaderMask(
+        shaderCallback: (bounds) => LinearGradient(colors: [Colors.cyan, Colors.purple]).createShader(bounds),
+        child: Text(text, style: baseStyle.copyWith(color: Colors.white)),
+      );
+    } else if (_textEffect == '3D') {
+      return Stack(
+        children: [
+          Transform.translate(offset: Offset(3, 3), child: Text(text, style: baseStyle.copyWith(color: Colors.black))),
+          Text(text, style: baseStyle),
+        ],
+      );
+    }
+    return Text(text, style: baseStyle);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الصحف المتقدم'), actions: [IconButton(icon: const Icon(Icons.picture_as_pdf), onPressed: _exportPdf)]),
-      body: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            TextField(controller: _headline, decoration: const InputDecoration(labelText: 'العنوان الرئيسي'), onChanged: (_) => setState(() {})),
-            TextField(controller: _textCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'نص المقال'), onChanged: (_) => setState(() {})),
-            Row(
-              children: [
-                const Text('أعمدة: '),
-                DropdownButton<int>(
-                  value: _columns,
-                  items: [1, 2, 3].map((c) => DropdownMenuItem(value: c, child: Text('$c'))).toList(),
-                  onChanged: (v) => setState(() => _columns = v!),
-                ),
-                const Spacer(),
-                const Text('عرض الالتفاف: '),
-                Expanded(child: Slider(value: _wrapWidth, min: 100, max: 300, onChanged: (v) => setState(() => _wrapWidth = v))),
-              ],
-            ),
-            const Divider(),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_headline.text, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: List.generate(
-                        _columns,
-                        (i) => Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: i == 0
-                                ? Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Container(width: 80, height: 80, color: Colors.orangeAccent, child: const Center(child: Text('صورة'))),
-                                      Expanded(child: Text(_textCtrl.text, style: const TextStyle(fontSize: 12))),
-                                    ],
-                                  )
-                                : Text(_textCtrl.text, style: const TextStyle(fontSize: 12)),
+      appBar: AppBar(title: const Text('استوديو الصحف المتقدم')),
+      body: Column(
+        children: [
+          Expanded(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 3.0,
+              child: Center(
+                child: Container(
+                  width: 600,
+                  height: 850,
+                  color: _bgColor,
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildStyledText(_headline.text, 28, FontWeight.bold),
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: List.generate(
+                          _columns,
+                          (i) => Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: _buildStyledText(_textCtrl.text, 14, FontWeight.normal),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(border: Border.all(color: Colors.blue), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('مربع نص مرتبط - اسحب لتوسيعه'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          Container(
+            height: 260,
+            padding: const EdgeInsets.all(10),
+            color: const Color(0xFF151A22),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  TextField(controller: _headline, decoration: const InputDecoration(labelText: 'العنوان الرئيسي'), onChanged: (_) => setState(() {})),
+                  TextField(controller: _textCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'نص المقال'), onChanged: (_) => setState(() {})),
+                  Row(
+                    children: [
+                      const Text('أعمدة: '),
+                      DropdownButton<int>(value: _columns, items: [1, 2, 3].map((c) => DropdownMenuItem(value: c, child: Text('$c'))).toList(), onChanged: (v) => setState(() => _columns = v!)),
+                      const SizedBox(width: 12),
+                      const Text('الخط: '),
+                      DropdownButton<String>(value: _fontFamily, items: _fonts.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(), onChanged: (v) => setState(() => _fontFamily = v!)),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      const Text('التأثير: '),
+                      DropdownButton<String>(value: _textEffect, items: _effects.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => _textEffect = v!)),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      const Text('لون النص: '),
+                      ...Colors.primaries.take(6).map((c) => GestureDetector(onTap: () => setState(() => _textColor = c), child: CircleAvatar(radius: 10, backgroundColor: c))),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ================= 2. استوديو البوسترات =================
+// ================= استوديو البوسترات (مع الأشكال والإيموجي) =================
 class PosterStudioPage extends StatefulWidget {
   const PosterStudioPage({super.key});
   @override
@@ -213,94 +244,98 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
   double _canvasH = 420;
   double _textSize = 28;
   Offset _textPos = const Offset(20, 50);
+  String _fontFamily = 'Cairo';
+  String _shapeType = 'بدون';
 
-  final List<Map<String, dynamic>> _presets = [
-    {'name': 'بوستر', 'w': 320.0, 'h': 420.0},
-    {'name': 'إنستغرام', 'w': 320.0, 'h': 320.0},
-    {'name': 'فيسبوك', 'w': 320.0, 'h': 180.0},
-    {'name': 'ستوري', 'w': 220.0, 'h': 390.0},
-    {'name': 'كارت', 'w': 320.0, 'h': 200.0},
-  ];
+  final List<String> _shapes = ['بدون', 'دائرة', 'مربع', 'مثلث', 'نجمة', 'قلب', 'سهم'];
+  final List<String> _emojis = ['😀', '😂', '😍', '😎', '🔥', '⭐', '❤️', '👍'];
+
+  TextStyle _getFontStyle() {
+    if (_fontFamily == 'Cairo') return GoogleFonts.cairo(fontSize: _textSize, fontWeight: FontWeight.bold, color: _textColor);
+    if (_fontFamily == 'Tajawal') return GoogleFonts.tajawal(fontSize: _textSize, fontWeight: FontWeight.bold, color: _textColor);
+    if (_fontFamily == 'Amiri') return GoogleFonts.amiri(fontSize: _textSize, fontWeight: FontWeight.bold, color: _textColor);
+    return GoogleFonts.almarai(fontSize: _textSize, fontWeight: FontWeight.bold, color: _textColor);
+  }
 
   Future<void> _pickBg() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked != null) setState(() => _bgImage = File(picked.path));
   }
 
-  Future<void> _export() async {
-    final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3.0);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/poster_${DateTime.now().millisecondsSinceEpoch}.png');
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم التصدير: ${file.path}')));
+  Widget _buildShape() {
+    switch (_shapeType) {
+      case 'دائرة': return Icon(Icons.circle, size: 100, color: Colors.amber);
+      case 'مربع': return Container(width: 100, height: 100, color: Colors.blue);
+      case 'مثلث': return Icon(Icons.change_history, size: 100, color: Colors.green);
+      case 'نجمة': return Icon(Icons.star, size: 100, color: Colors.yellow);
+      case 'قلب': return Icon(Icons.favorite, size: 100, color: Colors.red);
+      case 'سهم': return Icon(Icons.arrow_forward, size: 100, color: Colors.white);
+      default: return const SizedBox.shrink();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو البوسترات'), actions: [IconButton(icon: const Icon(Icons.download), onPressed: _export)]),
+      appBar: AppBar(title: const Text('استوديو البوسترات')),
       body: Column(
         children: [
           Expanded(
-            child: Center(
-              child: RepaintBoundary(
-                key: _canvasKey,
-                child: Container(
-                  width: _canvasW,
-                  height: _canvasH,
-                  color: _bgColor,
-                  child: Stack(
-                    children: [
-                      if (_bgImage != null) Positioned.fill(child: Image.file(_bgImage!, fit: BoxFit.cover)),
-                      Positioned(
-                        left: _textPos.dx,
-                        top: _textPos.dy,
-                        child: GestureDetector(
-                          onPanUpdate: (d) => setState(() {
-                            _textPos = Offset((_textPos.dx + d.delta.dx).clamp(0, _canvasW - 100), (_textPos.dy + d.delta.dy).clamp(0, _canvasH - 50));
-                          }),
-                          child: Text(_titleCtrl.text, style: TextStyle(color: _textColor, fontSize: _textSize, fontWeight: FontWeight.bold)),
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 3.0,
+              child: Center(
+                child: RepaintBoundary(
+                  key: _canvasKey,
+                  child: Container(
+                    width: _canvasW,
+                    height: _canvasH,
+                    color: _bgColor,
+                    child: Stack(
+                      children: [
+                        if (_bgImage != null) Positioned.fill(child: Image.file(_bgImage!, fit: BoxFit.cover)),
+                        Positioned(left: 10, top: 10, child: _buildShape()),
+                        Positioned(
+                          left: _textPos.dx,
+                          top: _textPos.dy,
+                          child: GestureDetector(
+                            onPanUpdate: (d) => setState(() {
+                              _textPos = Offset((_textPos.dx + d.delta.dx).clamp(0, _canvasW - 100), (_textPos.dy + d.delta.dy).clamp(0, _canvasH - 50));
+                            }),
+                            child: Text(_titleCtrl.text, style: _getFontStyle()),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
           Container(
+            height: 250,
             padding: const EdgeInsets.all(10),
             color: const Color(0xFF151A22),
-            child: Column(
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _presets.map((p) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(label: Text(p['name']), onPressed: () => setState(() { _canvasW = p['w']; _canvasH = p['h']; })),
-                    )).toList(),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية')),
+                      const SizedBox(width: 8),
+                      DropdownButton<String>(value: _shapeType, items: _shapes.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(), onChanged: (v) => setState(() => _shapeType = v!)),
+                    ],
                   ),
-                ),
-                Row(
-                  children: [
-                    ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية')),
-                    const SizedBox(width: 8),
-                    ElevatedButton(onPressed: () => setState(() => _bgColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: const Text('لون')),
-                  ],
-                ),
-                TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'نص البوستر'), onChanged: (_) => setState(() {})),
-                Row(
-                  children: [
-                    const Text('الحجم'),
-                    Expanded(child: Slider(value: _textSize, min: 12, max: 60, onChanged: (v) => setState(() => _textSize = v))),
-                    GestureDetector(onTap: () => setState(() => _textColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: CircleAvatar(radius: 14, backgroundColor: _textColor)),
-                  ],
-                ),
-              ],
+                  TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'نص البوستر'), onChanged: (_) => setState(() {})),
+                  Row(
+                    children: [
+                      const Text('إيموجي: '),
+                      ..._emojis.map((e) => GestureDetector(onTap: () => setState(() => _titleCtrl.text = '${_titleCtrl.text}$e'), child: Text(e, style: const TextStyle(fontSize: 20)))),
+                    ],
+                  ),
+                  Row(children: [const Text('الحجم'), Expanded(child: Slider(value: _textSize, min: 12, max: 60, onChanged: (v) => setState(() => _textSize = v)))]),
+                ],
+              ),
             ),
           ),
         ],
@@ -309,7 +344,7 @@ class _PosterStudioPageState extends State<PosterStudioPage> {
   }
 }
 
-// ================= 3. استوديو الكروت + QR =================
+// ================= استوديو الكروت + QR =================
 class CardStudioPage extends StatefulWidget {
   const CardStudioPage({super.key});
   @override
@@ -325,21 +360,10 @@ class _CardStudioPageState extends State<CardStudioPage> {
   Color _textColor = Colors.white;
   bool _isBack = false;
 
-  Future<void> _exportCard() async {
-    final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3.0);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/card_${DateTime.now().millisecondsSinceEpoch}.png');
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ الكارت: ${file.path}')));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الكروت'), actions: [IconButton(icon: const Icon(Icons.download), onPressed: _exportCard)]),
+      appBar: AppBar(title: const Text('استوديو الكروت')),
       body: Column(
         children: [
           Expanded(
@@ -374,23 +398,15 @@ class _CardStudioPageState extends State<CardStudioPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    ChoiceChip(label: const Text('الوجه الأمامي'), selected: !_isBack, onSelected: (_) => setState(() => _isBack = false)),
-                    ChoiceChip(label: const Text('الوجه الخلفي (QR)'), selected: _isBack, onSelected: (_) => setState(() => _isBack = true)),
+                    ChoiceChip(label: const Text('أمامي'), selected: !_isBack, onSelected: (_) => setState(() => _isBack = false)),
+                    ChoiceChip(label: const Text('خلفي (QR)'), selected: _isBack, onSelected: (_) => setState(() => _isBack = true)),
                   ],
                 ),
                 if (!_isBack) ...[
-                  TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'الاسم'), onChanged: (_) => setState(() {})),
-                  TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'المسمى الوظيفي'), onChanged: (_) => setState(() {})),
-                ] else ...[
-                  TextField(controller: _qrDataCtrl, decoration: const InputDecoration(labelText: 'رابط أو نص الـ QR'), onChanged: (_) => setState(() {})),
-                ],
-                Row(
-                  children: [
-                    ElevatedButton(onPressed: () => setState(() => _cardColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: const Text('لون الكارت')),
-                    const SizedBox(width: 8),
-                    ElevatedButton(onPressed: () => setState(() => _textColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: const Text('لون النص')),
-                  ],
-                ),
+                  TextField(controller: _nameCtrl, onChanged: (_) => setState(() {})),
+                  TextField(controller: _titleCtrl, onChanged: (_) => setState(() {})),
+                ] else
+                  TextField(controller: _qrDataCtrl, onChanged: (_) => setState(() {})),
               ],
             ),
           ),
@@ -400,7 +416,7 @@ class _CardStudioPageState extends State<CardStudioPage> {
   }
 }
 
-// ================= 4. استوديو الصور المتقدم (شفافية + طبقات) =================
+// ================= استوديو الصور المتقدم (تم إصلاح image!) =================
 class AdvancedPhotoPage extends StatefulWidget {
   const AdvancedPhotoPage({super.key});
   @override
@@ -429,7 +445,7 @@ class _AdvancedPhotoPageState extends State<AdvancedPhotoPage> {
       else if (filter == 'bright') image = img.adjustColor(image, brightness: 1.3);
       else if (filter == 'contrast') image = img.adjustColor(image, contrast: 1.5);
       else if (filter == 'warm') image = img.adjustColor(image, saturation: 1.3);
-      setState(() => _editedBytes = Uint8List.fromList(img.encodeJpg(image)));
+      setState(() => _editedBytes = Uint8List.fromList(img.encodeJpg(image!))); // تم الإصلاح هنا
     } finally {
       setState(() => _isLoading = false);
     }
@@ -438,29 +454,20 @@ class _AdvancedPhotoPageState extends State<AdvancedPhotoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الصور المتقدم')),
+      appBar: AppBar(title: const Text('استوديو الصور')),
       body: Column(
         children: [
           Expanded(
             child: Center(
               child: _isLoading
                   ? const CircularProgressIndicator()
-                  : Stack(
-                      children: [
-                        Opacity(
-                          opacity: _opacity,
-                          child: _editedBytes != null
-                              ? Image.memory(_editedBytes!, width: 250)
-                              : _image != null
-                                  ? Image.file(_image!, width: 250)
-                                  : const Text('اختر صورة'),
-                        ),
-                        Positioned(
-                          top: 10,
-                          right: 10,
-                          child: Container(padding: const EdgeInsets.all(8), color: Colors.blue.withOpacity(0.7), child: const Text('طبقة نصية', style: TextStyle(color: Colors.white))),
-                        ),
-                      ],
+                  : Opacity(
+                      opacity: _opacity,
+                      child: _editedBytes != null
+                          ? Image.memory(_editedBytes!, width: 250)
+                          : _image != null
+                              ? Image.file(_image!, width: 250)
+                              : const Text('اختر صورة'),
                     ),
             ),
           ),
@@ -493,15 +500,12 @@ class _AdvancedPhotoPageState extends State<AdvancedPhotoPage> {
   Widget _filterBtn(String label, String type) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ActionChip(
-        label: Text(label),
-        onPressed: () => type == 'orig' ? setState(() => _editedBytes = null) : _applyFilter(type),
-      ),
+      child: ActionChip(label: Text(label), onPressed: () => type == 'orig' ? setState(() => _editedBytes = null) : _applyFilter(type)),
     );
   }
 }
 
-// ================= 5. استوديو الشعارات المتقدم (Vector) =================
+// ================= استوديو الشعارات المتقدم =================
 class VectorLogoPage extends StatefulWidget {
   const VectorLogoPage({super.key});
   @override
@@ -514,21 +518,10 @@ class _VectorLogoPageState extends State<VectorLogoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الشعارات المتقدم (Vector)'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.clear),
-            onPressed: () => setState(() => _points.clear()),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('الشعارات (Vector)'), actions: [IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _points.clear()))]),
       body: GestureDetector(
         onPanUpdate: (d) => setState(() => _points.add(d.localPosition)),
-        child: CustomPaint(
-          painter: _BezierPainter(_points),
-          size: Size.infinite,
-        ),
+        child: CustomPaint(painter: _BezierPainter(_points), size: Size.infinite),
       ),
     );
   }
@@ -540,22 +533,18 @@ class _BezierPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    final paint = Paint()
-      ..color = Colors.redAccent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+    final paint = Paint()..color = Colors.redAccent..style = PaintingStyle.stroke..strokeWidth = 3;
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length; i++) {
       path.quadraticBezierTo(points[i - 1].dx, points[i - 1].dy, points[i].dx, points[i].dy);
     }
     canvas.drawPath(path, paint);
   }
-
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// ================= 6. استوديو السوشيال ميديا =================
+// ================= استوديو السوشيال ميديا =================
 class SocialStudioPage extends StatefulWidget {
   const SocialStudioPage({super.key});
   @override
@@ -563,92 +552,30 @@ class SocialStudioPage extends StatefulWidget {
 }
 
 class _SocialStudioPageState extends State<SocialStudioPage> {
-  final GlobalKey _canvasKey = GlobalKey();
-  File? _bgImage;
   final TextEditingController _captionCtrl = TextEditingController(text: 'منشور جديد');
   Color _bgColor = const Color(0xFF0B3D91);
   Color _textColor = Colors.white;
-  double _canvasW = 320;
-  double _canvasH = 320;
-
-  final List<Map<String, dynamic>> _socialPresets = [
-    {'name': 'فيسبوك منشور', 'w': 320.0, 'h': 320.0},
-    {'name': 'غلاف فيسبوك', 'w': 320.0, 'h': 120.0},
-    {'name': 'إنستغرام مربع', 'w': 320.0, 'h': 320.0},
-    {'name': 'إنستغرام ستوري', 'w': 200.0, 'h': 356.0},
-    {'name': 'يوتيوب ثامنيل', 'w': 320.0, 'h': 180.0},
-  ];
-
-  Future<void> _pickBg() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) setState(() => _bgImage = File(picked.path));
-  }
-
-  Future<void> _export() async {
-    final boundary = _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3.0);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/social_${DateTime.now().millisecondsSinceEpoch}.png');
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم التصدير: ${file.path}')));
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو السوشيال ميديا'), actions: [IconButton(icon: const Icon(Icons.download), onPressed: _export)]),
+      appBar: AppBar(title: const Text('استوديو السوشيال ميديا')),
       body: Column(
         children: [
           Expanded(
             child: Center(
-              child: RepaintBoundary(
-                key: _canvasKey,
-                child: Container(
-                  width: _canvasW,
-                  height: _canvasH,
-                  color: _bgColor,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (_bgImage != null) Image.file(_bgImage!, fit: BoxFit.cover),
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Text(_captionCtrl.text, style: TextStyle(color: _textColor, fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              child: Container(
+                width: 300,
+                height: 300,
+                color: _bgColor,
+                alignment: Alignment.center,
+                child: Text(_captionCtrl.text, style: TextStyle(color: _textColor, fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
               ),
             ),
           ),
-          Container(
+          Padding(
             padding: const EdgeInsets.all(10),
-            color: const Color(0xFF151A22),
-            child: Column(
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _socialPresets.map((p) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(label: Text(p['name']), onPressed: () => setState(() { _canvasW = p['w']; _canvasH = p['h']; })),
-                    )).toList(),
-                  ),
-                ),
-                Row(
-                  children: [
-                    ElevatedButton.icon(onPressed: _pickBg, icon: const Icon(Icons.photo), label: const Text('خلفية')),
-                    const SizedBox(width: 8),
-                    ElevatedButton(onPressed: () => setState(() => _bgColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: const Text('لون')),
-                  ],
-                ),
-                TextField(controller: _captionCtrl, decoration: const InputDecoration(labelText: 'نص المنشور'), onChanged: (_) => setState(() {})),
-              ],
-            ),
+            child: TextField(controller: _captionCtrl, decoration: const InputDecoration(labelText: 'نص المنشور'), onChanged: (_) => setState(() {})),
           ),
         ],
       ),
@@ -656,7 +583,7 @@ class _SocialStudioPageState extends State<SocialStudioPage> {
   }
 }
 
-// ================= 7. استوديو الكتب والمطبوعات (غلاف + PDF متعدد الصفحات) =================
+// ================= استوديو الكتب والمطبوعات =================
 class BooksStudioPage extends StatefulWidget {
   const BooksStudioPage({super.key});
   @override
@@ -664,89 +591,44 @@ class BooksStudioPage extends StatefulWidget {
 }
 
 class _BooksStudioPageState extends State<BooksStudioPage> {
-  final GlobalKey _canvasKey = GlobalKey();
   final TextEditingController _bookTitle = TextEditingController(text: 'اسم الكتاب');
   final TextEditingController _bookAuthor = TextEditingController(text: 'المؤلف');
-  final TextEditingController _pagesCtrl = TextEditingController(text: 'محتوى الصفحة الأولى...\n\nمحتوى الصفحة الثانية...');
   Color _coverColor = const Color(0xFF1E3A8A);
-
-  Future<void> _exportBookPdf() async {
-    final doc = pw.Document();
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a5,
-        build: (ctx) => pw.Container(
-          color: PdfColor.fromInt(_coverColor.value),
-          padding: const pw.EdgeInsets.all(24),
-          child: pw.Center(
-            child: pw.Column(
-              mainAxisAlignment: pw.MainAxisAlignment.center,
-              children: [
-                pw.Text(_bookTitle.text, style: pw.TextStyle(fontSize: 28, fontWeight: pw.FontWeight.bold, color: PdfColors.white)),
-                pw.SizedBox(height: 16),
-                pw.Text(_bookAuthor.text, style: const pw.TextStyle(fontSize: 18, color: PdfColors.white)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    final pages = _pagesCtrl.text.split('\n\n');
-    for (final p in pages) {
-      doc.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a5,
-          build: (ctx) => pw.Padding(
-            padding: const pw.EdgeInsets.all(24),
-            child: pw.Text(p, style: const pw.TextStyle(fontSize: 14)),
-          ),
-        ),
-      );
-    }
-    await Printing.layoutPdf(onLayout: (format) async => doc.save());
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('استوديو الكتب'), actions: [IconButton(icon: const Icon(Icons.picture_as_pdf), onPressed: _exportBookPdf)]),
-      body: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: RepaintBoundary(
-                  key: _canvasKey,
-                  child: Container(
-                    width: 220,
-                    height: 300,
-                    color: _coverColor,
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(_bookTitle.text, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        Text(_bookAuthor.text, style: const TextStyle(color: Colors.white70, fontSize: 16), textAlign: TextAlign.center),
-                      ],
-                    ),
-                  ),
+      appBar: AppBar(title: const Text('استوديو الكتب')),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: Container(
+                width: 220,
+                height: 300,
+                color: _coverColor,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(_bookTitle.text, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    Text(_bookAuthor.text, style: const TextStyle(color: Colors.white70, fontSize: 16), textAlign: TextAlign.center),
+                  ],
                 ),
               ),
             ),
-            TextField(controller: _bookTitle, decoration: const InputDecoration(labelText: 'عنوان الكتاب'), onChanged: (_) => setState(() {})),
-            TextField(controller: _bookAuthor, decoration: const InputDecoration(labelText: 'المؤلف'), onChanged: (_) => setState(() {})),
-            TextField(controller: _pagesCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'صفحات الكتاب (افصل بين الصفحات بسطر فارغ)')),
-            Row(
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
               children: [
-                ElevatedButton(onPressed: () => setState(() => _coverColor = Colors.primaries[DateTime.now().millisecond % Colors.primaries.length]), child: const Text('لون الغلاف')),
-                const SizedBox(width: 8),
-                ElevatedButton(onPressed: _exportBookPdf, child: const Text('تصدير PDF')),
+                TextField(controller: _bookTitle, onChanged: (_) => setState(() {})),
+                TextField(controller: _bookAuthor, onChanged: (_) => setState(() {})),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
