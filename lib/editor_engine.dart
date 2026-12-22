@@ -11,6 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
+import 'emoji_keyboard.dart';
 import 'font_manager.dart';
 import 'photo_studio.dart';
 import 'project_storage.dart';
@@ -275,19 +276,7 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _addEmoji() async {
-    final e = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => GridView.count(
-        crossAxisCount: 7,
-        children: [
-          for (final e in emojis)
-            InkWell(
-              onTap: () => Navigator.pop(ctx, e),
-              child: Center(child: Text(e, style: const TextStyle(fontSize: 28))),
-            ),
-        ],
-      ),
-    );
+    final e = await pickEmoji(context);
     if (e != null) _add('emoji', e, w: 120, h: 120);
   }
 
