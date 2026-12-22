@@ -1,42 +1,32 @@
-workflows:
-  android-workflow:
-    name: Android Build
-    instance_type: mac_mini_m2
-    max_build_duration: 60
-    environment:
-      flutter: stable
-    scripts:
-      - name: Generate Android folder automatically
-        script: |
-          if [ ! -d "android" ]; then
-            flutter create --platforms=android --project-name sudan_design_studio_pro .
-          fi
-      - name: Disable Lint (supports both Groovy and Kotlin DSL)
-        script: |
-          python3 -c "
-          import os, re
-          paths = ['android/app/build.gradle', 'android/app/build.gradle.kts']
-          target = next((p for p in paths if os.path.exists(p)), None)
-          if not target:
-              print('ERROR: build.gradle not found in android/app/')
-              exit(1)
-          print(f'Found: {target}')
-          s = open(target).read()
-          if 'lintOptions' in s or 'lint {' in s:
-              print('Lint config already exists.')
-          else:
-              # Groovy DSL
-              if target.endswith('.gradle'):
-                  s = re.sub(r'(android\s*\{)', r'\1\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }', s, count=1)
-              # Kotlin DSL
-              else:
-                  s = re.sub(r'(android\s*\{)', r'\1\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', s, count=1)
-              open(target, 'w').write(s)
-              print('Lint config added successfully.')
-          "
-      - name: Get Flutter packages
-        script: flutter pub get
-      - name: Build APK
-        script: flutter build apk --release
-    artifacts:
-      - build/app/outputs/flutter-apk/*.apk
+name: sudan_design_studio
+description: SUDAN DESIGN STUDIO PRO - استوديو التصميم والنشر الاحترافي
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  google_fonts: ^6.2.1
+  image_picker: ^1.1.2
+  image: ^4.3.0
+  path_provider: ^2.1.5
+  shared_preferences: ^2.3.3
+  qr_flutter: ^4.1.0
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  flutter_svg: ^2.0.16
+  http: ^1.2.2
+  file_picker: ^8.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
