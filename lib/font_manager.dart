@@ -1,25 +1,20 @@
 import 'dart:io';
+import 'dart:ui' show FontVariation;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 class FontManager {
   static const builtIn = [
-    // الرقعة
     'Aref Ruqaa',
-    // النسخ: لمتن الصحف
     'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', 'Lateef',
     'Harmattan', 'Markazi Text', 'Mirza',
-    // حديثة: للعناوين والمتن
     'Cairo', 'Tajawal', 'Almarai', 'IBM Plex Sans Arabic', 'Readex Pro',
     'Vazirmatn', 'Mada', 'Changa', 'El Messiri', 'Alexandria',
-    // كوفي
     'Reem Kufi', 'Noto Kufi Arabic', 'Kufam', 'Qahiri',
-    // زخرفية وإعلانية
     'Lalezar', 'Rakkas', 'Jomhuria', 'Katibeh', 'Lemonada', 'Marhey',
     'Blaka', 'Gulzar', 'Noto Nastaliq Urdu',
   ];
@@ -36,7 +31,7 @@ class FontManager {
     final dir = await _dir();
     for (final file in dir.listSync().whereType<File>()) {
       final name = file.uri.pathSegments.last.replaceAll('.ttf', '');
-      await _load(name, await file.readAsBytes());
+      await _load(Uri.decodeComponent(name), await file.readAsBytes());
     }
   }
 
@@ -76,14 +71,11 @@ class FontManager {
   }
 
   static TextStyle style(String family, TextStyle base) {
-    if (builtIn.contains(family)) {
-      try {
-        return GoogleFonts.getFont(family, textStyle: base);
-      } catch (_) {
-        return base;
-      }
-    }
-    return base.copyWith(fontFamily: family);
+    final weight = ((base.fontWeight ?? FontWeight.w400).index + 1) * 100;
+    return base.copyWith(
+      fontFamily: family,
+      fontVariations: [FontVariation('wght', weight.toDouble())],
+    );
   }
 }
 
