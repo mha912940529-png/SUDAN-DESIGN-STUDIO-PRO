@@ -1,24 +1,32 @@
-name: sudan_design_studio_pro
-description: استوديو التصميم والنشر الاحترافي
+name: sudan_design_studio
+description: SUDAN DESIGN STUDIO PRO - استوديو التصميم والنشر الاحترافي
 publish_to: 'none'
-version: 1.0.0+7
+version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.6.0
 
 dependencies:
   flutter:
     sdk: flutter
-  image_picker: ^1.0.4
-  image: ^4.1.3
-  path_provider: ^2.1.1
-  permission_handler: ^11.0.1
-  qr_flutter: ^4.0.0
-  pdf: ^3.10.8
-  printing: ^5.12.0
-  flutter_svg: ^2.0.9
-  google_fonts: ^6.1.0
-  cupertino_icons: ^1.0.6
+  flutter_localizations:
+    sdk: flutter
+  google_fonts: ^6.2.1
+  image_picker: ^1.1.2
+  image: ^4.3.0
+  path_provider: ^2.1.5
+  shared_preferences: ^2.3.3
+  qr_flutter: ^4.1.0
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  flutter_svg: ^2.0.16
+  http: ^1.2.2
+  file_picker: ^8.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
 
 flutter:
   uses-material-design: true
