@@ -2,7 +2,406 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'tools_data.dart';
+const shapeGroups = <String, Map<String, String>>{
+  'الخطوط': {
+    'line': 'خط',
+    'dashed': 'خط متقطع',
+    'dotted': 'خط منقط',
+    'double_line': 'خط مزدوج',
+    'line_dots': 'خط بدوائر',
+    'line_squares': 'خط بمربعات',
+    'line_arrow': 'خط بسهم',
+    'wave': 'خط متموج',
+  },
+  'الأساسية': {
+    'rect': 'مربع',
+    'rounded': 'مربع دائري',
+    'circle': 'دائرة',
+    'triangle': 'مثلث',
+    'triangle_down': 'مثلث مقلوب',
+    'diamond': 'معين',
+    'semicircle': 'نصف دائرة',
+    'ring': 'حلقة',
+  },
+  'المضلعات': {
+    'pentagon': 'خماسي',
+    'hexagon': 'سداسي',
+    'heptagon': 'سباعي',
+    'octagon': 'ثماني',
+  },
+  'النجوم': {
+    'star4': 'نجمة رباعية',
+    'star': 'نجمة خماسية',
+    'star6': 'نجمة سداسية',
+    'star8': 'نجمة ثمانية',
+    'burst': 'انفجار عرض',
+    'seal': 'ختم',
+  },
+  'الأسهم': {
+    'arrow': 'سهم يمين',
+    'arrow_left': 'سهم يسار',
+    'arrow_up': 'سهم أعلى',
+    'arrow_down': 'سهم أسفل',
+    'arrow_both': 'سهم مزدوج',
+    'chevron': 'سهم عريض',
+  },
+  'خريطة التدفق': {
+    'pill': 'كبسولة',
+    'parallelogram': 'متوازي أضلاع',
+    'trapezoid': 'شبه منحرف',
+    'hex_flat': 'سداسي ممدود',
+    'document': 'مستند',
+  },
+  'فقاعات الكلام': {
+    'bubble': 'فقاعة',
+    'bubble_round': 'فقاعة دائرية',
+    'bubble_oval': 'فقاعة بيضاوية',
+    'cloud': 'غيمة',
+  },
+  'البانرات': {
+    'ribbon': 'شريط',
+    'bookmark': 'علامة',
+    'pennant': 'راية',
+    'tag': 'بطاقة سعر',
+  },
+  'متنوعة': {
+    'heart': 'قلب',
+    'drop': 'قطرة',
+    'gear': 'ترس',
+    'flower': 'زهرة',
+    'plus': 'زائد',
+    'cross': 'علامة خطأ',
+    'asterisk': 'نجمة خطوط',
+    'moon': 'هلال',
+  },
+};
+
+Path _polygon(Size s, List<double> v) {
+  final path = Path()..moveTo(v[0] * s.width, v[1] * s.height);
+  for (var i = 2; i < v.length; i += 2) {
+    path.lineTo(v[i] * s.width, v[i + 1] * s.height);
+  }
+  return path..close();
+}
+
+// نقاط حول دائرة، ثم تمديدها لتملأ المربع
+Path _radial(Size s, int count, [double inner = 1]) {
+  final points = <Offset>[];
+  final total = inner == 1 ? count : count * 2;
+  for (var i = 0; i < total; i++) {
+    final r = inner == 1 || i.isEven ? 1.0 : inner;
+    final a = -pi / 2 + i * 2 * pi / total;
+    points.add(Offset(r * cos(a), r * sin(a)));
+  }
+  final left = points.map((p) => p.dx).reduce(min);
+  final top = points.map((p) => p.dy).reduce(min);
+  final w = points.map((p) => p.dx).reduce(max) - left;
+  final h = points.map((p) => p.dy).reduce(max) - top;
+  return _polygon(s, [
+    for (final p in points) ...[(p.dx - left) / w, (p.dy - top) / h],
+  ]);
+}
+
+Path shapePath(String type, Size s, double t) {
+  final w = s.width;
+  final h = s.height;
+  final r = Offset.zero & s;
+  final mid = h / 2;
+  Path bar(double y, [double? height]) => Path()
+    ..addRect(Rect.fromCenter(
+        center: Offset(w / 2, y), width: w, height: height ?? t));
+  Path oval(double x, double y, double rx, double ry) => Path()
+    ..addOval(Rect.fromCenter(
+        center: Offset(x * w, y * h), width: rx * w * 2, height: ry * h * 2));
+  Path round(Rect rect, double radius) =>
+      Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+  Path join(Path a, Path b) => Path.combine(PathOperation.union, a, b);
+  const arrow = <double>[
+    0, 0.3, 0.6, 0.3, 0.6, 0, 1, 0.5, 0.6, 1, 0.6, 0.7, 0, 0.7,
+  ];
+  List<double> turned(double Function(double, double) x,
+          double Function(double, double) y) =>
+      [
+        for (var i = 0; i < arrow.length; i += 2) ...[
+          x(arrow[i], arrow[i + 1]),
+          y(arrow[i], arrow[i + 1]),
+        ],
+      ];
+
+  switch (type) {
+    case 'line':
+      return bar(mid);
+    case 'dashed':
+      final p = Path();
+      for (var x = 0.0; x < w; x += t * 4) {
+        p.addRect(Rect.fromLTWH(x, mid - t / 2, min(t * 2.5, w - x), t));
+      }
+      return p;
+    case 'dotted':
+      final p = Path();
+      for (var x = t / 2; x < w; x += t * 2) {
+        p.addOval(Rect.fromCircle(center: Offset(x, mid), radius: t / 2));
+      }
+      return p;
+    case 'double_line':
+      return bar(mid - t)..addPath(bar(mid + t), Offset.zero);
+    case 'line_dots':
+      return join(
+          bar(mid),
+          Path()
+            ..addOval(
+                Rect.fromCircle(center: Offset(t * 1.5, mid), radius: t * 1.5))
+            ..addOval(Rect.fromCircle(
+                center: Offset(w - t * 1.5, mid), radius: t * 1.5)));
+    case 'line_squares':
+      return join(
+          bar(mid),
+          Path()
+            ..addRect(Rect.fromLTWH(0, mid - t * 1.5, t * 3, t * 3))
+            ..addRect(Rect.fromLTWH(w - t * 3, mid - t * 1.5, t * 3, t * 3)));
+    case 'line_arrow':
+      return join(
+          Path()..addRect(Rect.fromLTWH(t * 2, mid - t / 2, w - t * 2, t)),
+          Path()
+            ..moveTo(0, mid)
+            ..lineTo(t * 4, mid - t * 2)
+            ..lineTo(t * 4, mid + t * 2)
+            ..close());
+    case 'wave':
+      final p = Path()..moveTo(0, mid - t / 2);
+      for (var x = 0.0; x <= w; x += 4) {
+        p.lineTo(x, mid + sin(x / w * pi * 6) * h * 0.25 - t / 2);
+      }
+      for (var x = w; x >= 0; x -= 4) {
+        p.lineTo(x, mid + sin(x / w * pi * 6) * h * 0.25 + t / 2);
+      }
+      return p..close();
+    case 'circle':
+      return Path()..addOval(r);
+    case 'rounded':
+      return round(r, 28);
+    case 'triangle':
+      return _polygon(s, [0.5, 0, 1, 1, 0, 1]);
+    case 'triangle_down':
+      return _polygon(s, [0, 0, 1, 0, 0.5, 1]);
+    case 'diamond':
+      return _polygon(s, [0.5, 0, 1, 0.5, 0.5, 1, 0, 0.5]);
+    case 'semicircle':
+      return Path()
+        ..addArc(Rect.fromLTWH(0, 0, w, h * 2), pi, pi)
+        ..close();
+    case 'ring':
+      return Path()
+        ..fillType = PathFillType.evenOdd
+        ..addOval(r)
+        ..addOval(r.deflate(s.shortestSide * 0.18));
+    case 'pentagon':
+      return _radial(s, 5);
+    case 'hexagon':
+      return _polygon(s, [0.25, 0, 0.75, 0, 1, 0.5, 0.75, 1, 0.25, 1, 0, 0.5]);
+    case 'heptagon':
+      return _radial(s, 7);
+    case 'octagon':
+      return _polygon(s,
+          [0.3, 0, 0.7, 0, 1, 0.3, 1, 0.7, 0.7, 1, 0.3, 1, 0, 0.7, 0, 0.3]);
+    case 'star4':
+      return _radial(s, 4, 0.38);
+    case 'star':
+      return _radial(s, 5, 0.44);
+    case 'star6':
+      return _radial(s, 6, 0.55);
+    case 'star8':
+      return _radial(s, 8, 0.65);
+    case 'burst':
+      return _radial(s, 16, 0.72);
+    case 'seal':
+      return _radial(s, 24, 0.88);
+    case 'arrow':
+      return _polygon(s, arrow);
+    case 'arrow_left':
+      return _polygon(s, turned((x, y) => 1 - x, (x, y) => y));
+    case 'arrow_up':
+      return _polygon(s, turned((x, y) => y, (x, y) => 1 - x));
+    case 'arrow_down':
+      return _polygon(s, turned((x, y) => y, (x, y) => x));
+    case 'arrow_both':
+      return _polygon(s, [
+        0, 0.5, 0.3, 0, 0.3, 0.3, 0.7, 0.3, 0.7, 0, //
+        1, 0.5, 0.7, 1, 0.7, 0.7, 0.3, 0.7, 0.3, 1,
+      ]);
+    case 'chevron':
+      return _polygon(
+          s, [0, 0, 0.6, 0, 1, 0.5, 0.6, 1, 0, 1, 0.4, 0.5]);
+    case 'pill':
+      return round(r, h / 2);
+    case 'parallelogram':
+      return _polygon(s, [0.2, 0, 1, 0, 0.8, 1, 0, 1]);
+    case 'trapezoid':
+      return _polygon(s, [0.2, 0, 0.8, 0, 1, 1, 0, 1]);
+    case 'hex_flat':
+      return _polygon(
+          s, [0.15, 0, 0.85, 0, 1, 0.5, 0.85, 1, 0.15, 1, 0, 0.5]);
+    case 'document':
+      return Path()
+        ..lineTo(w, 0)
+        ..lineTo(w, h * 0.85)
+        ..cubicTo(w * 0.7, h * 0.65, w * 0.4, h * 1.15, 0, h * 0.9)
+        ..close();
+    case 'bubble':
+      return join(Path()..addRect(Rect.fromLTWH(0, 0, w, h * 0.75)),
+          _polygon(s, [0.2, 0.7, 0.45, 0.7, 0.2, 1]));
+    case 'bubble_round':
+      return join(round(Rect.fromLTWH(0, 0, w, h * 0.75), h * 0.2),
+          _polygon(s, [0.2, 0.7, 0.45, 0.7, 0.2, 1]));
+    case 'bubble_oval':
+      return join(oval(0.5, 0.4, 0.5, 0.4),
+          _polygon(s, [0.2, 0.65, 0.45, 0.75, 0.15, 1]));
+    case 'cloud':
+      var p = round(Rect.fromLTWH(0, h * 0.45, w, h * 0.45), h * 0.22);
+      p = join(p, oval(0.32, 0.48, 0.2, 0.3));
+      return join(p, oval(0.62, 0.4, 0.24, 0.36));
+    case 'ribbon':
+      return _polygon(s, [0, 0, 1, 0, 0.88, 0.5, 1, 1, 0, 1, 0.12, 0.5]);
+    case 'bookmark':
+      return _polygon(s, [0, 0, 1, 0, 1, 1, 0.5, 0.78, 0, 1]);
+    case 'pennant':
+      return _polygon(s, [0, 0, 1, 0, 1, 0.75, 0.5, 1, 0, 0.75]);
+    case 'tag':
+      return _polygon(s, [0, 0, 0.75, 0, 1, 0.5, 0.75, 1, 0, 1]);
+    case 'heart':
+      return Path()
+        ..moveTo(w / 2, h)
+        ..cubicTo(-w * 0.35, h * 0.45, w * 0.15, -h * 0.25, w / 2, h * 0.25)
+        ..cubicTo(w * 0.85, -h * 0.25, w * 1.35, h * 0.45, w / 2, h)
+        ..close();
+    case 'drop':
+      return Path()
+        ..moveTo(w / 2, 0)
+        ..cubicTo(w * 0.7, h * 0.3, w, h * 0.45, w, h * 0.67)
+        ..cubicTo(w, h * 1.11, 0, h * 1.11, 0, h * 0.67)
+        ..cubicTo(0, h * 0.45, w * 0.3, h * 0.3, w / 2, 0)
+        ..close();
+    case 'gear':
+      final p = Path();
+      for (var i = 0; i < 40; i++) {
+        final radius = (i % 4 < 2) ? 0.5 : 0.39;
+        final a = i * pi / 20;
+        final x = w / 2 + radius * cos(a) * w;
+        final y = h / 2 + radius * sin(a) * h;
+        i == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
+      }
+      return p
+        ..close()
+        ..fillType = PathFillType.evenOdd
+        ..addOval(Rect.fromCenter(
+            center: r.center, width: w * 0.35, height: h * 0.35));
+    case 'flower':
+      var p = oval(0.5, 0.5, 0.2, 0.2);
+      for (var i = 0; i < 6; i++) {
+        final a = i * pi / 3;
+        p = join(p, oval(0.5 + 0.3 * cos(a), 0.5 + 0.3 * sin(a), 0.2, 0.2));
+      }
+      return p;
+    case 'plus':
+      return _polygon(s, [
+        0.35, 0, 0.65, 0, 0.65, 0.35, 1, 0.35, 1, 0.65, 0.65, 0.65, //
+        0.65, 1, 0.35, 1, 0.35, 0.65, 0, 0.65, 0, 0.35, 0.35, 0.35,
+      ]);
+    case 'cross':
+      return _polygon(s, [
+        0.2, 0, 0.5, 0.3, 0.8, 0, 1, 0.2, 0.7, 0.5, 1, 0.8, //
+        0.8, 1, 0.5, 0.7, 0.2, 1, 0, 0.8, 0.3, 0.5, 0, 0.2,
+      ]);
+    case 'asterisk':
+      return _radial(s, 8, 0.2);
+    case 'moon':
+      return Path.combine(PathOperation.difference, Path()..addOval(r),
+          Path()..addOval(r.shift(Offset(w * 0.35, -h * 0.1))));
+    default:
+      return Path()..addRect(r);
+  }
+}
+
+bool isLineShape(String type) => shapeGroups['الخطوط']!.containsKey(type);
+
+Future<String?> pickShape(BuildContext context) {
+  var query = '';
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) => Padding(
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.65,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  style: const TextStyle(color: Colors.black),
+                  onChanged: (v) => setSheet(() => query = v.trim()),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search, color: Colors.black54),
+                    hintText: 'البحث عن أشكال',
+                    hintStyle: TextStyle(color: Colors.black45),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final group in shapeGroups.entries)
+                      if (group.key.contains(query) ||
+                          group.value.values
+                              .any((n) => n.contains(query))) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(group.key,
+                              style: const TextStyle(
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16)),
+                        ),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 14,
+                          children: [
+                            for (final e in group.value.entries)
+                              if (group.key.contains(query) ||
+                                  e.value.contains(query))
+                                Tooltip(
+                                  message: e.value,
+                                  child: InkWell(
+                                    onTap: () => Navigator.pop(ctx, e.key),
+                                    child: SizedBox(
+                                      width: 52,
+                                      height: 52,
+                                      child: CustomPaint(
+                                        painter: ShapePainter(
+                                            e.key, Colors.black, true, 4),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                          ],
+                        ),
+                      ],
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 const _frameNames = <String, String>{
   'rect': 'مستطيل',
@@ -17,37 +416,47 @@ const _frameNames = <String, String>{
   'triple': 'ثلاثي',
 };
 
-Future<String?> _pickGrid(BuildContext context, Iterable<String> keys,
-    Widget Function(String) preview,
-    {required int columns, Map<String, String>? labels}) {
+Future<String?> pickFrame(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
     builder: (ctx) => GridView.count(
-      crossAxisCount: columns,
+      crossAxisCount: 2,
       padding: const EdgeInsets.all(12),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
       children: [
-        for (final k in keys)
-          Material(
-            color: const Color(0xFF151A22),
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: () => Navigator.pop(ctx, k),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        child: SizedBox(
-                            width: 200, height: 200, child: preview(k)),
+        for (final e in _frameNames.entries)
+          InkWell(
+            onTap: () => Navigator.pop(ctx, e.key),
+            child: Column(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    child: SizedBox(
+                      width: 200,
+                      height: 200,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: e.key == 'circle'
+                                ? const ClipOval(
+                                    child: CustomPaint(
+                                        painter: _ScenePainter()))
+                                : const CustomPaint(painter: _ScenePainter()),
+                          ),
+                          CustomPaint(
+                            painter: FramePainter(
+                                e.key, const Color(0xFFD4AF37), 18),
+                          ),
+                        ],
                       ),
                     ),
-                    if (labels != null) Text(labels[k]!),
-                  ],
+                  ),
                 ),
-              ),
+                Text(e.value),
+              ],
             ),
           ),
       ],
@@ -55,37 +464,6 @@ Future<String?> _pickGrid(BuildContext context, Iterable<String> keys,
   );
 }
 
-Future<String?> pickShape(BuildContext context) => _pickGrid(
-      context,
-      shapes.keys,
-      (k) => CustomPaint(
-        painter: ShapePainter(k, const Color(0xFF6C5CE7), true, 24),
-      ),
-      columns: 3,
-    );
-
-Future<String?> pickFrame(BuildContext context) => _pickGrid(
-      context,
-      _frameNames.keys,
-      (k) => Stack(
-        fit: StackFit.expand,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: k == 'circle'
-                ? const ClipOval(child: CustomPaint(painter: _ScenePainter()))
-                : const CustomPaint(painter: _ScenePainter()),
-          ),
-          CustomPaint(
-            painter: FramePainter(k, const Color(0xFFD4AF37), 18),
-          ),
-        ],
-      ),
-      columns: 2,
-      labels: _frameNames,
-    );
-
-// منظر طبيعي لمعاينة البرواز
 class _ScenePainter extends CustomPainter {
   const _ScenePainter();
 
@@ -93,17 +471,12 @@ class _ScenePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF87CEEB));
+    canvas.drawRect(
+        Offset.zero & size, Paint()..color = const Color(0xFF87CEEB));
     canvas.drawCircle(
         Offset(w * 0.72, h * 0.28), w * 0.1, Paint()..color = Colors.amber);
     canvas.drawPath(
-      Path()
-        ..moveTo(0, h)
-        ..lineTo(w * 0.35, h * 0.4)
-        ..lineTo(w * 0.6, h * 0.75)
-        ..lineTo(w * 0.75, h * 0.55)
-        ..lineTo(w, h)
-        ..close(),
+      _polygon(size, [0, 1, 0.35, 0.4, 0.6, 0.75, 0.75, 0.55, 1, 1]),
       Paint()..color = const Color(0xFF2E7D32),
     );
   }
@@ -112,7 +485,7 @@ class _ScenePainter extends CustomPainter {
   bool shouldRepaint(_ScenePainter old) => false;
 }
 
-// مربعات توضح أن الخلفية شفافة (لا تظهر في التصدير)
+// مربعات توضح أن الخلفية شفافة
 class CheckerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -141,64 +514,15 @@ class ShapePainter extends CustomPainter {
   final bool filled;
   final double thickness;
 
-  Path _polygon(Size s, List<double> v) {
-    final path = Path()..moveTo(v[0] * s.width, v[1] * s.height);
-    for (var i = 2; i < v.length; i += 2) {
-      path.lineTo(v[i] * s.width, v[i + 1] * s.height);
-    }
-    return path..close();
-  }
-
-  Path _path(Size s) {
-    final r = Offset.zero & s;
-    switch (type) {
-      case 'circle':
-        return Path()..addOval(r);
-      case 'rounded':
-        return Path()
-          ..addRRect(RRect.fromRectAndRadius(r, const Radius.circular(28)));
-      case 'triangle':
-        return _polygon(s, [0.5, 0, 1, 1, 0, 1]);
-      case 'diamond':
-        return _polygon(s, [0.5, 0, 1, 0.5, 0.5, 1, 0, 0.5]);
-      case 'hexagon':
-        return _polygon(
-            s, [0.25, 0, 0.75, 0, 1, 0.5, 0.75, 1, 0.25, 1, 0, 0.5]);
-      case 'arrow':
-        return _polygon(
-            s, [0, 0.3, 0.6, 0.3, 0.6, 0, 1, 0.5, 0.6, 1, 0.6, 0.7, 0, 0.7]);
-      case 'star':
-        final v = <double>[];
-        for (var i = 0; i < 10; i++) {
-          final radius = i.isEven ? 0.5 : 0.22;
-          final a = -pi / 2 + i * pi / 5;
-          v.addAll([0.5 + radius * cos(a), 0.5 + radius * sin(a)]);
-        }
-        return _polygon(s, v);
-      case 'heart':
-        final w = s.width;
-        final h = s.height;
-        return Path()
-          ..moveTo(w / 2, h)
-          ..cubicTo(-w * 0.35, h * 0.45, w * 0.15, -h * 0.25, w / 2, h * 0.25)
-          ..cubicTo(w * 0.85, -h * 0.25, w * 1.35, h * 0.45, w / 2, h)
-          ..close();
-      case 'line':
-        return Path()
-          ..addRect(Rect.fromCenter(
-              center: r.center, width: s.width, height: thickness));
-      default:
-        return Path()..addRect(r);
-    }
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawPath(
-      _path(size),
+      shapePath(type, size, thickness),
       Paint()
         ..color = color
-        ..style = filled ? PaintingStyle.fill : PaintingStyle.stroke
+        ..style = filled || isLineShape(type)
+            ? PaintingStyle.fill
+            : PaintingStyle.stroke
         ..strokeWidth = thickness,
     );
   }
@@ -272,8 +596,7 @@ class FramePainter extends CustomPainter {
           canvas.drawCircle(corner + Offset(0, dy * t * 1.6), t * 0.4, dot);
         }
       case 'dashed':
-        final path = Path()..addRect(r);
-        for (final m in path.computeMetrics()) {
+        for (final m in (Path()..addRect(r)).computeMetrics()) {
           for (var d = 0.0; d < m.length; d += t * 3) {
             canvas.drawPath(m.extractPath(d, d + t * 1.8), paint);
           }
@@ -295,7 +618,7 @@ class FramePainter extends CustomPainter {
     }
   }
 
-  // اللمس على الإطار فقط، حتى يمكن تحديد ما بداخله
+  // اللمس على الإطار فقط
   @override
   bool? hitTest(Offset position) {
     final edge = thickness * 2 + 12;
