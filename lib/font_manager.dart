@@ -8,7 +8,21 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 class FontManager {
-  static const builtIn = ['Cairo', 'Tajawal', 'Amiri', 'Almarai', 'Reem Kufi'];
+  static const builtIn = [
+    // الرقعة
+    'Aref Ruqaa',
+    // النسخ: لمتن الصحف
+    'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', 'Lateef',
+    'Harmattan', 'Markazi Text', 'Mirza',
+    // حديثة: للعناوين والمتن
+    'Cairo', 'Tajawal', 'Almarai', 'IBM Plex Sans Arabic', 'Readex Pro',
+    'Vazirmatn', 'Mada', 'Changa', 'El Messiri', 'Alexandria',
+    // كوفي
+    'Reem Kufi', 'Noto Kufi Arabic', 'Kufam', 'Qahiri',
+    // زخرفية وإعلانية
+    'Lalezar', 'Rakkas', 'Jomhuria', 'Katibeh', 'Lemonada', 'Marhey',
+    'Blaka', 'Gulzar', 'Noto Nastaliq Urdu',
+  ];
   static final custom = <String>[];
 
   static List<String> get all => [...builtIn, ...custom];
@@ -39,7 +53,8 @@ class FontManager {
             String.fromCharCodes(bytes.sublist(0, 4)) == 'OTTO' ||
             String.fromCharCodes(bytes.sublist(0, 4)) == 'true');
     if (!valid) throw Exception('الملف ليس خطاً صالحاً');
-    final clean = name.replaceAll(RegExp(r'\.(ttf|otf)$', caseSensitive: false), '');
+    final clean =
+        name.replaceAll(RegExp(r'\.(ttf|otf)$', caseSensitive: false), '');
     final dir = await _dir();
     await File('${dir.path}/$clean.ttf').writeAsBytes(bytes);
     await _load(clean, bytes);
@@ -62,7 +77,11 @@ class FontManager {
 
   static TextStyle style(String family, TextStyle base) {
     if (builtIn.contains(family)) {
-      return GoogleFonts.getFont(family, textStyle: base);
+      try {
+        return GoogleFonts.getFont(family, textStyle: base);
+      } catch (_) {
+        return base;
+      }
     }
     return base.copyWith(fontFamily: family);
   }
@@ -101,7 +120,7 @@ class _FontsScreenState extends State<FontsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الخطوط')),
+      appBar: AppBar(title: Text('الخطوط (${FontManager.all.length})')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -112,7 +131,9 @@ class _FontsScreenState extends State<FontsScreen> {
           ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: _busy ? null : () => _run(() => FontManager.fromUrl(_url.text)),
+            onPressed: _busy
+                ? null
+                : () => _run(() => FontManager.fromUrl(_url.text)),
             child: const Text('تحميل من الرابط'),
           ),
           OutlinedButton(
@@ -123,9 +144,10 @@ class _FontsScreenState extends State<FontsScreen> {
           for (final f in FontManager.all)
             ListTile(
               title: Text(
-                'بسم الله - $f',
-                style: FontManager.style(f, const TextStyle(fontSize: 20)),
+                'صحيفة السودان اليوم',
+                style: FontManager.style(f, const TextStyle(fontSize: 22)),
               ),
+              subtitle: Text(f),
             ),
         ],
       ),
