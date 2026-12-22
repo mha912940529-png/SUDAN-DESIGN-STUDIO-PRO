@@ -1,32 +1,24 @@
-name: sudan_design_studio
-description: SUDAN DESIGN STUDIO PRO - استوديو التصميم والنشر الاحترافي
-publish_to: 'none'
-version: 1.0.0+1
-
-environment:
-  sdk: ^3.6.0
-
-dependencies:
-  flutter:
-    sdk: flutter
-  flutter_localizations:
-    sdk: flutter
-  google_fonts: ^6.2.1
-  image_picker: ^1.1.2
-  image: ^4.3.0
-  path_provider: ^2.1.5
-  shared_preferences: ^2.3.3
-  qr_flutter: ^4.1.0
-  pdf: ^3.11.1
-  printing: ^5.13.4
-  flutter_svg: ^2.0.16
-  http: ^1.2.2
-  file_picker: ^8.1.4
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^5.0.0
-
-flutter:
-  uses-material-design: true
+workflows:
+  android-apk:
+    name: Android APK
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.27.4
+      java: 17
+    scripts:
+      - name: Generate Android folder
+        script: |
+          flutter create --platforms=android --org com.sudandesign --project-name sudan_design_studio .
+          rm -rf test
+      - name: Android settings
+        script: |
+          M=android/app/src/main/AndroidManifest.xml
+          perl -pi -e 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
+          perl -pi -e 's|android:label="sudan_design_studio"|android:label="Sudan Design Studio"|' $M
+      - name: Get packages
+        script: flutter pub get
+      - name: Build APK
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
