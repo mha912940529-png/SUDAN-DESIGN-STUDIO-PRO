@@ -12,6 +12,7 @@ import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
 import 'font_manager.dart';
+import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'tools_data.dart';
 
@@ -249,6 +250,25 @@ class _EditorScreenState extends State<EditorScreen> {
     if (!mounted) return;
     _add('image', path, w: 300, h: 300 * img.height / img.width);
     img.dispose();
+  }
+
+  Future<void> _editImage(Layer layer) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute<({String path, int w, int h})>(
+        builder: (_) => PhotoStudio(
+          path: layer.value,
+          original: (layer.data['original'] ?? layer.value) as String,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    _change(() {
+      layer.data['original'] ??= layer.value;
+      layer.data['value'] = result.path;
+      layer.data['h'] = layer.number('w') * result.h / result.w;
+      _selected = layer;
+    });
   }
 
   Future<void> _addEmoji() async {
@@ -704,6 +724,8 @@ class _EditorScreenState extends State<EditorScreen> {
                   _tool(Icons.emoji_emotions, 'إيموجي', _addEmoji),
                   _tool(Icons.category, 'شكل', _addShape),
                   _tool(Icons.image, 'صورة', _addImage),
+                  _tool(Icons.crop, 'تعديل',
+                      s?.type != 'image' ? null : () => _editImage(s!)),
                   _tool(Icons.crop_square, 'برواز', _addFrame),
                   _tool(Icons.wallpaper, 'خلفية', _background),
                   _tool(Icons.font_download, 'خط', isText ? _font : null),
