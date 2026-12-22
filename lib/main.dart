@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'editor_engine.dart';
 import 'font_manager.dart';
+import 'newspaper_studio.dart';
 import 'project_storage.dart';
 import 'tools_data.dart';
 
@@ -76,6 +77,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context, Studio s) async {
+    if (s.icon == Icons.newspaper) {
+      _go(context, const NewspaperStudio());
+      return;
+    }
     final size = await showModalBottomSheet<CanvasSize>(
       context: context,
       builder: (ctx) => ListView(
