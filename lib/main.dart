@@ -2,7 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-void main() => runApp(const StudioApp());
+import 'editor_engine.dart';
+import 'font_manager.dart';
+import 'project_storage.dart';
+import 'tools_data.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await FontManager.init();
+  } catch (e) {
+    debugPrint('Font load failed: $e');
+  }
+  runApp(const StudioApp());
+}
 
 class StudioApp extends StatelessWidget {
   const StudioApp({super.key});
@@ -30,29 +43,56 @@ class StudioApp extends StatelessWidget {
 }
 
 class Studio {
-  const Studio(this.title, this.icon, this.color);
+  const Studio(this.title, this.icon, this.color, this.sizes);
   final String title;
   final IconData icon;
   final Color color;
+  final List<CanvasSize> sizes;
 }
 
 const studios = <Studio>[
-  Studio('الصحف والمجلات', Icons.newspaper, Color(0xFF2D7FF9)),
-  Studio('البوسترات والإعلانات', Icons.campaign, Color(0xFFE74C3C)),
-  Studio('الكروت والبطاقات', Icons.badge, Color(0xFF16A085)),
-  Studio('تعديل الصور', Icons.photo_filter, Color(0xFFF39C12)),
-  Studio('الشعارات', Icons.draw, Color(0xFF8E44AD)),
-  Studio('السوشيال ميديا', Icons.share, Color(0xFFE91E63)),
-  Studio('الكتب والمطبوعات', Icons.menu_book, Color(0xFF00A8CC)),
+  Studio('الصحف والمجلات', Icons.newspaper, Color(0xFF2D7FF9), [a4]),
+  Studio('البوسترات', Icons.campaign, Color(0xFFE74C3C), [a4, square, story]),
+  Studio('الكروت', Icons.badge, Color(0xFF16A085),
+      [CanvasSize('بطاقة أعمال', 600, 340), CanvasSize('دعوة', 500, 700)]),
+  Studio('تعديل الصور', Icons.photo_filter, Color(0xFFF39C12), [square, story]),
+  Studio('الشعارات', Icons.draw, Color(0xFF8E44AD), [square]),
+  Studio('السوشيال ميديا', Icons.share, Color(0xFFE91E63), [
+    square,
+    story,
+    CanvasSize('منشور فيسبوك', 600, 315),
+    CanvasSize('غلاف فيسبوك', 820, 312),
+    CanvasSize('ثامنيل يوتيوب', 640, 360),
+  ]),
+  Studio('الكتب والمطبوعات', Icons.menu_book, Color(0xFF00A8CC),
+      [a4, CanvasSize('شهادة', 850, 600)]),
 ];
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  void _soon(BuildContext context, String name) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$name: قيد البناء')),
+  void _go(BuildContext context, Widget page) {
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  Future<void> _open(BuildContext context, Studio s) async {
+    final size = await showModalBottomSheet<CanvasSize>(
+      context: context,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final z in s.sizes)
+            ListTile(
+              title: Text(z.name),
+              subtitle: Text('${z.w.toInt()} × ${z.h.toInt()}'),
+              onTap: () => Navigator.pop(ctx, z),
+            ),
+        ],
+      ),
     );
+    if (size != null && context.mounted) {
+      _go(context, EditorScreen(project: Project.blank(s.title, size)));
+    }
   }
 
   @override
@@ -64,12 +104,12 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             tooltip: 'مشاريعي',
             icon: const Icon(Icons.folder),
-            onPressed: () => _soon(context, 'مشاريعي'),
+            onPressed: () => _go(context, const ProjectsScreen()),
           ),
           IconButton(
             tooltip: 'الخطوط',
             icon: const Icon(Icons.font_download),
-            onPressed: () => _soon(context, 'الخطوط'),
+            onPressed: () => _go(context, const FontsScreen()),
           ),
         ],
       ),
@@ -85,7 +125,7 @@ class HomeScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: () => _soon(context, s.title),
+                onTap: () => _open(context, s),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -95,9 +135,7 @@ class HomeScreen extends StatelessWidget {
                       s.title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
+                          color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
