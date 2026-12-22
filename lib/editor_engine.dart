@@ -14,6 +14,7 @@ import 'background_manager.dart';
 import 'font_manager.dart';
 import 'photo_studio.dart';
 import 'project_storage.dart';
+import 'shapes.dart';
 import 'tools_data.dart';
 
 class Layer {
@@ -35,6 +36,7 @@ class Layer {
       'opacity': 1.0,
       'color': type == 'frame' ? 0xFFD4AF37 : 0xFF2D7FF9,
       'font': 'Cairo',
+      'weight': 500,
       'thickness': 8.0,
       'filled': true,
       'stroke': false,
@@ -50,6 +52,7 @@ class Layer {
   String get value => data['value'] as String;
   int get color => data['color'] as int;
   String get font => data['font'] as String;
+  int get weight => (data['weight'] ?? 500) as int;
   double number(String k) => (data[k] as num).toDouble();
   bool flag(String k) => data[k] as bool;
 }
@@ -289,14 +292,14 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _addShape() async {
-    final s = await _pick({for (final e in shapes.entries) e.value: e.key});
+    final s = await pickShape(context);
     if (s != null) _add('shape', s);
   }
 
   Future<void> _addFrame() async {
-    final f = await _pick({for (final e in frames.entries) e.value: e.key});
-    if (f == null) return;
     final target = _selected;
+    final f = await pickFrame(context);
+    if (f == null) return;
     _add('frame', f, w: 320, h: 320);
     if (target != null && target.type != 'frame') {
       _change(() {
@@ -342,6 +345,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _background() async {
     final kind = await _pick({
+      'شفافة (PNG)': 'transparent',
       'لون': 'color',
       'تدرج': 'gradient',
       'نمط': 'pattern',
@@ -350,7 +354,14 @@ class _EditorScreenState extends State<EditorScreen> {
       'إزالة صورة الخلفية': 'clear',
     });
     try {
-      if (kind == 'color') {
+      if (kind == 'transparent') {
+        _change(() {
+          p.color = 0x00000000;
+          p.gradient = -1;
+          p.pattern = 'none';
+          p.image = null;
+        });
+      } else if (kind == 'color') {
         final c = await _pickColor();
         if (c != null) {
           _change(() {
@@ -386,6 +397,16 @@ class _EditorScreenState extends State<EditorScreen> {
   Future<void> _font() async {
     final f = await _pick({for (final f in FontManager.all) f: f});
     if (f != null) _change(() => _selected?.data['font'] = f);
+  }
+
+  Future<void> _weight() async {
+    final w = await _pick({
+      'رفيع': 300,
+      'وسط': 500,
+      'سميك': 700,
+      'سميك جداً': 900,
+    });
+    if (w != null) _change(() => _selected?.data['weight'] = w);
   }
 
   void _effects() {
@@ -521,10 +542,11 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _text(Layer l, double width) {
+    final weight = FontWeight.values[l.weight ~/ 100 - 1];
     Widget line(TextStyle style) => Text(
           l.value,
           textAlign: TextAlign.center,
-          style: FontManager.style(l.font, style),
+          style: FontManager.style(l.font, style.copyWith(fontWeight: weight)),
         );
 
     final color = Color(l.color);
@@ -688,23 +710,26 @@ class _EditorScreenState extends State<EditorScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: FittedBox(
-                  child: RepaintBoundary(
-                    key: _canvasKey,
-                    child: SizedBox(
-                      width: p.w,
-                      height: p.h,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: BackgroundView(
-                              color: p.color,
-                              gradient: p.gradient,
-                              pattern: p.pattern,
-                              image: p.image,
+                  child: CustomPaint(
+                    painter: CheckerPainter(),
+                    child: RepaintBoundary(
+                      key: _canvasKey,
+                      child: SizedBox(
+                        width: p.w,
+                        height: p.h,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: BackgroundView(
+                                color: p.color,
+                                gradient: p.gradient,
+                                pattern: p.pattern,
+                                image: p.image,
+                              ),
                             ),
-                          ),
-                          for (final l in p.layers) _layer(l),
-                        ],
+                            for (final l in p.layers) _layer(l),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -729,6 +754,7 @@ class _EditorScreenState extends State<EditorScreen> {
                   _tool(Icons.crop_square, 'برواز', _addFrame),
                   _tool(Icons.wallpaper, 'خلفية', _background),
                   _tool(Icons.font_download, 'خط', isText ? _font : null),
+                  _tool(Icons.format_bold, 'سمك', isText ? _weight : null),
                   _tool(Icons.auto_awesome, 'تأثير', isText ? _effects : null),
                   _tool(Icons.palette, 'لون', s == null ? null : _color),
                   _tool(Icons.tune, 'ضبط', s == null ? null : _adjust),
@@ -754,131 +780,4 @@ class _EditorScreenState extends State<EditorScreen> {
       ),
     );
   }
-}
-
-class ShapePainter extends CustomPainter {
-  ShapePainter(this.type, this.color, this.filled, this.thickness);
-  final String type;
-  final Color color;
-  final bool filled;
-  final double thickness;
-
-  Path _polygon(Size s, List<double> v) {
-    final path = Path()..moveTo(v[0] * s.width, v[1] * s.height);
-    for (var i = 2; i < v.length; i += 2) {
-      path.lineTo(v[i] * s.width, v[i + 1] * s.height);
-    }
-    return path..close();
-  }
-
-  Path _path(Size s) {
-    final r = Offset.zero & s;
-    switch (type) {
-      case 'circle':
-        return Path()..addOval(r);
-      case 'rounded':
-        return Path()
-          ..addRRect(RRect.fromRectAndRadius(r, const Radius.circular(28)));
-      case 'triangle':
-        return _polygon(s, [0.5, 0, 1, 1, 0, 1]);
-      case 'diamond':
-        return _polygon(s, [0.5, 0, 1, 0.5, 0.5, 1, 0, 0.5]);
-      case 'hexagon':
-        return _polygon(
-            s, [0.25, 0, 0.75, 0, 1, 0.5, 0.75, 1, 0.25, 1, 0, 0.5]);
-      case 'arrow':
-        return _polygon(
-            s, [0, 0.3, 0.6, 0.3, 0.6, 0, 1, 0.5, 0.6, 1, 0.6, 0.7, 0, 0.7]);
-      case 'star':
-        final v = <double>[];
-        for (var i = 0; i < 10; i++) {
-          final radius = i.isEven ? 0.5 : 0.22;
-          final a = -pi / 2 + i * pi / 5;
-          v.addAll([0.5 + radius * cos(a), 0.5 + radius * sin(a)]);
-        }
-        return _polygon(s, v);
-      case 'heart':
-        final w = s.width;
-        final h = s.height;
-        return Path()
-          ..moveTo(w / 2, h)
-          ..cubicTo(-w * 0.35, h * 0.45, w * 0.15, -h * 0.25, w / 2, h * 0.25)
-          ..cubicTo(w * 0.85, -h * 0.25, w * 1.35, h * 0.45, w / 2, h)
-          ..close();
-      case 'line':
-        return Path()
-          ..addRect(Rect.fromCenter(
-              center: r.center, width: s.width, height: thickness));
-      default:
-        return Path()..addRect(r);
-    }
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      _path(size),
-      Paint()
-        ..color = color
-        ..style = filled ? PaintingStyle.fill : PaintingStyle.stroke
-        ..strokeWidth = thickness,
-    );
-  }
-
-  @override
-  bool shouldRepaint(ShapePainter old) => true;
-}
-
-class FramePainter extends CustomPainter {
-  FramePainter(this.type, this.color, this.thickness);
-  final String type;
-  final Color color;
-  final double thickness;
-  Size _size = Size.zero;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    _size = size;
-    final r = (Offset.zero & size).deflate(thickness / 2);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = thickness
-      ..color = color;
-    if (type == 'gold') {
-      paint.shader = const LinearGradient(colors: [
-        Color(0xFF8A6E2F),
-        Color(0xFFFCF6BA),
-        Color(0xFFBF953F),
-        Color(0xFFFBF5B7),
-        Color(0xFF8A6E2F),
-      ]).createShader(r);
-    }
-    if (type == 'circle') {
-      canvas.drawOval(r, paint);
-    } else if (type == 'rounded') {
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(r, const Radius.circular(32)), paint);
-    } else {
-      canvas.drawRect(r, paint);
-      if (type == 'double' || type == 'gold') {
-        paint.strokeWidth = thickness / 3;
-        canvas.drawRect(r.deflate(thickness * 1.3), paint);
-      }
-    }
-  }
-
-  // اللمس على الإطار فقط، حتى يمكن تحديد ما بداخله
-  @override
-  bool? hitTest(Offset position) {
-    final edge = thickness * 2 + 12;
-    if (type == 'circle') {
-      final dx = (position.dx / _size.width - 0.5) * 2;
-      final dy = (position.dy / _size.height - 0.5) * 2;
-      return sqrt(dx * dx + dy * dy) > 1 - 2 * edge / _size.shortestSide;
-    }
-    return !(Offset.zero & _size).deflate(edge).contains(position);
-  }
-
-  @override
-  bool shouldRepaint(FramePainter old) => true;
 }
