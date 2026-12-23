@@ -7,7 +7,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -57,22 +56,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   @override
   void initState() {
     super.initState();
-    _landscape();
     _load();
   }
 
   @override
   void dispose() {
-    SystemChrome.setPreferredOrientations([]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _zoom.dispose();
     super.dispose();
-  }
-
-  void _landscape() {
-    SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   // ───── الحالة والحفظ التلقائي ─────
@@ -317,8 +307,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       _message('حدد صورة أولاً');
       return;
     }
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    if (!mounted) return;
     final result = await Navigator.push(
       context,
       MaterialPageRoute<({String path, int w, int h})>(
@@ -328,7 +316,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ),
       ),
     );
-    _landscape();
     if (result == null || !mounted) return;
     _change(() {
       e['original'] ??= e['path'];
@@ -992,18 +979,28 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 child: InkWell(
                   onTap: t.$3,
                   child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Row(
-                      children: [
-                        Icon(t.$1, size: 18),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(t.$2,
-                              maxLines: 2,
-                              style: const TextStyle(fontSize: 9)),
-                        ),
-                      ],
-                    ),
+                    padding: const EdgeInsets.all(5),
+                    child: width < 90
+                        ? Column(
+                            children: [
+                              Icon(t.$1, size: 20),
+                              Text(t.$2,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 8.5)),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Icon(t.$1, size: 18),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(t.$2,
+                                    maxLines: 2,
+                                    style: const TextStyle(fontSize: 9)),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ),
@@ -1270,7 +1267,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     ];
   }
 
-  Widget _properties(double width) {
+  Widget _properties({double? width, double? height}) {
     final e = _sel;
     final type = e?['type'];
     final tabs = <String, String>{
@@ -1301,7 +1298,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     }
     return Container(
       width: width,
-      margin: const EdgeInsets.only(right: 3),
+      height: height,
+      margin: EdgeInsets.only(right: 3, left: height == null ? 0 : 3),
       decoration: _card,
       child: Column(
         children: [
@@ -1390,28 +1388,28 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  Widget _pagesBar() {
+  Widget _pagesBar(bool portrait) {
     void pages(VoidCallback fn) => _apply(() {
           fn();
           _sel = null;
         });
-    return Container(
-      height: 78,
-      margin: const EdgeInsets.all(3),
-      decoration: _card,
-      padding: const EdgeInsets.all(3),
-      child: Row(
-        children: [
-          _top(Icons.add, 'إضافة صفحة', () => pages(_doc.addPage)),
-          Expanded(
-            child: ReorderableListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _doc.pages.length,
-              itemBuilder: (_, i) => _thumbnail(i),
-              onReorder: (from, to) => pages(
-                  () => _doc.movePage(from, to > from ? to - 1 : to)),
-            ),
+    final strip = Row(
+      children: [
+        _top(Icons.add, 'إضافة صفحة', () => pages(_doc.addPage)),
+        Expanded(
+          child: ReorderableListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: _doc.pages.length,
+            itemBuilder: (_, i) => _thumbnail(i),
+            onReorder: (from, to) =>
+                pages(() => _doc.movePage(from, to > from ? to - 1 : to)),
           ),
+        ),
+      ],
+    );
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
           _icon(Icons.copy_all, 'نسخ الصفحة',
               () => pages(_doc.duplicatePage)),
           const SizedBox(width: 3),
@@ -1448,8 +1446,30 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _icon(Icons.zoom_in, 'تكبير', () => _zoomBy(1.25)),
           const SizedBox(width: 3),
           _icon(Icons.fit_screen, 'مناسب للشاشة', () => _zoomTo(1)),
-        ],
-      ),
+      ],
+    );
+    return Container(
+      height: portrait ? 112 : 78,
+      margin: const EdgeInsets.all(3),
+      decoration: _card,
+      padding: const EdgeInsets.all(3),
+      child: portrait
+          ? Column(
+              children: [
+                Expanded(child: strip),
+                const SizedBox(height: 3),
+                SizedBox(
+                  height: 32,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: controls),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: strip),
+                controls,
+              ],
+            ),
     );
   }
 
@@ -1458,22 +1478,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     if (!_ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final width = MediaQuery.of(context).size.width;
-    return Scaffold(
-      backgroundColor: _bg,
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _topBar(),
-            Expanded(
-              child: Row(
-                textDirection: TextDirection.ltr,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _tools(min(128, width * 0.16)),
-                  Expanded(
-                    child: LayoutBuilder(
+    final size = MediaQuery.of(context).size;
+    final portrait = size.height > size.width;
+    final canvas = LayoutBuilder(
                       builder: (context, constraints) {
                         _view = constraints.biggest;
                         return InteractiveViewer(
@@ -1489,13 +1496,31 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                           ),
                         );
                       },
-                    ),
-                  ),
-                  _properties(min(210, width * 0.25)),
+                    );
+    return Scaffold(
+      backgroundColor: _bg,
+      resizeToAvoidBottomInset: false,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _topBar(),
+            Expanded(
+              child: Row(
+                textDirection: TextDirection.ltr,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _tools(portrait ? 68 : min(128, size.width * 0.16)),
+                  Expanded(child: canvas),
+                  if (!portrait)
+                    _properties(width: min(210, size.width * 0.25)),
                 ],
               ),
             ),
-            _pagesBar(),
+            if (portrait) ...[
+              const SizedBox(height: 3),
+              _properties(height: min(250, size.height * 0.28)),
+            ],
+            _pagesBar(portrait),
           ],
         ),
       ),
