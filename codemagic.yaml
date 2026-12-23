@@ -65,6 +65,14 @@ workflows:
               'Blaka': static('blaka', 'Blaka', 'Regular'),
               'Gulzar': static('gulzar', 'Gulzar', 'Regular'),
               'Noto Nastaliq Urdu': var('notonastaliqurdu', 'NotoNastaliqUrdu'),
+              'Aref Ruqaa Ink': static('arefruqaaink', 'ArefRuqaaInk', 'Regular Bold'),
+              'Zain': static('zain', 'Zain', 'Light Regular Bold ExtraBold'),
+              'Noto Sans Arabic': var('notosansarabic', 'NotoSansArabic', 'wdth,wght'),
+              'Rubik': var('rubik', 'Rubik'),
+              'Beiruti': var('beiruti', 'Beiruti'),
+              'Fustat': var('fustat', 'Fustat'),
+              'Alkalami': static('alkalami', 'Alkalami', 'Regular'),
+              'Baloo Bhaijaan 2': var('baloobhaijaan2', 'BalooBhaijaan2'),
           }
 
           os.makedirs('assets/fonts', exist_ok=True)

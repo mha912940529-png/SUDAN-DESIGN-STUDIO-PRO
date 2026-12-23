@@ -17,6 +17,8 @@ class FontManager {
     'Reem Kufi', 'Noto Kufi Arabic', 'Kufam', 'Qahiri',
     'Lalezar', 'Rakkas', 'Jomhuria', 'Katibeh', 'Lemonada', 'Marhey',
     'Blaka', 'Gulzar', 'Noto Nastaliq Urdu',
+    'Aref Ruqaa Ink', 'Zain', 'Noto Sans Arabic', 'Rubik', 'Beiruti',
+    'Fustat', 'Alkalami', 'Baloo Bhaijaan 2',
   ];
   static final custom = <String>[];
 

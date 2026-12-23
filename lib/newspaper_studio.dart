@@ -1514,6 +1514,28 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _icon(Icons.text_increase, 'تكبير', () => step('size', 1, 6, 150)),
         ],
       ),
+      _heading('سمك الخط'),
+      Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final w in const [
+            (300, 'رفيع'),
+            (500, 'وسط'),
+            (700, 'سميك'),
+            (900, 'أسمك')
+          ])
+            ChoiceChip(
+              visualDensity: VisualDensity.compact,
+              label: Text(w.$2, style: const TextStyle(fontSize: 11)),
+              selected: e['bold'] != true && e['weight'] == w.$1,
+              onSelected: (_) => _change(() {
+                e['weight'] = w.$1;
+                e['bold'] = false;
+              }),
+            ),
+        ],
+      ),
       _heading('النمط'),
       Wrap(
         spacing: 4,
@@ -1670,6 +1692,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             ],
           ),
           Expanded(
+            key: const ValueKey('props'),
             child: ListView(
               key: ValueKey('$tab-${identityHashCode(e)}'),
               padding: const EdgeInsets.all(6),

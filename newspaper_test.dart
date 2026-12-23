@@ -453,4 +453,26 @@ void main() {
     final saved = await Profile.load();
     expect([saved.name, saved.email], ['مصمم', 'a@b.com']);
   });
+
+  testWidgets('سمك الخط: اختيار رفيع يحفظ في المشروع', (tester) async {
+    final doc = NewsDoc()..addAll([textBox(40, 40, 300, 100, 'نص السمك')]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await open(tester, const Size(900, 700));
+    await tester.tap(find.text('طبقات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('نص السمك').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('نص').first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('رفيع'), 80,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const ValueKey('props')),
+                matching: find.byType(Scrollable))
+            .first);
+    await tester.tap(find.text('رفيع'));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('"weight":300'));
+    expect(tester.takeException(), isNull);
+  });
 }

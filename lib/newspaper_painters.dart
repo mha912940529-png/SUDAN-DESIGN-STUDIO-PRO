@@ -48,7 +48,10 @@ TextStyle _styleOf(Json e) => FontManager.style(
       TextStyle(
         fontSize: num_(e, 'size'),
         color: Color(e['color'] as int),
-        fontWeight: e['bold'] == true ? FontWeight.w700 : FontWeight.w400,
+        // زر العريض يغلب، وإلا فالسمك المختار
+        fontWeight: e['bold'] == true
+            ? FontWeight.w700
+            : FontWeight.values[((e['weight'] ?? 400) as int) ~/ 100 - 1],
         fontStyle: e['italic'] == true ? FontStyle.italic : FontStyle.normal,
         decoration: TextDecoration.combine([
           if (e['underline'] == true) TextDecoration.underline,
