@@ -15,11 +15,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
 import 'background_manager.dart';
+import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
 import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
 import 'photo_studio.dart';
+import 'project_storage.dart';
 import 'shapes.dart';
 import 'tools_data.dart';
 
@@ -1270,8 +1272,44 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         child: _icon(Icons.wrap_text, 'يلتف النص حوله',
             () => _change(() => e['push'] = !pushes), pushes),
       ),
+      if (pushes && e['type'] == 'image')
+        _field(
+            'شكل الالتفاف',
+            e['tight'] != false ? 'حول الصورة' : 'حول المربع',
+            () => _change(() => e['tight'] = e['tight'] == false)),
       if (pushes) _slider(e, 'wrapGap', 'المسافة عن النص', 0, 30, 6),
     ];
+  }
+
+  // تعرف شكل كل صورة شفافة ليلتف النص حوله
+  void _loadContours() {
+    for (final page in _doc.pages) {
+      for (final e in page) {
+        if (e['type'] != 'image') continue;
+        loadContour(e['path'] as String).then((found) {
+          if (found && mounted) setState(() {});
+        });
+      }
+    }
+  }
+
+  Future<void> _removeWhite(Json e) async {
+    _message('جاري إزالة الخلفية...');
+    try {
+      final png = await compute(
+          removeWhiteBackground, await File(e['path'] as String).readAsBytes());
+      if (png == null) throw Exception('تعذر قراءة الصورة');
+      final path = await ProjectStorage.saveFile(
+          'images', 'cut_${DateTime.now().microsecondsSinceEpoch}.png', png);
+      if (!mounted) return;
+      _change(() {
+        e['original'] ??= e['path'];
+        e['path'] = path;
+      });
+      _message('أزيلت الخلفية البيضاء');
+    } catch (error) {
+      if (mounted) _message('فشلت إزالة الخلفية: $error');
+    }
   }
 
   List<Widget> _columnSection(Json e) {
@@ -1462,6 +1500,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (path != null) _change(() => e['path'] = path);
         }),
         _field('قص وفلاتر', 'فتح', _crop),
+        _field('الخلفية البيضاء', 'إزالة', () => _removeWhite(e)),
         ..._wrapSection(e),
         _field(
             'العرض',
@@ -1706,6 +1745,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   @override
   Widget build(BuildContext context) {
+    _loadContours();
     if (!_ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

@@ -1,9 +1,12 @@
+import 'dart:typed_data';
 import 'dart:ui' show PictureRecorder;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
+import 'package:sudan_design_studio/contour.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_model.dart';
@@ -326,5 +329,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(LibraryStore.instance.favorites, contains('t:${all.first.name}'));
     expect(tester.takeException(), isNull);
+  });
+
+  test('شكل الصورة الشفافة يضيق عن مربعها', () {
+    // مربع معتم في وسط صورة شفافة
+    final rgba = Uint8List(100 * 100 * 4);
+    for (var y = 30; y < 70; y++) {
+      for (var x = 40; x < 60; x++) {
+        rgba[(y * 100 + x) * 4 + 3] = 255;
+      }
+    }
+    final contour = contourFromRgba(rgba, 100, 100)!;
+    final rects = contour.rects(const Size(200, 200));
+    expect(rects.first.top, closeTo(60, 6));
+    expect(rects.first.left, closeTo(80, 3));
+    expect(rects.first.right, closeTo(120, 3));
+    // صورة معتمة بالكامل تبقى بمربعها
+    final solid = Uint8List(10 * 10 * 4)..fillRange(0, 400, 255);
+    expect(contourFromRgba(solid, 10, 10), isNull);
+  });
+
+  test('النص يقترب من شكل الصورة فيتسع لكلمات أكثر', () {
+    final text = textBox(0, 0, 400, 200, List.filled(600, 'كلمة').join(' '));
+    final picture =
+        box('image', 100, 0, 200, 200, {'path': 'شكل', 'fit': 'cover'});
+    contourCache['شكل'] = Contour(1, List.filled(10, (0.4, 0.6)));
+    final tight = fittedWords(text, [text, picture]);
+    picture['tight'] = false;
+    expect(tight, greaterThan(fittedWords(text, [text, picture])));
+    contourCache.remove('شكل');
+  });
+
+  test('إزالة الخلفية البيضاء تبقي الشكل وتحذف المحيط', () {
+    final source = img.Image(width: 20, height: 20);
+    img.fill(source, color: img.ColorRgb8(255, 255, 255));
+    img.fillRect(source,
+        x1: 5, y1: 5, x2: 14, y2: 14, color: img.ColorRgb8(200, 0, 0));
+    final out =
+        img.decodePng(removeWhiteBackground(img.encodePng(source))!)!;
+    expect(out.getPixel(0, 0).a, 0);
+    expect(out.getPixel(10, 10).a, 255);
   });
 }

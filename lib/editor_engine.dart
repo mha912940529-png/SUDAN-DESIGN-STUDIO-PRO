@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
+import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
 import 'newspaper_painters.dart' show FlowPainter;
@@ -603,23 +604,29 @@ class _EditorScreenState extends State<EditorScreen> {
     final scale = text.number('scale');
     final origin = Offset(text.number('x') - width * scale / 2,
         text.number('y') - height * scale / 2);
-    return [
-      for (final l in p.layers)
-        if (l.type == 'image')
-          () {
-            final a = l.number('rotation');
-            final w = l.number('w') * l.number('scale');
-            final h = l.number('h') * l.number('scale');
-            final r = Rect.fromCenter(
-              center: Offset(l.number('x'), l.number('y')),
-              width: w * cos(a).abs() + h * sin(a).abs(),
-              height: w * sin(a).abs() + h * cos(a).abs(),
-            ).shift(-origin);
-            return Rect.fromLTRB(r.left / scale, r.top / scale,
-                    r.right / scale, r.bottom / scale)
-                .inflate(8);
-          }(),
-    ];
+    final result = <Rect>[];
+    for (final l in p.layers) {
+      if (l.type != 'image') continue;
+      final a = l.number('rotation');
+      final w = l.number('w') * l.number('scale');
+      final h = l.number('h') * l.number('scale');
+      final parts = contourCache[l.value]?.rects(Size(w, h)) ??
+          [Offset.zero & Size(w, h)];
+      for (final part in parts) {
+        final c = part.center - Offset(w / 2, h / 2);
+        final r = Rect.fromCenter(
+          center: Offset(l.number('x'), l.number('y')) +
+              Offset(c.dx * cos(a) - c.dy * sin(a),
+                  c.dx * sin(a) + c.dy * cos(a)),
+          width: part.width * cos(a).abs() + part.height * sin(a).abs(),
+          height: part.width * sin(a).abs() + part.height * cos(a).abs(),
+        ).shift(-origin);
+        result.add(Rect.fromLTRB(r.left / scale, r.top / scale,
+                r.right / scale, r.bottom / scale)
+            .inflate(8));
+      }
+    }
+    return result;
   }
 
   Widget _wrapped(Layer l, double width, TextStyle style) {
@@ -802,6 +809,12 @@ class _EditorScreenState extends State<EditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    for (final l in p.layers) {
+      if (l.type != 'image') continue;
+      loadContour(l.value).then((found) {
+        if (found && mounted) setState(() {});
+      });
+    }
     final s = _selected;
     final isText = s?.type == 'text';
     return PopScope(

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'ad_backgrounds.dart';
+import 'contour.dart';
 import 'font_manager.dart';
 import 'newspaper_model.dart';
 import 'shapes.dart';
@@ -20,12 +21,24 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
     final a = num_(item, 'angle') * pi / 180;
     final w = num_(item, 'w');
     final h = num_(item, 'h');
-    // المربع المحيط بالعنصر بعد تدويره
-    result.add(Rect.fromCenter(
-      center: Offset(num_(item, 'x') + w / 2, num_(item, 'y') + h / 2),
-      width: w * cos(a).abs() + h * sin(a).abs(),
-      height: w * sin(a).abs() + h * cos(a).abs(),
-    ).inflate(num_(item, 'wrapGap', 6)).shift(-origin));
+    final center = Offset(num_(item, 'x') + w / 2, num_(item, 'y') + h / 2);
+    // صورة شفافة: نلتف حول شكلها لا حول مربعها
+    final contour = type == 'image' && item['tight'] != false
+        ? contourCache[item['path']]
+        : null;
+    final parts = contour?.rects(Size(w, h), contain: item['fit'] == 'contain') ??
+        [Offset.zero & Size(w, h)];
+    for (final part in parts) {
+      // المربع المحيط بالجزء بعد تدويره
+      final c = part.center - Offset(w / 2, h / 2);
+      result.add(Rect.fromCenter(
+        center: center +
+            Offset(c.dx * cos(a) - c.dy * sin(a),
+                c.dx * sin(a) + c.dy * cos(a)),
+        width: part.width * cos(a).abs() + part.height * sin(a).abs(),
+        height: part.width * sin(a).abs() + part.height * cos(a).abs(),
+      ).inflate(num_(item, 'wrapGap', 6)).shift(-origin));
+    }
   }
   return result;
 }
