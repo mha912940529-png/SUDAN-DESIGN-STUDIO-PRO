@@ -99,6 +99,31 @@ List<(double, double)> lineSegments(
   return segments;
 }
 
+// sx و sy: اتجاه المقبض (-1 أو 0 أو 1)، و delta بإحداثيات العنصر نفسه
+void resizeElement(Json e, int sx, int sy, Offset delta,
+    {bool scaleText = false}) {
+  final w0 = num_(e, 'w');
+  final h0 = num_(e, 'h');
+  var w = max(20.0, w0 + sx * delta.dx);
+  var h = max(12.0, h0 + sy * delta.dy);
+  if (scaleText) {
+    final old = num_(e, 'size', 14);
+    final size = (old * w / w0).clamp(4.0, 300.0).toDouble();
+    e['size'] = size;
+    w = w0 * size / old;
+    h = h0 * size / old;
+  }
+  final angle = num_(e, 'angle') * pi / 180;
+  final dx = sx * (w - w0) / 2;
+  final dy = sy * (h - h0) / 2;
+  final cx = num_(e, 'x') + w0 / 2 + dx * cos(angle) - dy * sin(angle);
+  final cy = num_(e, 'y') + h0 / 2 + dx * sin(angle) + dy * cos(angle);
+  e['x'] = cx - w / 2;
+  e['y'] = cy - h / 2;
+  e['w'] = w;
+  e['h'] = h;
+}
+
 class NewsDoc {
   NewsDoc([Json? data]) : data = data ?? blankDoc();
 

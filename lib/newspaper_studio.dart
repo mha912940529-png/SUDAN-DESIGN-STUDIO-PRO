@@ -13,6 +13,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ad_backgrounds.dart';
 import 'background_manager.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
@@ -354,6 +355,34 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       box('frame', pageMargin, pageMargin, _doc.contentWidth,
           _doc.h - pageMargin * 2, {'frame': frame, 'thickness': 6.0}),
     ]);
+  }
+
+  Future<void> _backdrops() async {
+    final design = await pickAdBackground(context);
+    if (design == null || !mounted) return;
+    final full = await _menu('استخدام الخلفية', [
+      (Icons.crop_square, 'مساحة إعلان أحركها', false),
+      (Icons.fit_screen, 'خلفية للصفحة كاملة', true),
+    ]);
+    if (full == null) return;
+    final w = full ? _doc.w : _doc.contentWidth * 0.6;
+    final h = full ? _doc.h : w * 0.75;
+    final element = box(
+        'backdrop', full ? 0 : (_doc.w - w) / 2, full ? 0 : (_doc.h - h) / 2, w, h, {
+      'design': design,
+      'color': adBackgrounds[design].$2,
+      'color2': adBackgrounds[design].$3,
+      // خلفية الصفحة مقفولة حتى لا تتحرك بالخطأ
+      'locked': full,
+    });
+    _apply(() {
+      _doc.addAll([element]);
+      // خلفية الصفحة توضع تحت كل العناصر
+      if (full) _doc.items.insert(0, _doc.items.removeLast());
+      _sel = element;
+      _tab = 'general';
+      _drawing = false;
+    });
   }
 
   Future<void> _emoji() async {
@@ -729,53 +758,125 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           fit: StackFit.expand,
           children: [
             elementContent(e, _doc.items, selected: selected),
-            if (selected) ...[
-              IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                        color: locked ? Colors.orange : _blue, width: 1.5),
-                  ),
-                ),
-              ),
-              if (!locked) ...[
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  width: 20,
-                  height: 20,
-                  child: GestureDetector(
-                    onTap: () => _delete(e),
-                    child: const ColoredBox(
-                      color: Colors.red,
-                      child: Icon(Icons.close, size: 14, color: Colors.white),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  width: 24,
-                  height: 24,
-                  child: GestureDetector(
-                    onPanStart: (_) => _doc.checkpoint(),
-                    onPanUpdate: (d) => setState(() {
-                      e['w'] = max(20.0, num_(e, 'w') + d.delta.dx);
-                      e['h'] = max(12.0, num_(e, 'h') + d.delta.dy);
-                    }),
-                    onPanEnd: (_) => _persist(),
-                    child: const ColoredBox(
-                      color: _blue,
-                      child: Icon(Icons.open_in_full,
-                          size: 14, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ],
-            ],
           ],
         ),
       ),
+    );
+  }
+
+  // مقياس عرض الصفحة على الشاشة ليبقى حجم المقابض مريحاً
+  double get _viewScale {
+    if (_view.isEmpty) return 1;
+    return min((_view.width - 8) / (_doc.w + 16),
+            (_view.height - 8) / (_doc.h + 16)) *
+        _zoom.value.getMaxScaleOnAxis();
+  }
+
+  void _rotateTo(Json e, Offset finger) {
+    final page = _canvas.currentContext!.findRenderObject()! as RenderBox;
+    final center = page.localToGlobal(Offset(
+        num_(e, 'x') + num_(e, 'w') / 2, num_(e, 'y') + num_(e, 'h') / 2));
+    final v = finger - center;
+    var angle = atan2(v.dy, v.dx) * 180 / pi + 90;
+    if (angle > 180) angle -= 360;
+    final snap = (angle / 45).round() * 45.0;
+    setState(() => e['angle'] = (angle - snap).abs() < 4 ? snap : angle);
+  }
+
+  Widget _overlay(Json e) {
+    return ValueListenableBuilder<Matrix4>(
+      valueListenable: _zoom,
+      builder: (context, _, __) {
+        final hs = (24 / _viewScale).clamp(10.0, 70.0).toDouble();
+        final pad = hs * 1.8;
+        final w = max(1.0, num_(e, 'w'));
+        final h = max(1.0, num_(e, 'h'));
+        final locked = e['locked'] == true;
+        final text = e['type'] == 'text';
+        double snap(double v) => _grid ? (v / 10).round() * 10.0 : v;
+
+        Widget handle(double cx, double cy, IconData icon, Color color,
+                {VoidCallback? onTap,
+                void Function(DragUpdateDetails)? onDrag}) =>
+            Positioned(
+              left: pad + cx - hs / 2,
+              top: pad + cy - hs / 2,
+              width: hs,
+              height: hs,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                onPanStart: onDrag == null ? null : (_) => _doc.checkpoint(),
+                onPanUpdate: onDrag,
+                onPanEnd: onDrag == null ? null : (_) => _persist(),
+                child: DecoratedBox(
+                  decoration:
+                      BoxDecoration(color: color, shape: BoxShape.circle),
+                  child: Icon(icon, size: hs * 0.65, color: Colors.white),
+                ),
+              ),
+            );
+
+        void Function(DragUpdateDetails) resize(int sx, int sy,
+                {bool scaleText = false}) =>
+            (d) => setState(() =>
+                resizeElement(e, sx, sy, d.delta, scaleText: scaleText));
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 16 + snap(num_(e, 'x')) - pad,
+              top: 16 + snap(num_(e, 'y')) - pad,
+              width: w + pad * 2,
+              height: h + pad * 2,
+              child: Transform.rotate(
+                angle: num_(e, 'angle') * pi / 180,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: pad,
+                      top: pad,
+                      width: w,
+                      height: h,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                                color: locked ? Colors.orange : _blue,
+                                width: hs / 12),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!locked) ...[
+                      handle(0, 0, Icons.close, Colors.red,
+                          onTap: () => _delete(e)),
+                      // قرب أعلى الصفحة ينزل مقبض التدوير تحت العنصر
+                      handle(
+                          w / 2,
+                          num_(e, 'y') < hs * 1.5 ? h + hs * 1.2 : -hs * 1.2,
+                          Icons.rotate_right,
+                          Colors.green,
+                          onDrag: (d) => _rotateTo(e, d.globalPosition)),
+                      handle(0, h / 2, Icons.swap_horiz, _blue,
+                          onDrag: resize(-1, 0)),
+                      handle(w, h / 2, Icons.swap_horiz, _blue,
+                          onDrag: resize(1, 0)),
+                      handle(w / 2, h, Icons.swap_vert, _blue,
+                          onDrag: resize(0, 1)),
+                      handle(w, h, Icons.open_in_full, const Color(0xFF7B2FF7),
+                          onDrag: text
+                              ? resize(1, 1, scaleText: true)
+                              : resize(1, 1)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -855,6 +956,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               child: CustomPaint(painter: GuidePainter(_grid, _guides)),
             ),
           ),
+          if (!_drawing && _sel != null && _doc.items.contains(_sel))
+            Positioned.fill(child: _overlay(_sel!)),
           if (_drawing)
             Positioned(
               left: 16,
@@ -948,6 +1051,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       (Icons.horizontal_rule, 'الخطوط والفواصل', _lines, false),
       (Icons.view_column, 'إنشاء الأعمدة', _columns, false),
       (Icons.filter_frames, 'الإطارات والحدود', _frames, false),
+      (Icons.wallpaper, 'خلفيات الإعلانات', _backdrops, false),
       (Icons.format_paint, 'ألوان وخلفيات', _colors, false),
       (Icons.zoom_in, 'تكبير وتصغير', _zoomMenu, false),
       (Icons.layers, 'ترتيب العناصر', _arrange, false),
@@ -1117,6 +1221,25 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   Widget _toggle(Json e, String key, IconData icon, String tip) => _icon(
       icon, tip, () => _change(() => e[key] = e[key] != true), e[key] == true);
 
+  List<Widget> _gradientSection(Json e) => [
+        _heading('تدرج الألوان'),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: _toggle(e, 'gradient', Icons.gradient, 'تدرج لونين'),
+        ),
+        if (e['gradient'] == true) ...[
+          _heading('اللون الثاني'),
+          _swatches(e, 'color2'),
+          _slider(e, 'gradAngle', 'اتجاه التدرج', 0, 360, 90),
+        ],
+      ];
+
+  List<Widget> _fadeSection(Json e) => [
+        _slider(e, 'fade', 'تدرج واختفاء', 0, 1, 0),
+        if (num_(e, 'fade') > 0)
+          _slider(e, 'fadeAngle', 'اتجاه الاختفاء', 0, 360, 90),
+      ];
+
   List<Widget> _general(Json e) => [
         _heading('موقع وحجم'),
         _number(e, 'x', 'X'),
@@ -1139,7 +1262,16 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             _icon(Icons.delete, 'حذف', () => _delete(e)),
           ],
         ),
-        if (e['type'] != 'text' && e['type'] != 'image') ...[
+        ..._fadeSection(e),
+        if (e['type'] == 'backdrop') ...[
+          _heading('اللون الأساسي'),
+          _swatches(e, 'color'),
+          _heading('اللون الثاني'),
+          _swatches(e, 'color2'),
+        ],
+        if (e['type'] != 'text' &&
+            e['type'] != 'image' &&
+            e['type'] != 'backdrop') ...[
           _heading('اللون'),
           _swatches(e, 'color'),
           if (e['filled'] != null)
@@ -1148,6 +1280,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               child: _toggle(e, 'filled', Icons.format_color_fill, 'تعبئة'),
             ),
           _slider(e, 'thickness', 'سمك الخط', 0.5, 30, 2),
+          ..._gradientSection(e),
         ],
       ];
 
@@ -1216,8 +1349,35 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _toggle(e, 'wrap', Icons.wrap_text, 'التفاف حول الصور'),
         ],
       ),
+      _slider(e, 'size', 'حجم الخط', 4, 300, 14),
+      _slider(e, 'w', 'عرض المربع', 20, _doc.w, 200),
+      _slider(e, 'h', 'ارتفاع المربع', 12, _doc.h, 100),
+      _slider(e, 'stretch', 'عرض الحروف', 0.5, 2.5, 1),
+      _slider(e, 'spacing', 'تباعد الأسطر', 0.8, 3, 1.5),
+      _heading('الاتجاه'),
+      _slider(e, 'angle', 'زاوية الدوران', -180, 360, 0),
+      Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          _icon(Icons.stay_primary_landscape, 'أفقي',
+              () => _change(() => e['angle'] = 0.0)),
+          _icon(Icons.rotate_90_degrees_cw, 'رأسي لأسفل',
+              () => _change(() => e['angle'] = 90.0)),
+          _icon(Icons.rotate_90_degrees_ccw, 'رأسي لأعلى',
+              () => _change(() => e['angle'] = -90.0)),
+          _icon(Icons.format_textdirection_r_to_l, 'من اليمين',
+              () => _change(() => e['dir'] = 'rtl'), e['dir'] != 'ltr'),
+          _icon(Icons.format_textdirection_l_to_r, 'من اليسار',
+              () => _change(() => e['dir'] = 'ltr'), e['dir'] == 'ltr'),
+        ],
+      ),
       _heading('لون النص'),
       _swatches(e, 'color'),
+      ..._gradientSection(e),
+      ..._fadeSection(e),
+      _slider(e, 'outline', 'حدود الحروف', 0, 8, 0),
+      if (num_(e, 'outline') > 0) _swatches(e, 'outlineColor'),
       _heading('خلفية النص'),
       Wrap(children: [
         _icon(Icons.format_color_reset, 'بدون خلفية',
@@ -1239,6 +1399,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             e['fit'] == 'contain' ? 'احتواء' : 'ملء',
             () => _change(
                 () => e['fit'] = e['fit'] == 'contain' ? 'cover' : 'contain')),
+        ..._fadeSection(e),
       ];
 
   List<Widget> _layers() {
@@ -1247,6 +1408,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'shape': 'شكل',
       'frame': 'إطار',
       'draw': 'رسم',
+      'backdrop': 'خلفية',
     };
     return [
       for (final item in _doc.items.reversed)
