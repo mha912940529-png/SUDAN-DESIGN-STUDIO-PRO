@@ -254,18 +254,31 @@ Widget _tile(
     required String id,
     required VoidCallback onTap,
     double? ratio}) {
-  final picture = Stack(
-    children: [
-      Positioned.fill(child: Center(child: child)),
-      Positioned(top: 0, left: 0, child: FavoriteButton(id)),
-    ],
+  final picture = Container(
+    decoration: BoxDecoration(
+        color: _soft, borderRadius: BorderRadius.circular(10)),
+    padding: const EdgeInsets.all(5),
+    child: Stack(
+      children: [
+        Positioned.fill(child: Center(child: child)),
+        Positioned(top: 0, left: 0, child: FavoriteButton(id)),
+      ],
+    ),
   );
   return InkWell(
     onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
     child: Container(
-      padding: const EdgeInsets.all(6),
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-          color: _soft, borderRadius: BorderRadius.circular(14)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x22311B92), blurRadius: 6, offset: Offset(0, 2))
+        ],
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -451,6 +464,48 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
       ];
 
+  // صف أفقي لكل قسم، مع زر عرض الكل
+  List<Widget> _sectionRows() => [
+        for (final s in librarySections)
+          if (templatesOf(widget.templates, s.id).isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _text(16)),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _section = s.id),
+                    child: Text(
+                        'عرض الكل (${templatesOf(widget.templates, s.id).length})',
+                        style: _text(12, _purple)),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 180,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                children: [
+                  for (final t in templatesOf(widget.templates, s.id))
+                    Container(
+                      width: (140 * t.preview.w / t.preview.h)
+                          .clamp(110.0, 230.0),
+                      margin: const EdgeInsets.symmetric(horizontal: 5),
+                      child: templateTile(t, widget.onOpen, fixed: true),
+                    ),
+                ],
+              ),
+            ),
+          ],
+      ];
+
   @override
   Widget build(BuildContext context) {
     final List<Widget> items;
@@ -487,6 +542,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ];
     }
 
+    final grouped = _kind == 'templates' &&
+        _section == 'all' &&
+        _query.isEmpty &&
+        !_favoritesOnly &&
+        _sort == 'default' &&
+        _shape == 'all';
     final head = <Widget>[
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -571,7 +632,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: Center(child: Text('لا توجد نتائج هنا', style: _text(14))),
         ),
     ];
-    final all = [...head, ..._rows(items, columns, height)];
+    final all = [
+      ...head,
+      if (grouped) ..._sectionRows() else ..._rows(items, columns, height),
+    ];
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 90),
       itemCount: all.length,

@@ -388,4 +388,26 @@ void main() {
     expect(find.text('صفحة 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('القوالب الجديدة: كل الأشكال موجودة والنصوص داخل التصميم', () {
+    expect(newTemplates.length, 20);
+    for (final t in newTemplates) {
+      final project = t.create();
+      expect(project.layers, isNotEmpty, reason: t.name);
+      for (final layer in project.layers) {
+        expect(layer.number('x'), inInclusiveRange(0, project.w),
+            reason: t.name);
+        expect(layer.number('y'), inInclusiveRange(0, project.h),
+            reason: t.name);
+        if (layer.type == 'shape') {
+          expect(
+              shapeGroups.values.any((g) => g.containsKey(layer.value)), isTrue,
+              reason: '${t.name}: ${layer.value}');
+        }
+      }
+    }
+    for (final s in ['posts', 'social', 'logos', 'books']) {
+      expect(templatesOf(buildTemplates(), s).length, 5);
+    }
+  });
 }

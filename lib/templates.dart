@@ -189,6 +189,275 @@ final featuredTemplates = <Template>[
   Template('دعوة زفاف مزخرفة', 'بوسترات', _wedding),
 ];
 
+// ───── الدفعة الثانية: المنشورات والسوشيال والشعارات والكتب ─────
+
+const _white = 0xFFFFFFFF;
+
+// منشورات 600×600
+Project _postQuote() {
+  final b = _Builder('منشور', square, 0xFFFFF4E6);
+  b.shape('circle', 80, 80, 260, 260, 0xFFFFD8A8);
+  b.text('“', 300, 130, 150, 0xFFE8590C, font: 'Amiri');
+  b.text('النجاح رحلة\nتبدأ بخطوة', 300, 310, 54, 0xFF3B2416,
+      font: 'Amiri', width: 520);
+  b.shape('line', 300, 430, 160, 16, 0xFFE8590C, thickness: 5);
+  b.text('اقتباس اليوم', 300, 480, 22, 0xFFE8590C);
+  return b.project;
+}
+
+Project _postOffer() {
+  final b = _Builder('منشور', square, 0xFF5F3DC4);
+  b.shape('burst', 160, 160, 240, 240, 0xFFFFD43B);
+  b.text('50%', 160, 160, 60, 0xFF3B1E8E, width: 200, font: 'Lalezar');
+  b.text('عرض\nنهاية الأسبوع', 390, 350, 56, _white,
+      width: 360, font: 'Lalezar');
+  b.shape('pill', 300, 520, 320, 70, _white);
+  b.text('اطلب الآن', 300, 520, 28, 0xFF5F3DC4, width: 300);
+  return b.project;
+}
+
+Project _postNews() {
+  final b = _Builder('منشور', square, 0xFF101828);
+  b.shape('rect', 300, 80, 600, 110, 0xFFD92D20);
+  b.text('خبر عاجل', 300, 80, 56, _white, font: 'Lalezar');
+  b.text('اكتب عنوان الخبر\nالرئيسي هنا', 300, 290, 46, _white, width: 540);
+  b.shape('line', 300, 400, 520, 12, 0xFFD92D20, thickness: 4);
+  b.text('تفاصيل مختصرة للخبر في سطر أو سطرين', 300, 450, 22, 0xFFD0D5DD,
+      weight: 500, width: 540);
+  b.text('تابعونا للمزيد', 300, 550, 22, 0xFFFDA29B);
+  return b.project;
+}
+
+Project _postCongrats() {
+  final b = _Builder('منشور', square, 0xFF0B3D2E);
+  b.shape('rect', 300, 300, 540, 540, 0xFFD4AF37, filled: false, thickness: 4);
+  b.shape('star8', 300, 110, 90, 90, 0xFFD4AF37);
+  b.text('ألف مبروك', 300, 250, 82, 0xFFF6E27A, font: 'Aref Ruqaa');
+  b.text('بمناسبة تخرجكم المشرف', 300, 370, 28, _white, width: 480);
+  b.text('مع أطيب التمنيات بالتوفيق', 300, 440, 22, 0xFFB7E4C7,
+      weight: 500, width: 480);
+  return b.project;
+}
+
+Project _postTips() {
+  final b = _Builder('منشور', square, 0xFFE7F5FF);
+  b.shape('rounded', 300, 90, 520, 110, 0xFF1971C2);
+  b.text('٣ نصائح للصحة', 300, 90, 40, _white, width: 480);
+  const tips = ['اشرب الماء بانتظام', 'نم ساعات كافية', 'تحرك كل يوم'];
+  for (var i = 0; i < tips.length; i++) {
+    final y = 240.0 + i * 120;
+    b.shape('rounded', 300, y, 520, 96, _white);
+    b.shape('circle', 505, y, 66, 66, 0xFF1971C2);
+    b.text('${i + 1}', 505, y, 32, _white, width: 60);
+    b.text(tips[i], 260, y, 30, 0xFF0B3558, width: 370);
+  }
+  return b.project;
+}
+
+// سوشيال ميديا
+Project _storySale() {
+  final b = _Builder('قصة', story, 0xFFF03E3E);
+  b.shape('circle', 420, 60, 330, 330, 0xFFFF8787);
+  b.text('تخفيضات', 225, 220, 72, _white, font: 'Lalezar', width: 420);
+  b.text('حتى', 225, 310, 36, 0xFFFFE066, width: 420);
+  b.text('70%', 225, 420, 130, 0xFFFFE066, font: 'Lalezar', width: 420);
+  b.shape('pill', 225, 640, 300, 76, _white);
+  b.text('تسوق الآن', 225, 640, 30, 0xFFC92A2A, width: 280);
+  return b.project;
+}
+
+Project _storyEvent() {
+  final b = _Builder('قصة', story, 0xFF12002E);
+  b.shape('arch', 225, 270, 330, 420, 0xFF7048E8);
+  b.shape('sparkle', 80, 90, 70, 70, 0xFFFFD43B);
+  b.shape('sparkle', 380, 150, 46, 46, 0xFFFFD43B);
+  b.text('أمسية\nثقافية', 225, 300, 68, _white, font: 'Aref Ruqaa', width: 320);
+  b.text('الخميس · السابعة مساءً', 225, 560, 28, 0xFFFFD43B, width: 420);
+  b.text('قاعة المدينة الكبرى', 225, 620, 26, _white,
+      width: 420, weight: 500);
+  b.text('الدعوة عامة', 225, 720, 24, 0xFFD0BFFF, width: 420);
+  return b.project;
+}
+
+Project _fbCover() {
+  final b = _Builder('غلاف فيسبوك', const CanvasSize('غلاف فيسبوك', 820, 312),
+      0xFF0C4A6E);
+  b.shape('parallelogram', 90, 156, 300, 312, 0xFF0EA5E9);
+  b.shape('parallelogram', 190, 156, 160, 312, 0xFF38BDF8);
+  b.text('اسم مؤسستك', 560, 110, 56, _white, width: 440, font: 'Changa');
+  b.text('نصنع الفرق في كل تفصيلة', 560, 185, 26, 0xFFBAE6FD, width: 440);
+  b.text('📞 0900000000', 560, 250, 20, _white, width: 440, weight: 500);
+  return b.project;
+}
+
+Project _thumbnailVideo() {
+  final b = _Builder('ثامنيل', const CanvasSize('ثامنيل يوتيوب', 640, 360),
+      0xFFFFD43B);
+  b.shape('rect', 450, 180, 380, 360, 0xFF111111);
+  b.text('شاهد\nقبل الحذف!', 450, 160, 56, _white,
+      width: 340, font: 'Lalezar');
+  b.shape('circle', 130, 180, 170, 170, 0xFFE03131);
+  b.shape('play', 135, 180, 80, 80, _white);
+  b.text('الحلقة الأولى', 450, 310, 24, 0xFFFFD43B, width: 340);
+  return b.project;
+}
+
+Project _storyMenu() {
+  final b = _Builder('قصة', story, 0xFF2B1D14);
+  b.text('قائمة اليوم', 225, 90, 56, 0xFFFFD8A8, font: 'Rakkas', width: 420);
+  b.shape('line', 225, 145, 220, 16, 0xFFE8590C, thickness: 4);
+  const meals = [
+    ('وجبة الإفطار', '2500'),
+    ('طبق الغداء', '4000'),
+    ('عصير طازج', '1000'),
+    ('حلوى البيت', '1500'),
+  ];
+  for (var i = 0; i < meals.length; i++) {
+    final y = 240.0 + i * 100;
+    b.shape('rounded', 225, y, 390, 76, 0xFF46301F);
+    b.text(meals[i].$1, 290, y, 28, _white, width: 230);
+    b.text(meals[i].$2, 95, y, 28, 0xFFFFD43B, width: 110);
+  }
+  b.text('للطلب: 0900000000', 225, 700, 26, 0xFFFFD8A8, width: 420);
+  return b.project;
+}
+
+// شعارات 600×600
+Project _logoMonogram() {
+  final b = _Builder('شعار', square, 0xFF111111);
+  b.shape('hexagon', 300, 240, 340, 340, 0xFFD4AF37,
+      filled: false, thickness: 14);
+  b.text('ن', 300, 225, 170, 0xFFD4AF37, font: 'Reem Kufi', width: 260);
+  b.text('النخبة', 300, 480, 60, _white, font: 'Reem Kufi');
+  return b.project;
+}
+
+Project _logoNature() {
+  final b = _Builder('شعار', square, _white);
+  b.shape('circle', 300, 230, 280, 280, 0xFF2B8A3E);
+  b.shape('leaf', 300, 230, 170, 170, _white);
+  b.text('طبيعتنا', 300, 440, 66, 0xFF1B5E2A, font: 'Lemonada');
+  b.text('منتجات طبيعية', 300, 525, 26, 0xFF5C940D);
+  return b.project;
+}
+
+Project _logoTech() {
+  final b = _Builder('شعار', square, 0xFF0B1020);
+  b.shape('rounded', 300, 220, 240, 240, 0xFF2D7FF9);
+  b.shape('lightning', 300, 220, 140, 170, _white);
+  b.text('تقنية', 300, 420, 72, _white, font: 'Alexandria');
+  b.text('SMART TECH', 300, 505, 30, 0xFF74C0FC);
+  return b.project;
+}
+
+Project _logoFood() {
+  final b = _Builder('شعار', square, 0xFFFFF9DB);
+  b.shape('seal', 300, 260, 400, 400, 0xFFC92A2A);
+  b.shape('circle', 300, 260, 290, 290, 0xFFFFF9DB);
+  b.text('مطعم\nالضيافة', 300, 260, 56, 0xFFC92A2A, font: 'Rakkas', width: 260);
+  b.text('طعم الأصالة', 300, 520, 34, 0xFF862E08);
+  return b.project;
+}
+
+Project _logoShield() {
+  final b = _Builder('شعار', square, 0xFFF1F3F5);
+  b.shape('shield', 300, 240, 300, 340, 0xFF1F3A93);
+  b.shape('star', 300, 215, 130, 130, 0xFFFFD43B);
+  b.text('الأمان', 300, 480, 66, 0xFF1F3A93, font: 'Changa');
+  return b.project;
+}
+
+// كتب ومطبوعات
+Project _bookNovel() {
+  final b = _Builder('غلاف كتاب', a4, 0xFF1C2541);
+  b.shape('circle', 300, 330, 300, 300, 0xFFF4D35E);
+  b.shape('circle', 360, 290, 280, 280, 0xFF1C2541);
+  b.text('ليالي المدينة', 300, 580, 70, _white, font: 'Aref Ruqaa');
+  b.text('رواية', 300, 660, 28, 0xFFF4D35E);
+  b.text('اسم المؤلف', 300, 780, 28, 0xFFBFC9E0, weight: 500);
+  return b.project;
+}
+
+Project _bookReport() {
+  final b = _Builder('تقرير', a4, _white);
+  b.shape('rect', 540, 425, 120, 850, 0xFF0B7285);
+  b.shape('rect', 450, 425, 24, 850, 0xFF66D9E8);
+  b.text('التقرير\nالسنوي', 220, 230, 74, 0xFF0B3F47, width: 380);
+  b.text('2026', 220, 380, 90, 0xFF0B7285, font: 'Lalezar', width: 380);
+  b.shape('line', 220, 460, 300, 16, 0xFF0B7285, thickness: 5);
+  b.text('اسم المؤسسة', 220, 760, 30, 0xFF0B3F47, width: 380);
+  return b.project;
+}
+
+Project _certificate() {
+  final b = _Builder('شهادة', const CanvasSize('شهادة', 850, 600), 0xFFFFFDF5);
+  b.shape('rect', 425, 300, 810, 560, 0xFFB8860B, filled: false, thickness: 10);
+  b.shape('rect', 425, 300, 770, 520, 0xFFB8860B, filled: false, thickness: 2);
+  b.text('شهادة تقدير', 425, 120, 64, 0xFF8A6508, font: 'Aref Ruqaa');
+  b.text('تمنح هذه الشهادة إلى', 425, 220, 26, 0xFF333333, weight: 500);
+  b.text('اسم المكرم', 425, 300, 52, 0xFF1F1F1F, font: 'Amiri');
+  b.shape('line', 425, 345, 420, 12, 0xFFB8860B, thickness: 2);
+  b.text('تقديراً لجهوده المتميزة وعطائه المستمر', 425, 400, 24, 0xFF333333,
+      weight: 500);
+  b.shape('seal', 140, 480, 110, 110, 0xFFB8860B);
+  b.text('التوقيع: ..............', 620, 490, 22, 0xFF333333, width: 300);
+  return b.project;
+}
+
+Project _bookSchool() {
+  final b = _Builder('غلاف كتاب', a4, 0xFFFFE066);
+  b.shape('semicircle', 300, 770, 600, 300, 0xFF1C7ED6);
+  b.shape('circle', 130, 440, 140, 140, 0xFFFF6B6B);
+  b.shape('triangle', 300, 440, 150, 140, 0xFF37B24D);
+  b.shape('rect', 470, 440, 130, 130, 0xFF7048E8);
+  b.text('الرياضيات', 300, 150, 86, 0xFF1C3D5A, font: 'Lalezar');
+  b.text('الصف الرابع', 300, 260, 36, 0xFF1C3D5A);
+  b.text('اسم الطالب: .................', 300, 740, 28, _white);
+  return b.project;
+}
+
+Project _bookInvoice() {
+  final b = _Builder('فاتورة', a4, _white);
+  b.shape('rect', 300, 75, 600, 150, 0xFF212529);
+  b.text('فاتورة', 440, 75, 60, _white, width: 240);
+  b.text('اسم المتجر', 160, 75, 30, 0xFFFFD43B, width: 260);
+  b.text('العميل: ....................', 300, 200, 24, 0xFF212529);
+  b.shape('rect', 300, 270, 540, 56, 0xFFE9ECEF);
+  b.text('الصنف', 440, 270, 24, 0xFF212529, width: 220);
+  b.text('الكمية', 250, 270, 24, 0xFF212529, width: 120);
+  b.text('السعر', 110, 270, 24, 0xFF212529, width: 120);
+  for (var i = 0; i < 6; i++) {
+    b.shape('line', 300, 350.0 + i * 60, 540, 10, 0xFFCED4DA, thickness: 2);
+  }
+  b.shape('rect', 170, 730, 280, 70, 0xFF212529);
+  b.text('الإجمالي: .........', 170, 730, 24, _white, width: 260);
+  return b.project;
+}
+
+// أحدث القوالب المضافة
+final newTemplates = <Template>[
+  Template('منشور اقتباس', 'منشورات', _postQuote),
+  Template('عرض نهاية الأسبوع', 'منشورات', _postOffer),
+  Template('خبر عاجل', 'منشورات', _postNews),
+  Template('تهنئة تخرج', 'منشورات', _postCongrats),
+  Template('نصائح صحية', 'منشورات', _postTips),
+  Template('قصة تخفيضات', 'سوشيال', _storySale),
+  Template('قصة أمسية ثقافية', 'سوشيال', _storyEvent),
+  Template('غلاف فيسبوك للمؤسسات', 'سوشيال', _fbCover),
+  Template('ثامنيل فيديو', 'سوشيال', _thumbnailVideo),
+  Template('قصة قائمة طعام', 'سوشيال', _storyMenu),
+  Template('شعار حرف ذهبي', 'شعارات', _logoMonogram),
+  Template('شعار طبيعي', 'شعارات', _logoNature),
+  Template('شعار تقني', 'شعارات', _logoTech),
+  Template('شعار مطعم', 'شعارات', _logoFood),
+  Template('شعار الدرع', 'شعارات', _logoShield),
+  Template('غلاف رواية', 'كتب', _bookNovel),
+  Template('غلاف تقرير سنوي', 'كتب', _bookReport),
+  Template('شهادة تقدير', 'كتب', _certificate),
+  Template('غلاف كتاب مدرسي', 'كتب', _bookSchool),
+  Template('فاتورة مبيعات', 'كتب', _bookInvoice),
+];
+
 List<Template> buildTemplates() {
   const cards = [
     ('د. محمد أحمد', 'طبيب أسنان'),
@@ -206,6 +475,7 @@ List<Template> buildTemplates() {
   ];
   return [
     ...featuredTemplates,
+    ...newTemplates,
     for (var layout = 0; layout < 2; layout++)
       for (var i = 0; i < cards.length; i++)
         Template('${cards[i].$2} ${layout + 1}', 'بطاقات',

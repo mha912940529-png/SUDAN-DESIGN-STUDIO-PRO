@@ -871,6 +871,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       _grid(u, shown.take(6).toList()),
+      _heading(u, Icons.fiber_new, const Color(0xFFE91E63), 'أحدث القوالب',
+          _all(u, () => _showLibrary('all'))),
+      _strip(u, 260, 210, [
+        for (final t in newTemplates) templateTile(t, _edit, fixed: true),
+      ]),
       _heading(u, Icons.workspace_premium, const Color(0xFFFFB300),
           'اختيارات المحررين'),
       _strip(u, 260, 210, [
