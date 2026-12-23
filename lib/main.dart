@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'background_manager.dart';
 import 'editor_engine.dart';
 import 'font_manager.dart';
+import 'library.dart';
 import 'newspaper_studio.dart';
 import 'project_storage.dart';
 import 'templates.dart';
@@ -111,12 +112,26 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Project> _projects = [];
   int _tab = 0;
   String _query = '';
-  String _category = 'الكل';
+  String _homeSection = 'all';
+  String _librarySection = 'all';
+  final _store = LibraryStore.instance;
 
   @override
   void initState() {
     super.initState();
+    _store.addListener(_refresh);
+    _store.load();
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _reload() async {
@@ -172,11 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (choice == 'blank') {
       await _edit(Project.blank(type.label, type.size!));
     } else if (choice == 'templates') {
-      setState(() {
-        _category = type.category!;
-        _query = '';
-        _tab = 2;
-      });
+      _showLibrary(type.category == 'بطاقات' ? 'cards' : 'posters');
     }
   }
 
@@ -305,20 +316,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  Widget _templateCard(Template t) {
-    return InkWell(
-      onTap: () => _edit(t.create()),
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1EDFF),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: TemplatePreview(t.preview),
-      ),
-    );
-  }
-
   Widget _thumb(Project p) {
     if (p.thumb == null) return const Icon(Icons.image);
     return Image.file(
@@ -332,11 +329,43 @@ class _HomeScreenState extends State<HomeScreen> {
 
   DesignType _type(String label) => _types.firstWhere((t) => t.label == label);
 
-  void _showGallery(String category) => setState(() {
-        _category = category;
+  void _showLibrary(String section) => setState(() {
+        _librarySection = section;
         _query = '';
         _tab = 2;
       });
+
+  void _blank(String section) {
+    switch (section) {
+      case 'papers':
+        _go(const NewspaperStudio());
+      case 'posters':
+        _start(context, _type('بوستر'));
+      case 'posts':
+        _start(context, _type('منشور'));
+      case 'photos':
+        _fromPhoto();
+      case 'cards':
+        _start(context, _type('بطاقة عمل'));
+      case 'social':
+        _social();
+      case 'logos':
+        _start(context, _type('شعار'));
+      case 'books':
+        _start(context, _type('مستند A4'));
+    }
+  }
+
+  Future<void> _changeBanner() async {
+    final path = await BackgroundManager.fromGallery();
+    if (path != null) await _store.setBanner(path);
+  }
+
+  void _bannerMenu() => _sheet('مساحة الإعلان', [
+        (Icons.image, 'اختيار صورة من الهاتف', _changeBanner),
+        if (_store.banner != null)
+          (Icons.restore, 'إرجاع الصورة الأصلية', () => _store.setBanner(null)),
+      ]);
 
   Future<void> _sheet(
       String title, List<(IconData, String, VoidCallback)> options) async {
@@ -378,12 +407,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _settings() => _sheet('الإعدادات', [
         (Icons.font_download, 'الخطوط', () => _go(const FontsScreen())),
+        (Icons.image, 'تغيير صورة الإعلان', _bannerMenu),
       ]);
 
-  void _filter() => _sheet('تصفية القوالب', [
-        (Icons.apps, 'الكل', () => _showGallery('الكل')),
-        (Icons.badge, 'بطاقات', () => _showGallery('بطاقات')),
-        (Icons.campaign, 'بوسترات', () => _showGallery('بوسترات')),
+  void _filter() => _sheet('اختر القسم', [
+        (Icons.apps, 'كل الأقسام', () => _showLibrary('all')),
+        for (final section in librarySections)
+          (Icons.folder_open, section.label, () => _showLibrary(section.id)),
       ]);
 
   Widget _banner(double u) {
@@ -406,7 +436,27 @@ class _HomeScreenState extends State<HomeScreen> {
               top: 98 * u,
               width: 520 * u,
               height: 300 * u,
-              child: Image.asset('home_banner.jpg', fit: BoxFit.cover),
+              child: _store.banner == null
+                  ? Image.asset('home_banner.jpg', fit: BoxFit.cover)
+                  : Image.file(
+                      File(_store.banner!),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          Image.asset('home_banner.jpg', fit: BoxFit.cover),
+                    ),
+            ),
+            Positioned(
+              left: 30 * u,
+              bottom: 14 * u,
+              child: InkWell(
+                onTap: _bannerMenu,
+                child: CircleAvatar(
+                  radius: 30 * u,
+                  backgroundColor: Colors.black45,
+                  child: Icon(Icons.add_photo_alternate,
+                      color: Colors.white, size: 36 * u),
+                ),
+              ),
             ),
             Positioned(
               left: 30 * u,
@@ -536,8 +586,12 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Icon(icon, color: color, size: 40 * u),
             SizedBox(width: 8 * u),
-            Text(text, style: _font(28 * u)),
-            const Spacer(),
+            Expanded(
+              child: Text(text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _font(28 * u)),
+            ),
             if (action != null) action,
           ],
         ),
@@ -697,6 +751,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           (
             1,
+            item('المنشورات', Icons.dynamic_feed, 0xFF7C5CFF, 0xFF3A22B8,
+                () => _start(context, _type('منشور')))
+          ),
+          (
+            1,
             item('تعديل الصور', Icons.photo_filter, 0xFFFFB020, 0xFFF26B00,
                 _fromPhoto)
           ),
@@ -705,10 +764,161 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _strip(double u, double height, double width, List<Widget> items) =>
+      SizedBox(
+        height: height * u,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 24 * u),
+          children: [
+            for (final item in items)
+              Container(
+                width: width * u,
+                margin: EdgeInsets.symmetric(horizontal: 7 * u),
+                child: item,
+              ),
+          ],
+        ),
+      );
+
+  Widget _all(double u, VoidCallback onTap) => TextButton(
+        onPressed: onTap,
+        child: Text('عرض الكل ›', style: _font(22 * u, _purple)),
+      );
+
+  Widget _grid(double u, List<Template> list) => GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        childAspectRatio: 1.35,
+        padding: EdgeInsets.symmetric(horizontal: 30 * u),
+        mainAxisSpacing: 14 * u,
+        crossAxisSpacing: 14 * u,
+        children: [for (final t in list) templateTile(t, _edit, fixed: true)],
+      );
+
+  List<Template> _named(List<String> ids) => [
+        for (final id in ids)
+          for (final t in _templates)
+            if (id == 't:${t.name}') t,
+      ];
+
+  List<Widget> _results(double u) {
+    final templates =
+        _templates.where((t) => templateMatches(t, _query)).toList();
+    final backgrounds = searchBackgrounds(_query);
+    final elements = searchElements(_query);
+    return [
+      if (templates.isEmpty && backgrounds.isEmpty && elements.isEmpty)
+        Padding(
+          padding: EdgeInsets.all(30 * u),
+          child:
+              Center(child: Text('لا توجد نتائج', style: _font(26 * u))),
+        ),
+      if (templates.isNotEmpty) ...[
+        _heading(u, Icons.dashboard, _purple, 'القوالب (${templates.length})'),
+        _grid(u, templates),
+      ],
+      if (backgrounds.isNotEmpty) ...[
+        _heading(u, Icons.wallpaper, _purple,
+            'الخلفيات (${backgrounds.length})'),
+        _strip(u, 260, 210, [
+          for (final i in backgrounds) backgroundTile(context, i, _edit),
+        ]),
+      ],
+      if (elements.isNotEmpty) ...[
+        _heading(u, Icons.category, _purple, 'العناصر (${elements.length})'),
+        _strip(u, 210, 190, [
+          for (final e in elements) elementTile(e, _edit),
+        ]),
+      ],
+    ];
+  }
+
+  List<Widget> _sectionsFeed(double u) {
+    final shown = templatesOf(_templates, _homeSection);
+    final recent = _named(_store.recent);
+    final popular = _named(_store.mostUsed('t:'));
+    return [
+      _heading(u, Icons.bolt, const Color(0xFFFFB300), 'ابدأ التصميم سريعاً'),
+      _quick(u),
+      _heading(u, Icons.apps, _purple, 'أقسام التطبيق'),
+      _sections(u),
+      _heading(u, Icons.star, const Color(0xFFFFB300), 'قوالب جاهزة للاستخدام',
+          _all(u, () => _showLibrary(_homeSection))),
+      SizedBox(
+        height: 48,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 30 * u),
+          children: [
+            for (final c in [
+              ('all', 'الكل'),
+              for (final section in librarySections)
+                if (templatesOf(_templates, section.id).isNotEmpty)
+                  (section.id, section.label),
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(c.$2),
+                  selected: _homeSection == c.$1,
+                  onSelected: (_) => setState(() => _homeSection = c.$1),
+                ),
+              ),
+          ],
+        ),
+      ),
+      _grid(u, shown.take(6).toList()),
+      _heading(u, Icons.workspace_premium, const Color(0xFFFFB300),
+          'اختيارات المحررين'),
+      _strip(u, 260, 210, [
+        for (final t in featuredTemplates)
+          templateTile(t, _edit, fixed: true),
+      ]),
+      if (recent.isNotEmpty) ...[
+        _heading(u, Icons.schedule, _purple, 'آخر القوالب المفتوحة'),
+        _strip(u, 260, 210, [
+          for (final t in recent.take(8)) templateTile(t, _edit, fixed: true),
+        ]),
+      ],
+      if (popular.isNotEmpty) ...[
+        _heading(u, Icons.trending_up, _purple, 'الأكثر استخداماً'),
+        _strip(u, 260, 210, [
+          for (final t in popular.take(8)) templateTile(t, _edit, fixed: true),
+        ]),
+      ],
+      if (_projects.isNotEmpty) ...[
+        _heading(u, Icons.history, _purple, 'واصل التصميم'),
+        _strip(u, 240, 280, [
+          for (final p in _projects.take(8))
+            GestureDetector(
+              onTap: () => _edit(p),
+              child: Container(
+                padding: EdgeInsets.all(8 * u),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20 * u),
+                ),
+                child: _thumb(p),
+              ),
+            ),
+        ]),
+      ],
+      _heading(u, Icons.wallpaper, _purple, 'خلفيات الإعلانات',
+          _all(u, () => _showLibrary('all'))),
+      _strip(u, 260, 210, [
+        for (var i = 0; i < 10; i++) backgroundTile(context, i, _edit),
+      ]),
+      _heading(u, Icons.category, _purple, 'أشكال وعناصر'),
+      _strip(u, 210, 190, [
+        for (final e in allElements.skip(15).take(12)) elementTile(e, _edit),
+      ]),
+    ];
+  }
+
   Widget _home(BuildContext context) {
-    final found = _templates
-        .where((t) => t.name.contains(_query) || t.category.contains(_query))
-        .toList();
     return LayoutBuilder(
       builder: (context, box) {
         // كل المقاسات منسوبة لعرض التصميم المرجعي
@@ -722,71 +932,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _banner(u),
                   _searchBar(u),
-                  _heading(u, Icons.bolt, const Color(0xFFFFB300),
-                      'ابدأ التصميم سريعاً'),
-                  _quick(u),
-                  _heading(u, Icons.apps, _purple, 'أقسام التطبيق'),
-                  _sections(u),
-                  _heading(
-                    u,
-                    Icons.star,
-                    const Color(0xFFFFB300),
-                    'قوالب جاهزة للاستخدام',
-                    TextButton(
-                      onPressed: () => _showGallery('الكل'),
-                      child: Text('عرض الكل ›',
-                          style: _font(22 * u, _purple)),
-                    ),
-                  ),
-                  if (found.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.all(30 * u),
-                      child: Center(
-                          child: Text('لا توجد قوالب بهذا الاسم',
-                              style: _font(24 * u))),
-                    ),
-                  SizedBox(
-                    height: 240 * u,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: 24 * u),
-                      children: [
-                        for (final t in found.take(8))
-                          Container(
-                            width: 208 * u,
-                            margin: EdgeInsets.symmetric(horizontal: 7 * u),
-                            child: _templateCard(t),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (_projects.isNotEmpty && _query.isEmpty) ...[
-                    _heading(u, Icons.history, _purple, 'واصل التصميم'),
-                    SizedBox(
-                      height: 240 * u,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: EdgeInsets.symmetric(horizontal: 24 * u),
-                        children: [
-                          for (final p in _projects.take(8))
-                            GestureDetector(
-                              onTap: () => _edit(p),
-                              child: Container(
-                                width: 280 * u,
-                                margin:
-                                    EdgeInsets.symmetric(horizontal: 7 * u),
-                                padding: EdgeInsets.all(8 * u),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20 * u),
-                                ),
-                                child: _thumb(p),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  if (_query.isEmpty) ..._sectionsFeed(u) else ..._results(u),
                 ],
               ),
             ),
@@ -831,43 +977,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _gallery() {
-    final list = _templates
-        .where((t) =>
-            (_category == 'الكل' || t.category == _category) &&
-            (t.name.contains(_query) || t.category.contains(_query)))
-        .toList();
-    return Column(
-      children: [
-        _header([
-          const SizedBox(height: 20),
-          _title('القوالب'),
-          _search('ابحث في القوالب'),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final c in const ['الكل', 'بطاقات', 'بوسترات'])
-                ChoiceChip(
-                  label: Text(c),
-                  selected: _category == c,
-                  onSelected: (_) => setState(() => _category = c),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ]),
-        Expanded(
-          child: GridView.count(
-            crossAxisCount: 2,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            children: [for (final t in list) _templateCard(t)],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _gallery() => LibraryScreen(
+        key: ValueKey(_librarySection),
+        templates: _templates,
+        section: _librarySection,
+        onOpen: _edit,
+        onBlank: _blank,
+      );
 
   Widget _more() {
     return ListView(
@@ -895,7 +1011,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => setState(() {
           _tab = tab;
           _query = '';
-          _category = 'الكل';
+          _librarySection = 'all';
         }),
         child: Container(
           margin: const EdgeInsets.all(5),

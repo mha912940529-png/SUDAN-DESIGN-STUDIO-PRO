@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
+import 'package:sudan_design_studio/library.dart';
+import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/shapes.dart';
+import 'package:sudan_design_studio/templates.dart';
 
 Future<String> draft() async =>
     (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
@@ -247,5 +250,81 @@ void main() {
     expect(parts.join(' '), text);
     doc.undo();
     expect(doc.pages.length, 1);
+  });
+
+  test('البحث العربي يتجاهل الهمزات والتشكيل', () {
+    expect(matchesQuery('اسنان', ['طبيب أسنان']), isTrue);
+    expect(matchesQuery('مُحاميه', ['محامية وموثقة']), isTrue);
+    expect(matchesQuery('طبيب مهندس', ['طبيب أسنان']), isFalse);
+    expect(searchBackgrounds('ورق'), isNotEmpty);
+    expect(searchElements('دائره'), isNotEmpty);
+  });
+
+  test('المكتبة: أعداد القوالب حقيقية ومعرفاتها غير مكررة', () {
+    final all = buildTemplates();
+    expect(all.map((t) => t.name).toSet().length, all.length);
+    var total = 0;
+    for (final s in librarySections) {
+      total += templatesOf(all, s.id).length;
+    }
+    expect(total, all.length);
+  });
+
+  test('المفضلة والاستخدام تبقى بعد إعادة الفتح', () async {
+    final store = LibraryStore.instance;
+    await store.load();
+    await store.toggle('b:1');
+    await store.used('t:أ');
+    await store.used('t:ب');
+    await store.used('t:ب');
+    await store.load();
+    expect(store.favorites, contains('b:1'));
+    expect(store.mostUsed('t:').first, 't:ب');
+    expect(store.recent.first, 't:ب');
+    await store.toggle('b:1');
+    await store.load();
+    expect(store.favorites, isEmpty);
+  });
+
+  testWidgets('الرئيسية: تظهر على هاتف طولي دون تجاوز', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await LibraryStore.instance.load();
+    await tester.pumpWidget(const MaterialApp(
+      home: Directionality(
+          textDirection: TextDirection.rtl, child: HomeScreen()),
+    ));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('المكتبة: المفضلة تعمل والأقسام تظهر', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await LibraryStore.instance.load();
+    final all = buildTemplates();
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: LibraryScreen(
+              templates: all, onOpen: (_) async {}, onBlank: (_) {}),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final heart = find.byKey(ValueKey('fav-t:${all.first.name}'));
+    await tester.ensureVisible(heart);
+    await tester.pumpAndSettle();
+    await tester.tap(heart);
+    await tester.pumpAndSettle();
+    expect(LibraryStore.instance.favorites, contains('t:${all.first.name}'));
+    expect(tester.takeException(), isNull);
   });
 }
