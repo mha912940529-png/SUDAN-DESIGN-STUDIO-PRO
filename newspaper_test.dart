@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
 import 'package:sudan_design_studio/contour.dart';
+import 'package:sudan_design_studio/editor_engine.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_model.dart';
@@ -14,6 +15,7 @@ import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/shapes.dart';
 import 'package:sudan_design_studio/templates.dart';
+import 'package:sudan_design_studio/tools_data.dart';
 
 Future<String> draft() async =>
     (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
@@ -409,5 +411,27 @@ void main() {
     for (final s in ['posts', 'social', 'logos', 'books']) {
       expect(templatesOf(buildTemplates(), s).length, 5);
     }
+  });
+
+  testWidgets('محرر التصميم: الأدوات مقسمة وتعمل على هاتف طولي', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: EditorScreen(project: Project.blank('تجربة', square)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('برواز'), findsOneWidget);
+    expect(find.text('سمك'), findsNothing);
+    await tester.tap(find.text('النص'));
+    await tester.pumpAndSettle();
+    expect(find.text('سمك'), findsOneWidget);
+    await tester.tap(find.text('العنصر'));
+    await tester.pumpAndSettle();
+    expect(find.text('للأمام'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

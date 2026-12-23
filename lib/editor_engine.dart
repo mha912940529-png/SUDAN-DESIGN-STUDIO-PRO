@@ -19,6 +19,7 @@ import 'newspaper_painters.dart' show FlowPainter;
 import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
+import 'tool_bar.dart';
 import 'tools_data.dart';
 
 class Layer {
@@ -797,12 +798,21 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
-  Widget _tool(IconData icon, String label, VoidCallback? onTap) {
-    return TextButton(
-      onPressed: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon), Text(label)],
+  Widget _action(IconData icon, String label, VoidCallback? onTap) {
+    final color = onTap == null ? Colors.white30 : Colors.white;
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        width: 54,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 21, color: color),
+            Text(label,
+                maxLines: 1,
+                style: TextStyle(fontSize: 10, height: 1.2, color: color)),
+          ],
+        ),
       ),
     );
   }
@@ -832,36 +842,16 @@ class _EditorScreenState extends State<EditorScreen> {
       child: Scaffold(
         appBar: AppBar(
           actions: [
-            IconButton(
-              tooltip: 'تراجع',
-              icon: const Icon(Icons.undo),
-              onPressed:
-                  _undo.isEmpty ? null : () => _travel(_undo, _redo),
-            ),
-            IconButton(
-              tooltip: 'إعادة',
-              icon: const Icon(Icons.redo),
-              onPressed:
-                  _redo.isEmpty ? null : () => _travel(_redo, _undo),
-            ),
-            IconButton(
-              tooltip: 'حذف',
-              icon: const Icon(Icons.delete),
-              onPressed: s == null ? null : () => _delete(s),
-            ),
-            IconButton(
-              tooltip: 'حفظ',
-              icon: const Icon(Icons.save),
-              onPressed: () async {
-                await _save();
-                _message('تم حفظ المشروع');
-              },
-            ),
-            IconButton(
-              tooltip: 'تصدير',
-              icon: const Icon(Icons.ios_share),
-              onPressed: _export,
-            ),
+            _action(Icons.undo, 'تراجع',
+                _undo.isEmpty ? null : () => _travel(_undo, _redo)),
+            _action(Icons.redo, 'إعادة',
+                _redo.isEmpty ? null : () => _travel(_redo, _undo)),
+            _action(Icons.delete, 'حذف', s == null ? null : () => _delete(s)),
+            _action(Icons.save, 'حفظ', () async {
+              await _save();
+              _message('تم حفظ المشروع');
+            }),
+            _action(Icons.ios_share, 'تصدير', _export),
           ],
         ),
         body: GestureDetector(
@@ -903,33 +893,33 @@ class _EditorScreenState extends State<EditorScreen> {
           ),
         ),
         bottomNavigationBar: SafeArea(
-          child: Container(
-            color: const Color(0xFF151A22),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _tool(Icons.title, 'نص', _addText),
-                  _tool(Icons.emoji_emotions, 'إيموجي', _addEmoji),
-                  _tool(Icons.category, 'شكل', _addShape),
-                  _tool(Icons.image, 'صورة', _addImage),
-                  _tool(Icons.crop, 'تعديل',
-                      s?.type != 'image' ? null : () => _editImage(s!)),
-                  _tool(Icons.crop_square, 'برواز', _addFrame),
-                  _tool(Icons.wallpaper, 'خلفية', _background),
-                  _tool(Icons.font_download, 'خط', isText ? _font : null),
-                  _tool(Icons.format_bold, 'سمك', isText ? _weight : null),
-                  _tool(Icons.auto_awesome, 'تأثير', isText ? _effects : null),
-                  _tool(Icons.palette, 'لون', s == null ? null : _color),
-                  _tool(Icons.tune, 'ضبط', s == null ? null : _adjust),
-                  _tool(Icons.flip_to_front, 'للأمام',
-                      s == null ? null : () => _move(1)),
-                  _tool(Icons.flip_to_back, 'للخلف',
-                      s == null ? null : () => _move(-1)),
-                ],
-              ),
-            ),
-          ),
+          child: GroupedToolBar({
+            'إضافة': [
+              ToolItem(Icons.title, 'نص', _addText),
+              ToolItem(Icons.image, 'صورة', _addImage),
+              ToolItem(Icons.category, 'شكل', _addShape),
+              ToolItem(Icons.crop_square, 'برواز', _addFrame),
+              ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),
+              ToolItem(Icons.wallpaper, 'خلفية', _background),
+            ],
+            'النص': [
+              ToolItem(Icons.font_download, 'خط', isText ? _font : null),
+              ToolItem(Icons.format_bold, 'سمك', isText ? _weight : null),
+              ToolItem(Icons.auto_awesome, 'تأثير', isText ? _effects : null),
+              ToolItem(Icons.palette, 'لون', s == null ? null : _color),
+            ],
+            'العنصر': [
+              ToolItem(Icons.crop, 'تعديل الصورة',
+                  s?.type != 'image' ? null : () => _editImage(s!)),
+              ToolItem(Icons.tune, 'ضبط', s == null ? null : _adjust),
+              ToolItem(Icons.color_lens, 'لون العنصر',
+                  s == null ? null : _color),
+              ToolItem(Icons.flip_to_front, 'للأمام',
+                  s == null ? null : () => _move(1)),
+              ToolItem(Icons.flip_to_back, 'للخلف',
+                  s == null ? null : () => _move(-1)),
+            ],
+          }),
         ),
       ),
     );

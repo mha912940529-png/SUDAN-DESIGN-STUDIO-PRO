@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
 import 'project_storage.dart';
+import 'tool_bar.dart';
 
 typedef Job = ({Uint8List bytes, String op, List<double> args});
 typedef Result = ({Uint8List bytes, int w, int h});
@@ -395,21 +396,22 @@ class _PhotoStudioState extends State<PhotoStudio> {
                 padding: const EdgeInsets.all(8),
                 child: _panel(),
               ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final e in modes.entries)
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: ChoiceChip(
-                        label: Text(e.value),
-                        selected: _mode == e.key,
-                        onSelected: (_) => setState(() => _mode = e.key),
-                      ),
-                    ),
-                ],
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: ToolRow([
+                for (final e in modes.entries)
+                  ToolItem(
+                    const {
+                      'crop': Icons.crop,
+                      'filters': Icons.filter_vintage,
+                      'adjust': Icons.tune,
+                      'erase': Icons.auto_fix_high,
+                    }[e.key]!,
+                    e.value,
+                    () => setState(() => _mode = e.key),
+                    active: _mode == e.key,
+                  ),
+              ]),
             ),
           ],
         ),
