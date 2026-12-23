@@ -10,7 +10,7 @@ workflows:
       - name: Generate Android folder
         script: |
           flutter create --platforms=android --org com.sudandesign --project-name sudan_design_studio .
-          rm -rf test
+          rm -f test/widget_test.dart
       - name: Android settings
         script: |
           M=android/app/src/main/AndroidManifest.xml
@@ -84,7 +84,14 @@ workflows:
           EOF
       - name: Get packages
         script: flutter pub get
+      - name: Run tests
+        script: |
+          mkdir -p test
+          cp newspaper_test.dart test/
+          flutter test -r expanded 2>&1 | tee test_report.txt || true
       - name: Build APK
         script: flutter build apk --release
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
+      - test_report.txt
+      
