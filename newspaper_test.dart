@@ -13,6 +13,7 @@ import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/paper_templates.dart';
 import 'package:sudan_design_studio/photo_studio.dart';
 import 'package:sudan_design_studio/settings_screen.dart';
 import 'package:sudan_design_studio/shapes.dart';
@@ -489,5 +490,41 @@ void main() {
         expect(out.getPixel(50, 55).a, 255, reason: shape);
       }
     });
+  });
+
+  test('قوالب الصحف: كل العناصر داخل الصفحة', () {
+    expect(paperTemplates.length, 6);
+    for (final t in paperTemplates) {
+      final doc = NewsDoc()..load(t.create());
+      expect(doc.items, isNotEmpty, reason: t.name);
+      for (final item in doc.items) {
+        final e = item as Json;
+        expect(num_(e, 'x'), greaterThanOrEqualTo(0), reason: t.name);
+        expect(num_(e, 'x') + num_(e, 'w'), lessThanOrEqualTo(doc.w + 1),
+            reason: t.name);
+        expect(num_(e, 'y') + num_(e, 'h'), lessThanOrEqualTo(doc.h + 1),
+            reason: t.name);
+      }
+    }
+  });
+
+  testWidgets('قالب الصحيفة يفتح دون أن تضيع المسودة السابقة', (tester) async {
+    final old = NewsDoc()..addAll([textBox(0, 0, 100, 50, 'عملي السابق')]);
+    SharedPreferences.setMockInitialValues({'paper_draft': old.encode()});
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: NewspaperStudio(template: paperTemplates.first.create()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('اسم الصحيفة'));
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getKeys().where((k) => k.startsWith('paper_doc_'));
+    expect(prefs.getString(saved.single), contains('عملي السابق'));
+    expect(tester.takeException(), isNull);
   });
 }

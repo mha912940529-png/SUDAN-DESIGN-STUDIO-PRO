@@ -33,7 +33,9 @@ Uint8List _toJpg(Uint8List png) =>
     img.encodeJpg(img.decodePng(png)!, quality: 92);
 
 class NewspaperStudio extends StatefulWidget {
-  const NewspaperStudio({super.key});
+  const NewspaperStudio({super.key, this.template});
+  // مشروع قالب جاهز يفتح بدل المسودة
+  final String? template;
 
   @override
   State<NewspaperStudio> createState() => _NewspaperStudioState();
@@ -77,7 +79,19 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(draftKey);
+      var saved = prefs.getString(draftKey);
+      final template = widget.template;
+      if (template != null) {
+        // المسودة السابقة تُحفظ باسم حتى لا تضيع
+        final old = NewsDoc();
+        if (saved != null) old.load(saved);
+        if (old.pages.any((page) => (page as List).isNotEmpty)) {
+          final stamp = DateTime.now().toString().substring(0, 19);
+          await prefs.setString('${prefix}مسودة $stamp', saved!);
+        }
+        saved = template;
+        await prefs.setString(draftKey, template);
+      }
       if (saved != null) {
         _doc.load(saved);
         _doc = NewsDoc(_doc.data);

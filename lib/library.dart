@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ad_backgrounds.dart';
 import 'editor_engine.dart';
 import 'font_manager.dart';
+import 'paper_templates.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
 import 'templates.dart';
@@ -307,6 +308,19 @@ Widget templateTile(Template t, OpenProject open, {bool fixed = false}) =>
       onTap: () => openTemplate(t, open),
     );
 
+Widget paperTile(PaperTemplate t, void Function(PaperTemplate) open,
+        {bool fixed = false}) =>
+    _tile(
+      child: PaperPreview(t.preview),
+      name: t.name,
+      id: 'p:${t.name}',
+      ratio: fixed ? null : t.preview.w / t.preview.h,
+      onTap: () {
+        LibraryStore.instance.used('p:${t.name}');
+        open(t);
+      },
+    );
+
 Widget backgroundTile(BuildContext context, int i, OpenProject open) => _tile(
       child: SizedBox.expand(
         child: ClipRect(
@@ -343,7 +357,10 @@ class LibraryScreen extends StatefulWidget {
     required this.onOpen,
     required this.onBlank,
     this.section = 'all',
+    this.onPaper,
   });
+
+  final void Function(PaperTemplate)? onPaper;
 
   final List<Template> templates;
   final OpenProject onOpen;
@@ -464,29 +481,62 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
       ];
 
+  List<PaperTemplate> get _papers {
+    if (widget.onPaper == null ||
+        (_section != 'all' && _section != 'papers') ||
+        (_shape != 'all' && _shape != 'tall')) {
+      return const [];
+    }
+    return _arrange(
+        [
+          for (final t in paperTemplates)
+            if (matchesQuery(_query, [t.name, 'صحف مجلات قالب'])) t,
+        ],
+        (t) => 'p:${t.name}',
+        (t) => t.name);
+  }
+
+  Widget _rowTitle(String label, int count, String section) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _text(16)),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _section = section),
+              child: Text('عرض الكل ($count)', style: _text(12, _purple)),
+            ),
+          ],
+        ),
+      );
+
   // صف أفقي لكل قسم، مع زر عرض الكل
   List<Widget> _sectionRows() => [
+        if (widget.onPaper != null) ...[
+          _rowTitle('الصحف والمجلات', paperTemplates.length, 'papers'),
+          SizedBox(
+            height: 190,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              children: [
+                for (final t in paperTemplates)
+                  Container(
+                    width: 125,
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    child: paperTile(t, widget.onPaper!, fixed: true),
+                  ),
+              ],
+            ),
+          ),
+        ],
         for (final s in librarySections)
           if (templatesOf(widget.templates, s.id).isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(s.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _text(16)),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _section = s.id),
-                    child: Text(
-                        'عرض الكل (${templatesOf(widget.templates, s.id).length})',
-                        style: _text(12, _purple)),
-                  ),
-                ],
-              ),
-            ),
+            _rowTitle(s.label, templatesOf(widget.templates, s.id).length, s.id),
             SizedBox(
               height: 180,
               child: ListView(
@@ -536,6 +586,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             .where((t) => templateMatches(t, _query) && _fits(t))
             .toList();
         items = [
+          for (final t in _papers) paperTile(t, widget.onPaper!),
           for (final t
               in _arrange(found, (t) => 't:${t.name}', (t) => t.name))
             templateTile(t, widget.onOpen),
@@ -569,7 +620,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       ),
       _chips([
-        ('templates', 'القوالب (${widget.templates.length})'),
+        (
+          'templates',
+          'القوالب (${widget.templates.length + (widget.onPaper == null ? 0 : paperTemplates.length)})'
+        ),
         ('backgrounds', 'الخلفيات (${adBackgrounds.length})'),
         ('elements', 'العناصر (${allElements.length})'),
       ], _kind, (v) => _kind = v),
@@ -577,7 +631,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _chips([
           ('all', 'كل الأقسام'),
           for (final s in librarySections)
-            (s.id, '${s.label} (${templatesOf(widget.templates, s.id).length})'),
+            (
+              s.id,
+              '${s.label} (${templatesOf(widget.templates, s.id).length + (s.id == 'papers' && widget.onPaper != null ? paperTemplates.length : 0)})'
+            ),
         ], _section, (v) => _section = v),
       if (_kind == 'elements')
         _chips([

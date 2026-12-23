@@ -10,6 +10,7 @@ import 'editor_engine.dart';
 import 'font_manager.dart';
 import 'library.dart';
 import 'newspaper_studio.dart';
+import 'paper_templates.dart';
 import 'project_storage.dart';
 import 'settings_screen.dart';
 import 'templates.dart';
@@ -356,6 +357,9 @@ class _HomeScreenState extends State<HomeScreen> {
         _start(context, _type('مستند A4'));
     }
   }
+
+  void _openPaper(PaperTemplate t) =>
+      _go(NewspaperStudio(template: t.create()));
 
   Future<void> _changeBanner() async {
     final path = await BackgroundManager.fromGallery();
@@ -874,6 +878,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _strip(u, 260, 210, [
         for (final t in newTemplates) templateTile(t, _edit, fixed: true),
       ]),
+      _heading(u, Icons.newspaper, _purple, 'قوالب الصحف والمجلات',
+          _all(u, () => _showLibrary('papers'))),
+      _strip(u, 300, 210, [
+        for (final t in paperTemplates) paperTile(t, _openPaper, fixed: true),
+      ]),
       _heading(u, Icons.workspace_premium, const Color(0xFFFFB300),
           'اختيارات المحررين'),
       _strip(u, 260, 210, [
@@ -986,6 +995,7 @@ class _HomeScreenState extends State<HomeScreen> {
         section: _librarySection,
         onOpen: _edit,
         onBlank: _blank,
+        onPaper: _openPaper,
       );
 
   Widget _more() {
