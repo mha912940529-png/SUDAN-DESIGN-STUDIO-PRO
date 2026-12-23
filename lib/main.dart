@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -89,6 +90,14 @@ const _types = <DesignType>[
   DesignType('شهادة', Icons.workspace_premium,
       [Color(0xFFBF953F), Color(0xFFE6C868)], CanvasSize('شهادة', 850, 600)),
 ];
+
+const _purple = Color(0xFF4B1FD1);
+const _ink = Color(0xFF1B1446);
+
+TextStyle _font(double size,
+        [Color color = _ink, FontWeight weight = FontWeight.w800]) =>
+    FontManager.style('Cairo',
+        TextStyle(fontSize: size, color: color, fontWeight: weight, height: 1.3));
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -296,35 +305,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  Widget _tile(String label, IconData icon, List<Color> colors,
-      VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        width: 96,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(colors: colors),
-              ),
-              child: Icon(icon, color: Colors.white, size: 34),
-            ),
-            const SizedBox(height: 6),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12)),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _templateCard(Template t) {
     return InkWell(
       onTap: () => _edit(t.create()),
@@ -348,89 +328,471 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ───── التبويبات ─────
+  // ───── الصفحة الرئيسية ─────
 
-  Widget _home(BuildContext context) {
-    final types = _types.where((t) => t.label.contains(_query)).toList();
-    final tiles = <Widget>[
-      for (final t in types)
-        _tile(t.label, t.icon, t.colors, () => _start(context, t)),
-      _tile('حجم مخصص', Icons.aspect_ratio,
-          const [Color(0xFF6C5CE7), Color(0xFF9B8CFF)], _customSize),
-      _tile('تعديل صورة', Icons.cloud_upload,
-          const [Color(0xFF6C5CE7), Color(0xFF9B8CFF)], _fromPhoto),
-    ];
-    final found = _templates
-        .where((t) => t.name.contains(_query) || t.category.contains(_query))
-        .toList();
+  DesignType _type(String label) => _types.firstWhere((t) => t.label == label);
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 90),
-      children: [
-        _header([
-          const SizedBox(height: 40),
-          const Text(
-            'ماذا ستبتكر اليوم؟',
-            style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF5B3FE0)),
-          ),
-          _search('ابحث في القوالب'),
-        ]),
-        if (_projects.isNotEmpty && _query.isEmpty) ...[
-          _title('واصل التصميم'),
-          SizedBox(
-            height: 150,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final p in _projects.take(8))
-                  GestureDetector(
-                    onTap: () => _edit(p),
-                    child: Container(
-                      width: 220,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFE3E3EC)),
-                        borderRadius: BorderRadius.circular(16),
+  void _showGallery(String category) => setState(() {
+        _category = category;
+        _query = '';
+        _tab = 2;
+      });
+
+  Future<void> _sheet(
+      String title, List<(IconData, String, VoidCallback)> options) async {
+    final action = await showModalBottomSheet<VoidCallback>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => ConstrainedBox(
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.75),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Center(child: Text(title, style: _font(20))),
+            for (final o in options)
+              ListTile(
+                leading: Icon(o.$1, color: _purple),
+                title: Text(o.$2, style: _font(15)),
+                onTap: () => Navigator.pop(ctx, o.$3),
+              ),
+          ],
+        ),
+      ),
+    );
+    action?.call();
+  }
+
+  void _newProject() => _sheet('تصميم جديد', [
+        for (final t in _types)
+          (t.icon, t.label, () => _start(context, t)),
+        (Icons.aspect_ratio, 'حجم مخصص', _customSize),
+        (Icons.add_photo_alternate, 'من صورة', _fromPhoto),
+      ]);
+
+  void _social() => _sheet('السوشيال ميديا', [
+        for (final label in const ['منشور', 'قصة', 'غلاف فيسبوك', 'ثامنيل'])
+          (_type(label).icon, label, () => _start(context, _type(label))),
+      ]);
+
+  void _settings() => _sheet('الإعدادات', [
+        (Icons.font_download, 'الخطوط', () => _go(const FontsScreen())),
+      ]);
+
+  void _filter() => _sheet('تصفية القوالب', [
+        (Icons.apps, 'الكل', () => _showGallery('الكل')),
+        (Icons.badge, 'بطاقات', () => _showGallery('بطاقات')),
+        (Icons.campaign, 'بوسترات', () => _showGallery('بوسترات')),
+      ]);
+
+  Widget _banner(double u) {
+    final top = MediaQuery.of(context).padding.top;
+    return Container(
+      padding: EdgeInsets.only(top: top),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0B0B3B), Color(0xFF24106B), Color(0xFF6A2BE0)],
+        ),
+      ),
+      child: SizedBox(
+        height: 405 * u,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 98 * u,
+              width: 520 * u,
+              height: 300 * u,
+              child: Image.asset('home_banner.jpg', fit: BoxFit.cover),
+            ),
+            Positioned(
+              left: 30 * u,
+              top: 28 * u,
+              child: InkWell(
+                onTap: _settings,
+                child: CircleAvatar(
+                  radius: 36 * u,
+                  backgroundColor: Colors.white12,
+                  child:
+                      Icon(Icons.settings, color: Colors.white, size: 44 * u),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 30 * u,
+              top: 18 * u,
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [
+                    Color(0xFFE91E63),
+                    Color(0xFF00E5FF),
+                    Color(0xFFFFC107),
+                  ],
+                ).createShader(r),
+                child: Icon(Icons.history_edu,
+                    size: 96 * u, color: Colors.white),
+              ),
+            ),
+            Positioned(
+              right: 135 * u,
+              top: 22 * u,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('استوديو التصميم والنشر',
+                      style: _font(32 * u, Colors.white)),
+                  Text('أطلق إبداعك ... صمم بكل احترافية',
+                      style: _font(20 * u, const Color(0xFFFFD54F))),
+                ],
+              ),
+            ),
+            Positioned(
+              right: 25 * u,
+              top: 155 * u,
+              width: 390 * u,
+              child: FittedBox(
+                child: Column(
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        style: _font(52, Colors.white, FontWeight.w900),
+                        children: const [
+                          TextSpan(text: 'ابدع .. '),
+                          TextSpan(
+                              text: 'صمم',
+                              style: TextStyle(color: Color(0xFFFFD54F))),
+                          TextSpan(text: ' .. أنشر'),
+                        ],
                       ),
-                      padding: const EdgeInsets.all(8),
-                      child: _thumb(p),
                     ),
-                  ),
-              ],
+                    Container(
+                        width: 260, height: 4, color: const Color(0xFFFFD54F)),
+                    Text('كل أدوات التصميم بين يديك',
+                        style: _font(24, Colors.white, FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _searchBar(double u) {
+    return Container(
+      height: 80 * u,
+      margin: EdgeInsets.symmetric(horizontal: 34 * u, vertical: 10 * u),
+      padding: EdgeInsets.symmetric(horizontal: 8 * u),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(40 * u),
+        boxShadow: const [BoxShadow(color: Color(0x33512DA8), blurRadius: 12)],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 33 * u,
+            backgroundColor: _purple,
+            child: Icon(Icons.search, color: Colors.white, size: 42 * u),
+          ),
+          SizedBox(width: 20 * u),
+          Expanded(
+            child: TextFormField(
+              initialValue: _query,
+              onChanged: (v) => setState(() => _query = v.trim()),
+              style: _font(25 * u, _ink, FontWeight.w600),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: 'ابحث في القوالب والتصميمات...',
+                hintStyle: _font(25 * u, Colors.black45, FontWeight.w600),
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: _filter,
+            child: CircleAvatar(
+              radius: 33 * u,
+              backgroundColor: const Color(0xFFE9E2FF),
+              child: Icon(Icons.tune, color: _purple, size: 38 * u),
             ),
           ),
         ],
-        _title('ابدأ التصميم'),
-        SizedBox(
-          height: 220,
-          child: GridView.count(
-            scrollDirection: Axis.horizontal,
-            crossAxisCount: 2,
-            childAspectRatio: 1.15,
-            children: tiles,
-          ),
+      ),
+    );
+  }
+
+  Widget _heading(double u, IconData icon, Color color, String text,
+          [Widget? action]) =>
+      Padding(
+        padding: EdgeInsets.fromLTRB(34 * u, 12 * u, 34 * u, 12 * u),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 40 * u),
+            SizedBox(width: 8 * u),
+            Text(text, style: _font(28 * u)),
+            const Spacer(),
+            if (action != null) action,
+          ],
         ),
-        _title('قوالب مُعدّة لك'),
-        SizedBox(
-          height: 190,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            children: [
-              for (final t in found.reversed.take(8))
-                Container(
-                  width: 140,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _templateCard(t),
+      );
+
+  Widget _card(double u,
+      {required String label,
+      required IconData icon,
+      required List<Color> colors,
+      required VoidCallback onTap,
+      Color content = Colors.white,
+      bool arrow = true}) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(8 * u),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24 * u),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 3))
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: content, size: 58 * u),
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      textAlign: TextAlign.center,
+                      style: _font(22 * u, content)),
                 ),
+              ),
+            ),
+            if (arrow)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: CircleAvatar(
+                  radius: 14 * u,
+                  backgroundColor: Colors.white24,
+                  child: Icon(Icons.arrow_forward,
+                      color: content, size: 20 * u),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(double u, double height, List<(int, Widget)> cells) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: 30 * u, vertical: 8 * u),
+        child: SizedBox(
+          height: height * u,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < cells.length; i++) ...[
+                if (i > 0) SizedBox(width: 14 * u),
+                Expanded(flex: cells[i].$1, child: cells[i].$2),
+              ],
             ],
           ),
         ),
+      );
+
+  Widget _quick(double u) {
+    Widget small(String label, IconData icon, int color, int ink,
+            VoidCallback onTap) =>
+        _card(u,
+            label: label,
+            icon: icon,
+            colors: [Color(color), Color(color)],
+            content: Color(ink),
+            arrow: false,
+            onTap: onTap);
+    return _row(u, 190, [
+      (
+        100,
+        small('بوسترات', Icons.image, 0xFFBFDEFF, 0xFF0D47A1,
+            () => _start(context, _type('بوستر')))
+      ),
+      (
+        100,
+        small('صحف\nومجلات', Icons.newspaper, 0xFFFFDDB8, 0xFF9A4A00,
+            () => _go(const NewspaperStudio()))
+      ),
+      (
+        100,
+        small('تعديل\nالصور', Icons.photo, 0xFFC8EFD0, 0xFF1B5E20, _fromPhoto)
+      ),
+      (
+        100,
+        small('تصميم\nستوري', Icons.play_circle_fill, 0xFFF8C8EF, 0xFF880E6F,
+            () => _start(context, _type('قصة')))
+      ),
+      (
+        245,
+        _card(u,
+            label: 'مشروع جديد\nابدأ من الصفر',
+            icon: Icons.add_circle,
+            colors: const [Color(0xFF1AA7FF), Color(0xFF4A14D9)],
+            onTap: _newProject)
+      ),
+    ]);
+  }
+
+  Widget _sections(double u) {
+    Widget item(String label, IconData icon, int a, int b, VoidCallback tap) =>
+        _card(u,
+            label: label,
+            icon: icon,
+            colors: [Color(a), Color(b)],
+            onTap: tap);
+    return Column(
+      children: [
+        _row(u, 140, [
+          (
+            1,
+            item('السوشيال ميديا', Icons.share, 0xFF5BD35B, 0xFF1E9E3A,
+                _social)
+          ),
+          (
+            1,
+            item('الكروت', Icons.badge, 0xFF1EB5FF, 0xFF0B63D6,
+                () => _start(context, _type('بطاقة عمل')))
+          ),
+          (
+            1,
+            item('الشعارات', Icons.draw, 0xFFB026E8, 0xFF6A11B8,
+                () => _start(context, _type('شعار')))
+          ),
+          (
+            1,
+            item('الكتب\nوالمطبوعات', Icons.menu_book, 0xFF17B8B0, 0xFF077C86,
+                () => _start(context, _type('مستند A4')))
+          ),
+        ]),
+        _row(u, 132, [
+          (
+            1,
+            item('الصحف والمجلات', Icons.newspaper, 0xFF2D6BF0, 0xFF0A2E9E,
+                () => _go(const NewspaperStudio()))
+          ),
+          (
+            1,
+            item('البوسترات', Icons.campaign, 0xFFFF2F9A, 0xFFC4006A,
+                () => _start(context, _type('بوستر')))
+          ),
+          (
+            1,
+            item('تعديل الصور', Icons.photo_filter, 0xFFFFB020, 0xFFF26B00,
+                _fromPhoto)
+          ),
+        ]),
       ],
+    );
+  }
+
+  Widget _home(BuildContext context) {
+    final found = _templates
+        .where((t) => t.name.contains(_query) || t.category.contains(_query))
+        .toList();
+    return LayoutBuilder(
+      builder: (context, box) {
+        // كل المقاسات منسوبة لعرض التصميم المرجعي
+        final u = min(box.maxWidth, 600.0) / 941;
+        return MediaQuery.withNoTextScaling(
+          child: Center(
+            child: SizedBox(
+              width: 941 * u,
+              child: ListView(
+                padding: EdgeInsets.only(bottom: 60 * u),
+                children: [
+                  _banner(u),
+                  _searchBar(u),
+                  _heading(u, Icons.bolt, const Color(0xFFFFB300),
+                      'ابدأ التصميم سريعاً'),
+                  _quick(u),
+                  _heading(u, Icons.apps, _purple, 'أقسام التطبيق'),
+                  _sections(u),
+                  _heading(
+                    u,
+                    Icons.star,
+                    const Color(0xFFFFB300),
+                    'قوالب جاهزة للاستخدام',
+                    TextButton(
+                      onPressed: () => _showGallery('الكل'),
+                      child: Text('عرض الكل ›',
+                          style: _font(22 * u, _purple)),
+                    ),
+                  ),
+                  if (found.isEmpty)
+                    Padding(
+                      padding: EdgeInsets.all(30 * u),
+                      child: Center(
+                          child: Text('لا توجد قوالب بهذا الاسم',
+                              style: _font(24 * u))),
+                    ),
+                  SizedBox(
+                    height: 240 * u,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(horizontal: 24 * u),
+                      children: [
+                        for (final t in found.take(8))
+                          Container(
+                            width: 208 * u,
+                            margin: EdgeInsets.symmetric(horizontal: 7 * u),
+                            child: _templateCard(t),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (_projects.isNotEmpty && _query.isEmpty) ...[
+                    _heading(u, Icons.history, _purple, 'واصل التصميم'),
+                    SizedBox(
+                      height: 240 * u,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.symmetric(horizontal: 24 * u),
+                        children: [
+                          for (final p in _projects.take(8))
+                            GestureDetector(
+                              onTap: () => _edit(p),
+                              child: Container(
+                                width: 280 * u,
+                                margin:
+                                    EdgeInsets.symmetric(horizontal: 7 * u),
+                                padding: EdgeInsets.all(8 * u),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(20 * u),
+                                ),
+                                child: _thumb(p),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -526,10 +888,86 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _navItem(int tab, IconData icon, String label) {
+    final active = _tab == tab;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() {
+          _tab = tab;
+          _query = '';
+          _category = 'الكل';
+        }),
+        child: Container(
+          margin: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFFE9E2FF) : null,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: _purple),
+              Text(label, maxLines: 1, style: _font(11, _purple)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bottomBar() {
+    return Material(
+      color: Colors.white,
+      elevation: 12,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: SafeArea(
+        child: SizedBox(
+          height: 72,
+          child: Row(
+            children: [
+              _navItem(0, Icons.home, 'الرئيسية'),
+              _navItem(2, Icons.grid_view, 'المكتبة'),
+              Expanded(
+                child: InkWell(
+                  onTap: _newProject,
+                  child: Center(
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                            colors: [Color(0xFF7B2FF7), Color(0xFF3A12B8)]),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.edit, color: Colors.white),
+                          FittedBox(
+                              child: Text('تصميم جديد',
+                                  style: _font(9, Colors.white))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _navItem(1, Icons.folder, 'مشاريعي'),
+              _navItem(3, Icons.more_horiz, 'المزيد'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F1FF),
       body: SafeArea(
+        top: _tab != 0,
+        bottom: false,
         child: Builder(
           builder: (context) => switch (_tab) {
             0 => _home(context),
@@ -539,39 +977,7 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ),
-      floatingActionButton: _tab > 1
-          ? null
-          : FloatingActionButton(
-              backgroundColor: const Color(0xFF7C3AED),
-              foregroundColor: Colors.white,
-              shape: const CircleBorder(),
-              onPressed: _fromPhoto,
-              child: const Icon(Icons.add_photo_alternate),
-            ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() {
-          _tab = i;
-          _query = '';
-          _category = 'الكل';
-        }),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'الرئيسية'),
-          NavigationDestination(
-              icon: Icon(Icons.folder_outlined),
-              selectedIcon: Icon(Icons.folder),
-              label: 'تصاميمي'),
-          NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
-              label: 'القوالب'),
-          NavigationDestination(
-              icon: Icon(Icons.more_horiz), label: 'المزيد'),
-        ],
-      ),
+      bottomNavigationBar: _bottomBar(),
     );
   }
 }
