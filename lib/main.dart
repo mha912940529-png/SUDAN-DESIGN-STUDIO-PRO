@@ -11,6 +11,7 @@ import 'font_manager.dart';
 import 'library.dart';
 import 'newspaper_studio.dart';
 import 'project_storage.dart';
+import 'settings_screen.dart';
 import 'templates.dart';
 import 'tools_data.dart';
 
@@ -405,10 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
           (_type(label).icon, label, () => _start(context, _type(label))),
       ]);
 
-  void _settings() => _sheet('الإعدادات', [
-        (Icons.font_download, 'الخطوط', () => _go(const FontsScreen())),
-        (Icons.image, 'تغيير صورة الإعلان', _bannerMenu),
-      ]);
+  void _settings() => _go(SettingsScreen(onBanner: () async => _bannerMenu()));
 
   void _filter() => _sheet('اختر القسم', [
         (Icons.apps, 'كل الأقسام', () => _showLibrary('all')),
@@ -995,6 +993,11 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         _title('المزيد'),
+        ListTile(
+          leading: const Icon(Icons.settings),
+          title: const Text('الإعدادات والبروفايل'),
+          onTap: _settings,
+        ),
         ListTile(
           leading: const Icon(Icons.font_download),
           title: const Text('الخطوط'),

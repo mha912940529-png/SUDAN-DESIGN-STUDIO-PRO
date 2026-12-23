@@ -13,6 +13,7 @@ import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/settings_screen.dart';
 import 'package:sudan_design_studio/shapes.dart';
 import 'package:sudan_design_studio/templates.dart';
 import 'package:sudan_design_studio/tools_data.dart';
@@ -433,5 +434,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('للأمام'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('البروفايل: يتحقق من البريد ويحفظ', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: ProfileScreen(profile: Profile())),
+    ));
+    await tester.enterText(find.byType(TextFormField).at(0), 'مصمم');
+    await tester.enterText(find.byType(TextFormField).at(1), 'خطأ');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.text('البريد غير صحيح'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(1), 'a@b.com');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    final saved = await Profile.load();
+    expect([saved.name, saved.email], ['مصمم', 'a@b.com']);
   });
 }
