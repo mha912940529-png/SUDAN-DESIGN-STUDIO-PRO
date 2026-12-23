@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
+import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/shapes.dart';
 
@@ -195,5 +196,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.rotate_right), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('تقسيم النص يحافظ على الفقرات ولا يفقد كلمة', () {
+    expect(splitAfter('أ ب\nج د', 2), ('أ ب', 'ج د'));
+    expect(splitAfter('أ ب', 5), ('أ ب', ''));
+    expect(countWords('أ  ب\n\nج'), 3);
+  });
+
+  testWidgets('النص يتدفق من العمود الأيمن إلى الأيسر', (tester) async {
+    final flow = FlowPainter(
+      text: List.filled(200, 'خبر').join(' '),
+      style: const TextStyle(fontSize: 10),
+      align: 'justify',
+      lineHeight: 15,
+      obstacles: const [],
+      showOverflow: false,
+      columns: 2,
+    ).layout(const Size(400, 90));
+    expect(flow.overflow, isTrue);
+    expect(flow.words.first.$2.dx, greaterThan(200));
+    expect(flow.words.last.$2.dx, lessThan(200));
+    expect(flow.words.last.$2.dy, lessThan(90));
+  });
+
+  testWidgets('الكلمات لا تدخل مكان الصورة', (tester) async {
+    const image = Rect.fromLTWH(100, 0, 100, 60);
+    final flow = FlowPainter(
+      text: List.filled(60, 'خبر').join(' '),
+      style: const TextStyle(fontSize: 10),
+      align: 'justify',
+      lineHeight: 15,
+      obstacles: const [image],
+      showOverflow: false,
+    ).layout(const Size(300, 200));
+    for (final (word, at) in flow.words) {
+      expect((at & word.size).deflate(0.5).overlaps(image), isFalse);
+    }
+  });
+
+  testWidgets('النص الزائد يكمل في صفحات جديدة', (tester) async {
+    final text = List.generate(900, (i) => 'كلمة$i').join(' ');
+    final doc = NewsDoc()..addAll([textBox(24, 24, 500, 300, text)]);
+    final added = doc.pour(doc.items.first as Json, fittedWords);
+    expect(added, greaterThan(0));
+    final parts = [
+      for (final page in doc.pages)
+        ((page as List).first as Json)['text'] as String,
+    ];
+    expect(parts.join(' '), text);
+    doc.undo();
+    expect(doc.pages.length, 1);
   });
 }
