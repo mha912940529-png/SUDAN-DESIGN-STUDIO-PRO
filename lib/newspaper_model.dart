@@ -1,0 +1,203 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:ui';
+
+typedef Json = Map<String, dynamic>;
+
+// المقاسات بالمليمتر
+const paperSizes = <String, (double, double)>{
+  'A4': (210, 297),
+  'A3': (297, 420),
+  'Tabloid': (279, 432),
+  'Letter': (216, 279),
+  'Legal': (216, 356),
+  'A5': (148, 210),
+  'A6': (105, 148),
+};
+
+const ptPerMm = 72 / 25.4;
+const pageMargin = 24.0;
+
+Json blankDoc() => <String, dynamic>{
+      'size': 'A4',
+      'w': 210 * ptPerMm,
+      'h': 297 * ptPerMm,
+      'bg': 0xFFFFFFFF,
+      'pages': <dynamic>[<dynamic>[]],
+    };
+
+double num_(Json e, String k, [double fallback = 0]) =>
+    ((e[k] ?? fallback) as num).toDouble();
+
+Json box(String type, double x, double y, double w, double h,
+        [Json extra = const {}]) =>
+    <String, dynamic>{
+      'type': type,
+      'x': x,
+      'y': y,
+      'w': w,
+      'h': h,
+      'color': 0xFF000000,
+      ...extra,
+    };
+
+Json textBox(double x, double y, double w, double h, String text,
+        {double size = 14,
+        String font = 'Amiri',
+        bool bold = false,
+        String align = 'justify',
+        int color = 0xFF000000}) =>
+    box('text', x, y, w, h, {
+      'text': text,
+      'font': font,
+      'size': size,
+      'spacing': 1.5,
+      'bold': bold,
+      'italic': false,
+      'underline': false,
+      'strike': false,
+      'align': align,
+      'wrap': true,
+      'bg': 0,
+      'color': color,
+    });
+
+Json shapeBox(String shape, double x, double y, double w, double h, int color,
+        {bool filled = true, double thickness = 2}) =>
+    box('shape', x, y, w, h, {
+      'shape': shape,
+      'color': color,
+      'filled': filled,
+      'thickness': thickness,
+    });
+
+// يوزع الكلمات على عدد من الأعمدة دون فقدان
+List<String> splitColumns(String text, int count) {
+  final words =
+      text.trim().split(' ').where((w) => w.isNotEmpty).toList();
+  final each = (words.length / count).ceil();
+  return [
+    for (var i = 0; i < count; i++)
+      words.skip(i * each).take(each).join(' '),
+  ];
+}
+
+// المسافات المتاحة في سطر بعد استبعاد الصور، من اليمين لليسار
+List<(double, double)> lineSegments(
+    List<Rect> obstacles, double top, double lineHeight, double width) {
+  var segments = <(double, double)>[(0, width)];
+  for (final o in obstacles) {
+    if (o.top >= top + lineHeight || o.bottom <= top) continue;
+    segments = [
+      for (final s in segments) ...[
+        if (o.left > s.$1) (s.$1, min(s.$2, o.left)),
+        if (o.right < s.$2) (max(s.$1, o.right), s.$2),
+      ],
+    ];
+  }
+  segments.sort((a, b) => b.$2.compareTo(a.$2));
+  return segments;
+}
+
+class NewsDoc {
+  NewsDoc([Json? data]) : data = data ?? blankDoc();
+
+  Json data;
+  int page = 0;
+  final _undo = <String>[];
+  final _redo = <String>[];
+
+  double get w => num_(data, 'w');
+  double get h => num_(data, 'h');
+  double get contentWidth => w - pageMargin * 2;
+  int get background => (data['bg'] ?? 0xFFFFFFFF) as int;
+  List<dynamic> get pages => data['pages'] as List<dynamic>;
+  List<dynamic> get items => pages[page] as List<dynamic>;
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  String encode() => jsonEncode(data);
+
+  void checkpoint() {
+    _undo.add(encode());
+    if (_undo.length > 50) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  void _travel(List<String> from, List<String> to) {
+    if (from.isEmpty) return;
+    to.add(encode());
+    data = jsonDecode(from.removeLast()) as Json;
+    page = min(page, pages.length - 1);
+  }
+
+  void undo() => _travel(_undo, _redo);
+  void redo() => _travel(_redo, _undo);
+
+  void load(String source) {
+    checkpoint();
+    data = jsonDecode(source) as Json;
+    page = 0;
+  }
+
+  void addAll(List<Json> elements) {
+    checkpoint();
+    items.addAll(elements);
+  }
+
+  void remove(Json e) {
+    checkpoint();
+    items.remove(e);
+  }
+
+  Json duplicate(Json e) {
+    final copy = jsonDecode(jsonEncode(e)) as Json;
+    copy['x'] = num_(e, 'x') + 14;
+    copy['y'] = num_(e, 'y') + 14;
+    copy['locked'] = false;
+    addAll([copy]);
+    return copy;
+  }
+
+  void order(Json e, int to) {
+    final from = items.indexOf(e);
+    final target = to.clamp(0, items.length - 1).toInt();
+    if (from < 0 || from == target) return;
+    checkpoint();
+    items.insert(target, items.removeAt(from));
+  }
+
+  void addPage() {
+    checkpoint();
+    pages.insert(page + 1, <dynamic>[]);
+    page++;
+  }
+
+  void duplicatePage() {
+    checkpoint();
+    pages.insert(page + 1, jsonDecode(jsonEncode(items)) as List<dynamic>);
+    page++;
+  }
+
+  void removePage() {
+    if (pages.length == 1) return;
+    checkpoint();
+    pages.removeAt(page);
+    page = min(page, pages.length - 1);
+  }
+
+  void movePage(int from, int to) {
+    if (from == to) return;
+    checkpoint();
+    final active = items;
+    pages.insert(to, pages.removeAt(from));
+    page = pages.indexWhere((p) => identical(p, active));
+  }
+
+  void setSize(String name, double widthMm, double heightMm) {
+    checkpoint();
+    data['size'] = name;
+    data['w'] = widthMm * ptPerMm;
+    data['h'] = heightMm * ptPerMm;
+  }
+}
