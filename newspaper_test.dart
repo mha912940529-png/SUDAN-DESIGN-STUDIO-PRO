@@ -13,6 +13,7 @@ import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/photo_studio.dart';
 import 'package:sudan_design_studio/settings_screen.dart';
 import 'package:sudan_design_studio/shapes.dart';
 import 'package:sudan_design_studio/templates.dart';
@@ -474,5 +475,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(await draft(), contains('"weight":300'));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('قص الصورة بشكل يجعل ما خارجه شفافاً', (tester) async {
+    await tester.runAsync(() async {
+      final source = img.Image(width: 100, height: 100);
+      img.fill(source, color: img.ColorRgb8(200, 0, 0));
+      for (final shape in ['circle', 'triangle', 'star', 'heart']) {
+        final result = await cutToShape(
+            img.encodePng(source), const Rect.fromLTWH(0, 0, 1, 1), shape);
+        final out = img.decodePng(result.bytes)!;
+        expect(out.getPixel(0, 0).a, 0, reason: shape);
+        expect(out.getPixel(50, 55).a, 255, reason: shape);
+      }
+    });
   });
 }

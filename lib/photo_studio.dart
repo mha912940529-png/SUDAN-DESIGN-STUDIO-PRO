@@ -1,12 +1,16 @@
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
+import 'contour.dart';
 import 'project_storage.dart';
+import 'shapes.dart';
 import 'tool_bar.dart';
 
 typedef Job = ({Uint8List bytes, String op, List<double> args});
@@ -84,6 +88,41 @@ void _erase(img.Image im, double nx, double ny, double tolerance) {
   }
 }
 
+// يقص المنطقة المحددة على شكل هندسي، وما خارج الشكل يصبح شفافاً
+Future<Result> cutToShape(Uint8List bytes, Rect crop, String shape) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  final source = (await codec.getNextFrame()).image;
+  final src = Rect.fromLTWH(crop.left * source.width, crop.top * source.height,
+      crop.width * source.width, crop.height * source.height);
+  final w = max(1, src.width.round());
+  final h = max(1, src.height.round());
+  final size = Size(w.toDouble(), h.toDouble());
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder)
+    ..clipPath(shapePath(shape, size, size.shortestSide * 0.04))
+    ..drawImageRect(source, src, Offset.zero & size,
+        Paint()..filterQuality = FilterQuality.high);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(w, h);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  picture.dispose();
+  image.dispose();
+  source.dispose();
+  codec.dispose();
+  return (bytes: data!.buffer.asUint8List(), w: w, h: h);
+}
+
+const _quickShapes = <String, String>{
+  'circle': 'دائرة',
+  'rounded': 'مربع دائري',
+  'triangle': 'مثلث',
+  'star': 'نجمة',
+  'heart': 'قلب',
+  'hexagon': 'سداسي',
+  'diamond': 'معين',
+  'cloud': 'سحابة',
+};
+
 class PhotoStudio extends StatefulWidget {
   const PhotoStudio({super.key, required this.path, required this.original});
   final String path;
@@ -98,6 +137,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
   final _history = <Result>[];
   bool _busy = true;
   String _mode = 'crop';
+  String _shape = 'circle';
   double? _ratio;
   Rect _crop = const Rect.fromLTWH(0, 0, 1, 1);
   int _corner = -1;
@@ -206,6 +246,54 @@ class _PhotoStudioState extends State<PhotoStudio> {
     });
   }
 
+  // يضيف خطوة للتاريخ ثم ينفذ عملاً على الصورة
+  Future<void> _apply(Future<Result?> Function(Uint8List bytes) job) async {
+    final current = _image;
+    if (current == null) return;
+    setState(() => _busy = true);
+    try {
+      final result = await job(current.bytes);
+      if (result == null) throw Exception('تعذرت المعالجة');
+      if (!mounted) return;
+      _history.add(current);
+      if (_history.length > 8) _history.removeAt(0);
+      _image = result;
+      _crop = const Rect.fromLTWH(0, 0, 1, 1);
+      _ratio = null;
+    } catch (e) {
+      if (mounted) _say('فشلت العملية: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _say(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _removeWhite() => _apply((bytes) async {
+        final png = await compute(removeWhiteBackground, bytes);
+        if (png == null) return null;
+        final out = img.decodePng(png)!;
+        return (bytes: png, w: out.width, h: out.height);
+      });
+
+  Future<void> _savePng() async {
+    final path = await FilePicker.platform.saveFile(
+        fileName: 'image_${DateTime.now().millisecondsSinceEpoch}.png',
+        bytes: _image!.bytes);
+    if (path != null && mounted) _say('تم حفظ PNG');
+  }
+
+  Future<void> _moreShapes() async {
+    final shape = await pickShape(context);
+    if (shape == null || !mounted) return;
+    if (isLineShape(shape)) {
+      _say('اختر شكلاً مغلقاً، الخطوط لا تصلح للقص');
+      return;
+    }
+    setState(() => _shape = shape);
+  }
+
   Future<void> _done() async {
     final path = await ProjectStorage.saveFile(
       'images',
@@ -225,7 +313,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
           child: LayoutBuilder(
             builder: (context, box) {
               final size = box.biggest;
-              final crop = _mode == 'crop';
+              final crop = _mode == 'crop' || _mode == 'shape';
               return GestureDetector(
                 onPanStart:
                     crop ? (d) => _dragStart(d.localPosition, size) : null,
@@ -238,7 +326,11 @@ class _PhotoStudioState extends State<PhotoStudio> {
                         ])
                     : null,
                 child: CustomPaint(
-                  foregroundPainter: crop ? CropPainter(_crop) : null,
+                  // المربعات تُظهر الأجزاء الشفافة
+                  painter: CheckerPainter(),
+                  foregroundPainter: crop
+                      ? CropPainter(_crop, _mode == 'shape' ? _shape : null)
+                      : null,
                   child: Image.memory(image.bytes,
                       fit: BoxFit.fill, gaplessPlayback: true),
                 ),
@@ -296,6 +388,29 @@ class _PhotoStudioState extends State<PhotoStudio> {
             ),
           ],
         );
+      case 'shape':
+        return Wrap(
+          spacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final e in _quickShapes.entries)
+              ChoiceChip(
+                label: Text(e.value),
+                selected: _shape == e.key,
+                onSelected: (_) => setState(() => _shape = e.key),
+              ),
+            OutlinedButton(
+              onPressed: _moreShapes,
+              child: const Text('كل الأشكال'),
+            ),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _apply((bytes) => cutToShape(bytes, _crop, _shape)),
+              child: const Text('قص بالشكل'),
+            ),
+          ],
+        );
       case 'filters':
         const filters = {
           'gray': 'أبيض وأسود',
@@ -344,6 +459,10 @@ class _PhotoStudioState extends State<PhotoStudio> {
             const Text('المس الخلفية لمسحها'),
             _slider('الحساسية', _tolerance, 5, 100,
                 (v) => setState(() => _tolerance = v)),
+            FilledButton(
+              onPressed: _busy ? null : _removeWhite,
+              child: const Text('إزالة الخلفية البيضاء تلقائياً'),
+            ),
           ],
         );
     }
@@ -353,6 +472,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
   Widget build(BuildContext context) {
     const modes = {
       'crop': 'قص',
+      'shape': 'قص بأشكال',
       'filters': 'فلاتر',
       'adjust': 'ألوان',
       'erase': 'مسح الخلفية',
@@ -379,6 +499,11 @@ class _PhotoStudioState extends State<PhotoStudio> {
             onPressed: ready ? () => _load(widget.original) : null,
           ),
           IconButton(
+            tooltip: 'حفظ PNG في الهاتف',
+            icon: const Icon(Icons.download),
+            onPressed: ready ? _savePng : null,
+          ),
+          IconButton(
             tooltip: 'تم',
             icon: const Icon(Icons.check),
             onPressed: ready ? _done : null,
@@ -403,6 +528,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
                   ToolItem(
                     const {
                       'crop': Icons.crop,
+                      'shape': Icons.interests,
                       'filters': Icons.filter_vintage,
                       'adjust': Icons.tune,
                       'erase': Icons.auto_fix_high,
@@ -421,16 +547,28 @@ class _PhotoStudioState extends State<PhotoStudio> {
 }
 
 class CropPainter extends CustomPainter {
-  CropPainter(this.crop);
+  CropPainter(this.crop, [this.shape]);
   final Rect crop;
+  final String? shape;
 
   @override
   void paint(Canvas canvas, Size size) {
     final r = Rect.fromLTRB(crop.left * size.width, crop.top * size.height,
         crop.right * size.width, crop.bottom * size.height);
+    final outline = shape == null
+        ? (Path()..addRect(r))
+        : shapePath(shape!, r.size, r.size.shortestSide * 0.04).shift(r.topLeft);
+    if (shape != null) {
+      canvas.drawPath(
+          outline,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = Colors.yellow);
+    }
     canvas.drawPath(
       Path.combine(PathOperation.difference,
-          Path()..addRect(Offset.zero & size), Path()..addRect(r)),
+          Path()..addRect(Offset.zero & size), outline),
       Paint()..color = Colors.black54,
     );
     canvas.drawRect(
@@ -446,5 +584,6 @@ class CropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CropPainter old) => old.crop != crop;
+  bool shouldRepaint(CropPainter old) =>
+      old.crop != crop || old.shape != shape;
 }

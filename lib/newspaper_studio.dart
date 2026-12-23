@@ -43,6 +43,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   String _group = 'إدراج';
   bool _showPanel = false;
   bool _thumbs = false;
+  bool _clear = false;
   static const draftKey = 'paper_draft';
   static const prefix = 'paper_doc_';
 
@@ -635,6 +636,16 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     return data!.buffer.asUint8List();
   }
 
+  // الصفحة بدون لون الخلفية
+  Future<Uint8List> _captureClear() async {
+    setState(() => _clear = true);
+    try {
+      return await _capture();
+    } finally {
+      if (mounted) setState(() => _clear = false);
+    }
+  }
+
   Future<Uint8List> _pdf() async {
     final current = _doc.page;
     final pdf = pw.Document();
@@ -682,13 +693,17 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           ),
         );
       } else {
-        final bytes = kind == 'pdf'
+        final bytes = kind == 'png0'
+            ? await _captureClear()
+            : kind == 'pdf'
             ? await _pdf()
             : kind == 'jpg'
                 ? await compute(_toJpg, await _capture())
                 : await _capture();
         final path = await FilePicker.platform
-            .saveFile(fileName: 'newspaper.$kind', bytes: bytes);
+            .saveFile(
+                fileName: 'newspaper.${kind == 'png0' ? 'png' : kind}',
+                bytes: bytes);
         if (path != null) _message('تم حفظ الملف');
       }
     } catch (e) {
@@ -700,6 +715,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     final kind = await _menu('تصدير', [
       (Icons.picture_as_pdf, 'PDF كل الصفحات', 'pdf'),
       (Icons.image, 'PNG الصفحة الحالية', 'png'),
+      (Icons.blur_on, 'PNG بخلفية شفافة', 'png0'),
       (Icons.photo, 'JPG الصفحة الحالية', 'jpg'),
     ]);
     if (kind != null) await _output(kind);
@@ -963,7 +979,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               child: GestureDetector(
                 onTap: () => setState(() => _sel = null),
                 child: ColoredBox(
-                  color: Color(_doc.background),
+                  color: _clear ? Colors.transparent : Color(_doc.background),
                   child: Stack(
                     children: [
                       for (final e in _doc.items) _element(e as Json),

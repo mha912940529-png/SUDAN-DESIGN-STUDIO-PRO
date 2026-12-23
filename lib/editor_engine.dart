@@ -145,6 +145,7 @@ class _EditorScreenState extends State<EditorScreen> {
   final _canvasKey = GlobalKey();
   Layer? _selected;
   bool _dirty = false;
+  bool _clear = false;
   double _startScale = 1;
   double _startRotation = 0;
   final _undo = <String>[];
@@ -261,12 +262,22 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _export() async {
-    final kind = await _pick({'صورة PNG عالية الدقة': 'png', 'ملف PDF': 'pdf'});
+    final kind = await _pick({
+      'صورة PNG عالية الدقة': 'png',
+      'PNG بخلفية شفافة': 'png0',
+      'ملف PDF': 'pdf',
+    });
     if (kind == null) return;
     try {
       await _save();
-      final png = await _capture(3);
-      if (kind == 'png') {
+      if (kind == 'png0') setState(() => _clear = true);
+      final Uint8List png;
+      try {
+        png = await _capture(3);
+      } finally {
+        if (mounted) setState(() => _clear = false);
+      }
+      if (kind != 'pdf') {
         final path = await FilePicker.platform
             .saveFile(fileName: 'design_${p.id}.png', bytes: png);
         if (path != null) _message('تم الحفظ');
@@ -873,8 +884,9 @@ class _EditorScreenState extends State<EditorScreen> {
                         height: p.h,
                         child: Stack(
                           children: [
-                            Positioned.fill(
-                              child: BackgroundView(
+                            if (!_clear)
+                              Positioned.fill(
+                                child: BackgroundView(
                                 color: p.color,
                                 gradient: p.gradient,
                                 pattern: p.pattern,
