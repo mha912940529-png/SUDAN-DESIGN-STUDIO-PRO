@@ -163,10 +163,26 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   Future<void> _addText() async {
     final text = await _ask('اكتب أو الصق النص', '', 3);
     if (text == null || text.isEmpty) return;
-    _insert([
-      textBox(pageMargin, _doc.h * 0.3, _doc.contentWidth,
-          min(260, _doc.h * 0.5), text),
+    final element = textBox(pageMargin, _doc.h * 0.3, _doc.contentWidth,
+        min(260, _doc.h * 0.5), text);
+    _insert([element]);
+    await _offerPour(element);
+  }
+
+  // النص أطول من المربع: نعرض توزيعه على صفحات جديدة
+  Future<void> _offerPour(Json e) async {
+    if (fittedWords(e, _doc.items) >= countWords(e['text'] as String)) return;
+    final yes = await _menu('النص أطول من المساحة', [
+      (Icons.auto_stories, 'أكمل الباقي في صفحات جديدة', true),
+      (Icons.edit, 'أتركه وأعدّل بنفسي', false),
     ]);
+    if (yes == true) _pour(e);
+  }
+
+  void _pour(Json e) {
+    var added = 0;
+    _apply(() => added = _doc.pour(e, fittedWords));
+    if (added > 0) _message('أضيفت $added صفحة لبقية النص');
   }
 
   Future<void> _titles() async {
@@ -258,24 +274,29 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       (Icons.view_column, 'عمودين', 2),
       (Icons.view_week, 'ثلاثة أعمدة', 3),
       (Icons.calendar_view_week, 'أربعة أعمدة', 4),
+      (Icons.view_column, 'خمسة أعمدة', 5),
+      (Icons.view_week, 'ستة أعمدة', 6),
     ]);
     if (count == null) return;
+    // إذا كان مربع نص محدداً يقسم على الأعمدة مباشرة
+    final selected = _sel;
+    if (selected != null && selected['type'] == 'text') {
+      _change(() {
+        selected['columns'] = count;
+        selected['rule'] = true;
+      });
+      return _offerPour(selected);
+    }
     final text = await _ask('الصق النص ليتوزع على $count أعمدة', '', 4);
     if (text == null || text.trim().isEmpty) return;
-    const gap = 12.0;
-    final parts = splitColumns(text, count);
-    final width = (_doc.contentWidth - gap * (count - 1)) / count;
     final top = _doc.h * 0.3;
-    final height = _doc.h - top - pageMargin;
-    _insert([
-      for (var i = 1; i < count; i++)
-        shapeBox('rect', pageMargin + i * (width + gap) - gap / 2 - 0.4, top,
-            0.8, height, 0xFF000000),
-      for (var i = 0; i < count; i++)
-        textBox(_doc.w - pageMargin - width - i * (width + gap), top, width,
-            height, parts[i],
-            size: 12),
-    ]);
+    final element = textBox(
+        pageMargin, top, _doc.contentWidth, _doc.h - top - pageMargin, text,
+        size: 12)
+      ..['columns'] = count
+      ..['rule'] = true;
+    _insert([element]);
+    await _offerPour(element);
   }
 
   Future<void> _images() async {
@@ -1240,6 +1261,48 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _slider(e, 'fadeAngle', 'اتجاه الاختفاء', 0, 360, 90),
       ];
 
+  List<Widget> _wrapSection(Json e) {
+    final pushes = (e['push'] ?? e['type'] == 'image') == true;
+    return [
+      _heading('التفاف النص حول العنصر'),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _icon(Icons.wrap_text, 'يلتف النص حوله',
+            () => _change(() => e['push'] = !pushes), pushes),
+      ),
+      if (pushes) _slider(e, 'wrapGap', 'المسافة عن النص', 0, 30, 6),
+    ];
+  }
+
+  List<Widget> _columnSection(Json e) {
+    final columns = num_(e, 'columns', 1).toInt();
+    final overflow =
+        fittedWords(e, _doc.items) < countWords(e['text'] as String);
+    return [
+      _heading('الأعمدة'),
+      Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (var n = 1; n <= 6; n++)
+            InkWell(
+              onTap: () => _change(() => e['columns'] = n),
+              child: CircleAvatar(
+                radius: 14,
+                backgroundColor:
+                    columns == n ? _blue : const Color(0xFF1D2540),
+                child: Text('$n', style: const TextStyle(color: Colors.white)),
+              ),
+            ),
+          _toggle(e, 'rule', Icons.vertical_distribute, 'خط بين الأعمدة'),
+        ],
+      ),
+      if (columns > 1) _slider(e, 'colGap', 'المسافة بين الأعمدة', 4, 40, 12),
+      if (overflow)
+        _field('⚠ النص أطول من المساحة', 'أكمل في صفحات', () => _pour(e)),
+    ];
+  }
+
   List<Widget> _general(Json e) => [
         _heading('موقع وحجم'),
         _number(e, 'x', 'X'),
@@ -1263,6 +1326,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           ],
         ),
         ..._fadeSection(e),
+        if (e['type'] == 'image' ||
+            e['type'] == 'shape' ||
+            e['type'] == 'backdrop')
+          ..._wrapSection(e),
         if (e['type'] == 'backdrop') ...[
           _heading('اللون الأساسي'),
           _swatches(e, 'color'),
@@ -1321,6 +1388,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       _heading('التحكم في النص'),
       _field('النص', 'تعديل', () => _editText(e)),
       _field('الخط', e['font'] as String, () => _pickFont(e)),
+      ..._columnSection(e),
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
@@ -1394,6 +1462,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (path != null) _change(() => e['path'] = path);
         }),
         _field('قص وفلاتر', 'فتح', _crop),
+        ..._wrapSection(e),
         _field(
             'العرض',
             e['fit'] == 'contain' ? 'احتواء' : 'ملء',

@@ -124,6 +124,21 @@ void resizeElement(Json e, int sx, int sy, Offset delta,
   e['h'] = h;
 }
 
+final _wordPattern = RegExp('[^ \n]+');
+
+int countWords(String text) => _wordPattern.allMatches(text).length;
+
+// يقسم النص بعد عدد من الكلمات مع الحفاظ على الفقرات
+(String, String) splitAfter(String text, int words) {
+  final all = _wordPattern.allMatches(text).toList();
+  if (words <= 0) return ('', text);
+  if (words >= all.length) return (text, '');
+  return (
+    text.substring(0, all[words - 1].end),
+    text.substring(all[words].start),
+  );
+}
+
 class NewsDoc {
   NewsDoc([Json? data]) : data = data ?? blankDoc();
 
@@ -190,6 +205,37 @@ class NewsDoc {
     if (from < 0 || from == target) return;
     checkpoint();
     items.insert(target, items.removeAt(from));
+  }
+
+  // يكمل النص الزائد في صفحات جديدة، ويرجع عدد الصفحات المضافة
+  int pour(Json e, int Function(Json, List<dynamic>) placedWords) {
+    var current = e;
+    var placed = placedWords(current, items);
+    if (placed <= 0 || placed >= countWords(current['text'] as String)) {
+      return 0;
+    }
+    checkpoint();
+    var added = 0;
+    while (added < 30 &&
+        placed > 0 &&
+        placed < countWords(current['text'] as String)) {
+      final (head, tail) = splitAfter(current['text'] as String, placed);
+      final next = jsonDecode(jsonEncode(current)) as Json
+        ..['text'] = tail
+        ..['x'] = pageMargin
+        ..['y'] = pageMargin
+        ..['w'] = contentWidth
+        ..['h'] = h - pageMargin * 2
+        ..['angle'] = 0
+        ..['locked'] = false;
+      current['text'] = head;
+      added++;
+      final sheet = <dynamic>[next];
+      pages.insert(page + added, sheet);
+      current = next;
+      placed = placedWords(current, sheet);
+    }
+    return added;
   }
 
   void addPage() {

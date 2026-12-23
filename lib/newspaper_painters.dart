@@ -8,45 +8,70 @@ import 'font_manager.dart';
 import 'newspaper_model.dart';
 import 'shapes.dart';
 
+// العناصر التي يلتف النص حولها (الصور تلقائياً)
 List<Rect> _obstacles(Json text, List<dynamic> items) {
   final origin = Offset(num_(text, 'x'), num_(text, 'y'));
-  return [
-    for (final item in items)
-      if ((item as Json)['type'] == 'image')
-        Rect.fromLTWH(num_(item, 'x'), num_(item, 'y'), num_(item, 'w'),
-                num_(item, 'h'))
-            .inflate(6)
-            .shift(-origin),
-  ];
+  final result = <Rect>[];
+  for (final raw in items) {
+    final item = raw as Json;
+    final type = item['type'];
+    if (type == 'text' || type == 'frame') continue;
+    if ((item['push'] ?? type == 'image') != true) continue;
+    final a = num_(item, 'angle') * pi / 180;
+    final w = num_(item, 'w');
+    final h = num_(item, 'h');
+    // المربع المحيط بالعنصر بعد تدويره
+    result.add(Rect.fromCenter(
+      center: Offset(num_(item, 'x') + w / 2, num_(item, 'y') + h / 2),
+      width: w * cos(a).abs() + h * sin(a).abs(),
+      height: w * sin(a).abs() + h * cos(a).abs(),
+    ).inflate(num_(item, 'wrapGap', 6)).shift(-origin));
+  }
+  return result;
 }
+
+TextStyle _styleOf(Json e) => FontManager.style(
+      e['font'] as String,
+      TextStyle(
+        fontSize: num_(e, 'size'),
+        color: Color(e['color'] as int),
+        fontWeight: e['bold'] == true ? FontWeight.w700 : FontWeight.w400,
+        fontStyle: e['italic'] == true ? FontStyle.italic : FontStyle.normal,
+        decoration: TextDecoration.combine([
+          if (e['underline'] == true) TextDecoration.underline,
+          if (e['strike'] == true) TextDecoration.lineThrough,
+        ]),
+      ),
+    );
+
+FlowPainter _flowOf(Json e, List<dynamic> items, TextStyle style,
+        {bool selected = false}) =>
+    FlowPainter(
+      text: e['text'] as String,
+      style: style,
+      align: e['align'] as String,
+      lineHeight: num_(e, 'size') * num_(e, 'spacing', 1.5),
+      obstacles: e['wrap'] == true ? _obstacles(e, items) : const [],
+      showOverflow: selected,
+      stretch: num_(e, 'stretch', 1),
+      ltr: e['dir'] == 'ltr',
+      columns: num_(e, 'columns', 1).toInt(),
+      gap: num_(e, 'colGap', 12),
+      rule: e['rule'] == true,
+    );
+
+// عدد الكلمات التي يتسع لها مربع النص
+int fittedWords(Json e, List<dynamic> items) => _flowOf(e, items, _styleOf(e))
+    .layout(Size(num_(e, 'w'), num_(e, 'h')))
+    .placed;
 
 Widget _inner(Json e, List<dynamic> items, bool selected) {
   final color = Color(e['color'] as int);
   switch (e['type']) {
     case 'text':
-      final style = FontManager.style(
-        e['font'] as String,
-        TextStyle(
-          fontSize: num_(e, 'size'),
-          color: color,
-          fontWeight: e['bold'] == true ? FontWeight.w700 : FontWeight.w400,
-          fontStyle: e['italic'] == true ? FontStyle.italic : FontStyle.normal,
-          decoration: TextDecoration.combine([
-            if (e['underline'] == true) TextDecoration.underline,
-            if (e['strike'] == true) TextDecoration.lineThrough,
-          ]),
-        ),
-      );
-      FlowPainter flow(TextStyle s) => FlowPainter(
-            text: e['text'] as String,
-            style: s,
-            align: e['align'] as String,
-            lineHeight: num_(e, 'size') * num_(e, 'spacing', 1.5),
-            obstacles: e['wrap'] == true ? _obstacles(e, items) : const [],
-            showOverflow: selected,
-            stretch: num_(e, 'stretch', 1),
-            ltr: e['dir'] == 'ltr',
-          );
+      final style = _styleOf(e);
+      FlowPainter flow(TextStyle s) =>
+          _flowOf(e, items, s, selected: selected);
       final outline = num_(e, 'outline');
       return ColoredBox(
         color: Color((e['bg'] ?? 0) as int),
@@ -190,7 +215,14 @@ Widget elementContent(Json e, List<dynamic> items, {bool selected = false}) {
   );
 }
 
-// يرص الكلمات سطراً سطراً ويتجنب الصور
+typedef FlowLayout = ({
+  List<(TextPainter, Offset)> words,
+  int placed,
+  double height,
+  bool overflow
+});
+
+// يرص الكلمات على الأعمدة سطراً سطراً ويتجنب الصور
 class FlowPainter extends CustomPainter {
   FlowPainter({
     required this.text,
@@ -201,6 +233,9 @@ class FlowPainter extends CustomPainter {
     required this.showOverflow,
     this.stretch = 1,
     this.ltr = false,
+    this.columns = 1,
+    this.gap = 12,
+    this.rule = false,
   });
 
   final String text;
@@ -211,6 +246,9 @@ class FlowPainter extends CustomPainter {
   final bool showOverflow;
   final double stretch;
   final bool ltr;
+  final int columns;
+  final double gap;
+  final bool rule;
 
   // الكلمات اللاتينية المتتالية تبقى معاً
   List<String> _tokens(String paragraph) {
@@ -229,28 +267,37 @@ class FlowPainter extends CustomPainter {
     return result;
   }
 
-  @override
-  void paint(Canvas canvas, Size box) {
-    // تمديد الحروف أفقياً دون تغيير الارتفاع
-    canvas.save();
-    canvas.scale(stretch, 1);
-    final size = Size(box.width / stretch, box.height);
+  // مواضع الكلمات، وعدد ما اتسع منها، والارتفاع المستخدم
+  FlowLayout layout(Size box) {
+    final width = box.width / stretch;
     final blocked = [
       for (final o in obstacles)
         Rect.fromLTRB(o.left / stretch, o.top, o.right / stretch, o.bottom),
     ];
-    _flow(canvas, size, blocked);
-    canvas.restore();
-  }
-
-  void _flow(Canvas canvas, Size size, List<Rect> blocked) {
+    final count = max(1, columns);
+    final columnWidth = max(1.0, (width - gap * (count - 1)) / count);
     final fontSize = style.fontSize!;
     final space = fontSize * 0.27;
+    final result = <(TextPainter, Offset)>[];
+    var column = 0;
     var y = 0.0;
+    var tallest = 0.0;
+    var placed = 0;
+
+    double columnLeft() => ltr
+        ? column * (columnWidth + gap)
+        : width - columnWidth - column * (columnWidth + gap);
+    FlowLayout done(bool overflow) => (
+              words: result,
+              placed: placed,
+              height: max(tallest, y),
+              overflow: overflow
+            );
 
     for (final paragraph in text.split('\n')) {
+      final tokens = _tokens(paragraph);
       final words = [
-        for (final t in _tokens(paragraph))
+        for (final t in tokens)
           TextPainter(
             text: TextSpan(text: t, style: style),
             textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
@@ -262,54 +309,88 @@ class FlowPainter extends CustomPainter {
       }
       var i = 0;
       while (i < words.length) {
-        if (y + lineHeight > size.height + 2) {
-          if (showOverflow) {
-            canvas.drawCircle(Offset(8, size.height - 8), 6,
-                Paint()..color = Colors.red);
+        // امتلأ العمود: ننتقل للذي يليه
+        if (y + lineHeight > box.height + 2) {
+          tallest = max(tallest, y);
+          column++;
+          y = 0;
+          if (column >= count || lineHeight > box.height + 2) {
+            return done(true);
           }
-          return;
         }
-        for (final s in lineSegments(blocked, y, lineHeight, size.width)) {
-          final width = s.$2 - s.$1;
-          if (width < fontSize * 2 && width < size.width) continue;
+        final left = columnLeft();
+        final local = [for (final o in blocked) o.shift(Offset(-left, 0))];
+        for (final s in lineSegments(local, y, lineHeight, columnWidth)) {
+          final room = s.$2 - s.$1;
+          if (room < fontSize * 2 && room < columnWidth) continue;
           final first = i;
           var used = 0.0;
           while (i < words.length) {
             final next = used + (i == first ? 0 : space) + words[i].width;
-            if (next > width) break;
+            if (next > room) break;
             used = next;
             i++;
           }
-          if (i == first && width >= size.width - 1) {
+          // كلمة أطول من العمود تأخذ سطراً وحدها
+          if (i == first && room >= columnWidth - 1) {
             used = words[i].width;
             i++;
           }
-          final count = i - first;
-          if (count == 0) continue;
+          final taken = i - first;
+          if (taken == 0) continue;
 
-          var gap = space;
-          if (align == 'justify' && i < words.length && count > 1) {
-            gap = space + (width - used) / (count - 1);
-          }
+          var between = space;
+          final justified =
+              align == 'justify' && i < words.length && taken > 1;
+          if (justified) between = space + (room - used) / (taken - 1);
+          final length = justified ? room : used;
           final start = align == 'center'
-              ? s.$1 + (width - used) / 2
+              ? s.$1 + (room - used) / 2
               : align == 'left'
                   ? s.$1
                   : align == 'right'
                       ? s.$2 - used
                       : ltr
                           ? s.$1
-                          : s.$2 - (gap == space ? used : width);
-          var x = ltr ? start : start + (gap == space ? used : width);
+                          : s.$2 - length;
+          var x = ltr ? start : start + length;
           for (var k = first; k < i; k++) {
             if (!ltr) x -= words[k].width;
-            words[k].paint(canvas, Offset(x, y));
-            x += ltr ? words[k].width + gap : -gap;
+            result.add((words[k], Offset(left + x, y)));
+            x += ltr ? words[k].width + between : -between;
+            placed += tokens[k].split(' ').length;
           }
           if (i >= words.length) break;
         }
         y += lineHeight;
       }
+    }
+    return done(false);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final flow = layout(size);
+    // تمديد الحروف أفقياً دون تغيير الارتفاع
+    canvas.save();
+    canvas.scale(stretch, 1);
+    for (final (word, offset) in flow.words) {
+      word.paint(canvas, offset);
+    }
+    canvas.restore();
+    if (rule && columns > 1) {
+      final columnWidth = (size.width - gap * stretch * (columns - 1)) / columns;
+      final line = Paint()
+        ..color = style.color ?? Colors.black
+        ..strokeWidth = 0.6;
+      for (var i = 1; i < columns; i++) {
+        final x = i * (columnWidth + gap * stretch) - gap * stretch / 2;
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
+      }
+    }
+    if (flow.overflow && showOverflow) {
+      canvas.drawCircle(
+          Offset(8, size.height - 8), 6, Paint()..color = Colors.red);
     }
   }
 
