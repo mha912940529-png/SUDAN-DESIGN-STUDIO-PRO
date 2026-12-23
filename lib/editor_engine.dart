@@ -14,6 +14,7 @@ import 'package:printing/printing.dart';
 import 'background_manager.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
+import 'newspaper_painters.dart' show FlowPainter;
 import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
@@ -56,7 +57,7 @@ class Layer {
   String get font => data['font'] as String;
   int get weight => (data['weight'] ?? 500) as int;
   double number(String k) => (data[k] as num).toDouble();
-  bool flag(String k) => data[k] as bool;
+  bool flag(String k) => (data[k] ?? false) as bool;
 }
 
 class Project {
@@ -470,6 +471,7 @@ class _EditorScreenState extends State<EditorScreen> {
       'bg': 'خلفية',
       'gradient': 'تدرج',
       'threeD': 'ثلاثي الأبعاد',
+      'wrap': 'التفاف النص حول الصور',
     };
     final layer = _selected!;
     showModalBottomSheet<void>(
@@ -596,13 +598,63 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
+  // مواضع الصور بإحداثيات مربع النص
+  List<Rect> _wrapAround(Layer text, double width, double height) {
+    final scale = text.number('scale');
+    final origin = Offset(text.number('x') - width * scale / 2,
+        text.number('y') - height * scale / 2);
+    return [
+      for (final l in p.layers)
+        if (l.type == 'image')
+          () {
+            final a = l.number('rotation');
+            final w = l.number('w') * l.number('scale');
+            final h = l.number('h') * l.number('scale');
+            final r = Rect.fromCenter(
+              center: Offset(l.number('x'), l.number('y')),
+              width: w * cos(a).abs() + h * sin(a).abs(),
+              height: w * sin(a).abs() + h * cos(a).abs(),
+            ).shift(-origin);
+            return Rect.fromLTRB(r.left / scale, r.top / scale,
+                    r.right / scale, r.bottom / scale)
+                .inflate(8);
+          }(),
+    ];
+  }
+
+  Widget _wrapped(Layer l, double width, TextStyle style) {
+    // التدوير يلغي الالتفاف لأن الحساب أفقي
+    final straight = l.number('rotation').abs() < 0.01;
+    FlowPainter painter(List<Rect> obstacles) => FlowPainter(
+          text: l.value,
+          style: style,
+          align: 'center',
+          lineHeight: 56,
+          obstacles: obstacles,
+          showOverflow: false,
+        );
+    var obstacles = <Rect>[];
+    var height = painter(obstacles).layout(Size(width, double.infinity)).height;
+    // ارتفاع النص يؤثر في موضعه، فنعيد الحساب حتى يستقر
+    for (var i = 0; straight && i < 3; i++) {
+      obstacles = _wrapAround(l, width, height);
+      height = painter(obstacles).layout(Size(width, double.infinity)).height;
+    }
+    return SizedBox(
+      width: width,
+      height: max(56, height),
+      child: CustomPaint(painter: painter(obstacles)),
+    );
+  }
+
   Widget _text(Layer l, double width) {
     final weight = FontWeight.values[l.weight ~/ 100 - 1];
-    Widget line(TextStyle style) => Text(
-          l.value,
-          textAlign: TextAlign.center,
-          style: FontManager.style(l.font, style.copyWith(fontWeight: weight)),
-        );
+    Widget line(TextStyle style) {
+      final font =
+          FontManager.style(l.font, style.copyWith(fontWeight: weight));
+      if (l.flag('wrap')) return _wrapped(l, width, font);
+      return Text(l.value, textAlign: TextAlign.center, style: font);
+    }
 
     final color = Color(l.color);
     Widget face = line(TextStyle(
