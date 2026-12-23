@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'background_manager.dart';
@@ -133,6 +135,60 @@ Project _poster(
   return b.project;
 }
 
+// القوالب المميزة المعروضة في الواجهة الرئيسية
+Project _sudan() {
+  final b = _Builder('بوستر', a4, 0xFF5DADE2);
+  b.shape('rect', 320, 150, 440, 90, 0xFFD21034);
+  b.shape('rect', 320, 240, 440, 90, 0xFFFFFFFF);
+  b.shape('rect', 320, 330, 440, 90, 0xFF000000);
+  b.shape('triangle', 185, 240, 270, 170, 0xFF007229);
+  b.project.layers.last.data['rotation'] = pi / 2;
+  b.shape('rect', 90, 440, 14, 700, 0xFFB7950B);
+  b.shape('rect', 300, 750, 600, 200, 0xFF1F2A44);
+  b.text('كلنا السودان', 300, 740, 72, 0xFFFFFFFF, font: 'Lalezar');
+  return b.project;
+}
+
+Project _goldCard() {
+  final b = _Builder('بطاقة', businessCard, 0xFF0E1116);
+  b.shape('circle', 620, 170, 420, 420, 0xFFD4AF37);
+  b.shape('circle', 645, 170, 390, 390, 0xFF0E1116);
+  b.text('بطاقة أعمال', 250, 130, 48, 0xFFFFFFFF, width: 380);
+  b.text('معاً نحو النجاح', 250, 200, 24, 0xFFD4AF37,
+      width: 380, weight: 500);
+  b.text('📞 0912345678', 250, 270, 20, 0xFFFFFFFF, width: 380);
+  return b.project;
+}
+
+Project _song() {
+  final b = _Builder('بوستر', a4, 0xFF1B1464);
+  b.shape('circle', 300, 370, 440, 440, 0xFF6C5CE7);
+  b.text('أغنية', 300, 90, 56, 0xFFF1C40F, font: 'Aref Ruqaa');
+  b.text('🎤', 300, 370, 200, 0xFFFFFFFF, width: 300);
+  b.text('أغنية جديدة', 300, 710, 68, 0xFFFFFFFF, font: 'Lalezar');
+  b.text('استمعوا الآن', 300, 790, 28, 0xFFF1C40F);
+  return b.project;
+}
+
+Project _wedding() {
+  final b = _Builder('بوستر', a4, 0xFFFDF2EC);
+  b.shape('rect', 300, 425, 540, 790, 0xFFD4AF37, filled: false, thickness: 6);
+  b.text('🌹🌸🌹', 300, 110, 70, 0xFFC0392B, width: 420);
+  b.text('دعوة زفاف', 300, 330, 70, 0xFF5D3A1A, font: 'Aref Ruqaa');
+  b.text('نتشرف بدعوتكم لحضور حفل الزفاف', 300, 440, 26, 0xFF5D3A1A,
+      width: 480, weight: 500);
+  b.text('💍', 300, 580, 110, 0xFFD4AF37, width: 200);
+  b.text('🌸🌹🌸', 300, 740, 70, 0xFFC0392B, width: 420);
+  return b.project;
+}
+
+final featuredTemplates = <Template>[
+  Template('كلنا السودان', 'بوسترات', _sudan),
+  Template('بطاقة أعمال ذهبية', 'بطاقات', _goldCard),
+  Template('أغنية جديدة', 'بوسترات', _song),
+  Template('دعوة زفاف مزخرفة', 'بوسترات', _wedding),
+];
+
 List<Template> buildTemplates() {
   const cards = [
     ('د. محمد أحمد', 'طبيب أسنان'),
@@ -149,6 +205,7 @@ List<Template> buildTemplates() {
     ('فرصة عمل', 'مطلوب موظفين', 'دوام كامل\nأرسل سيرتك الذاتية'),
   ];
   return [
+    ...featuredTemplates,
     for (var layout = 0; layout < 2; layout++)
       for (var i = 0; i < cards.length; i++)
         Template('${cards[i].$2} ${layout + 1}', 'بطاقات',
@@ -217,7 +274,10 @@ class TemplatePreview extends StatelessWidget {
                     translation: const Offset(-0.5, -0.5),
                     child: Transform.scale(
                       scale: l.number('scale'),
-                      child: _content(l),
+                      child: Transform.rotate(
+                        angle: l.number('rotation'),
+                        child: _content(l),
+                      ),
                     ),
                   ),
                 ),
