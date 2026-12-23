@@ -7,8 +7,9 @@ import 'package:sudan_design_studio/newspaper_studio.dart';
 Future<String> draft() async =>
     (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
 
-Future<void> open(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(900, 420);
+Future<void> open(WidgetTester tester,
+    [Size screen = const Size(900, 420)]) async {
+  tester.view.physicalSize = screen;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const MaterialApp(
@@ -117,5 +118,15 @@ void main() {
     await tester.tap(find.text('إضافة صفحة'));
     await tester.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
+  });
+
+  testWidgets('الواجهة: الوضع الطولي دون تجاوز', (tester) async {
+    await open(tester, const Size(400, 840));
+    expect(find.text('أداة النص'), findsOneWidget);
+    expect(find.text('خصائص الصفحة'), findsOneWidget);
+    expect(find.text('إضافة صفحة'), findsOneWidget);
+    await addText(tester, 'طولي');
+    expect(await draft(), contains('طولي'));
+    expect(tester.takeException(), isNull);
   });
 }
