@@ -134,6 +134,8 @@ void main() {
   testWidgets('الواجهة: الوضع الطولي دون تجاوز', (tester) async {
     await open(tester, const Size(400, 840));
     expect(find.text('أداة النص'), findsOneWidget);
+    await tester.tap(find.text('الخصائص'));
+    await tester.pumpAndSettle();
     expect(find.text('خصائص الصفحة'), findsOneWidget);
     expect(find.text('إضافة صفحة'), findsOneWidget);
     await addText(tester, 'طولي');
@@ -196,6 +198,8 @@ void main() {
     final doc = NewsDoc()..addAll([text]);
     SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
     await open(tester, const Size(400, 840));
+    await tester.tap(find.text('الخصائص'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('طبقات'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('عنوان متدرج').first);
@@ -369,5 +373,19 @@ void main() {
         img.decodePng(removeWhiteBackground(img.encodePng(source))!)!;
     expect(out.getPixel(0, 0).a, 0);
     expect(out.getPixel(10, 10).a, 255);
+  });
+
+  testWidgets('مساحة العمل أكبر والأدوات مقسمة إلى أقسام', (tester) async {
+    await open(tester, const Size(400, 840));
+    expect(tester.getSize(find.byType(InteractiveViewer)).height,
+        greaterThan(520));
+    expect(find.text('الأشكال الهندسية'), findsNothing);
+    await tester.tap(find.text('أشكال وزخرفة'));
+    await tester.pumpAndSettle();
+    expect(find.text('الأشكال الهندسية'), findsOneWidget);
+    await tester.tap(find.text('الصفحات'));
+    await tester.pumpAndSettle();
+    expect(find.text('صفحة 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

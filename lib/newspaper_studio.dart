@@ -40,6 +40,9 @@ class NewspaperStudio extends StatefulWidget {
 }
 
 class _NewspaperStudioState extends State<NewspaperStudio> {
+  String _group = 'إدراج';
+  bool _showPanel = false;
+  bool _thumbs = false;
   static const draftKey = 'paper_draft';
   static const prefix = 'paper_doc_';
 
@@ -1058,8 +1061,58 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  Widget _tools(double width) {
-    final tools = <(IconData, String, VoidCallback, bool)>[
+  static const _groups = <String, List<String>>{
+    'إدراج': [
+      'أداة النص',
+      'عناوين ومانشيتات',
+      'إضافة الصور',
+      'إنشاء الأعمدة'
+    ],
+    'أشكال وزخرفة': [
+      'الأشكال الهندسية',
+      'الخطوط والفواصل',
+      'الإطارات والحدود',
+      'خلفيات الإعلانات',
+      'إيموجي',
+      'رسم حر'
+    ],
+    'صور وألوان': ['قص الصورة', 'ألوان وخلفيات'],
+    'ترتيب وعرض': [
+      'تحديد وتحريك',
+      'ترتيب العناصر',
+      'قفل / فتح',
+      'تكبير وتصغير'
+    ],
+  };
+
+  Widget _chip(String label, bool active, VoidCallback onTap,
+          [IconData? icon]) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Material(
+          color: active ? _blue : const Color(0xFF1D2540),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 15),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(label, style: const TextStyle(fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _tools(bool portrait) {
+    final all = <(IconData, String, VoidCallback, bool)>[
       (
         Icons.near_me,
         'تحديد وتحريك',
@@ -1090,48 +1143,74 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ),
       (Icons.emoji_emotions, 'إيموجي', _emoji, false),
     ];
+    final shown = [
+      for (final name in _groups[_group]!)
+        all.firstWhere((t) => t.$2 == name),
+    ];
     return Container(
-      width: width,
-      margin: const EdgeInsets.only(left: 3),
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: _card,
-      child: ListView(
-        padding: const EdgeInsets.all(3),
+      child: Column(
         children: [
-          for (final t in tools)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Material(
-                color: t.$4 ? _blue : const Color(0xFF1D2540),
-                borderRadius: BorderRadius.circular(7),
-                child: InkWell(
-                  onTap: t.$3,
-                  child: Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: width < 90
-                        ? Column(
-                            children: [
-                              Icon(t.$1, size: 20),
-                              Text(t.$2,
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 8.5)),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Icon(t.$1, size: 18),
-                              const SizedBox(width: 5),
-                              Expanded(
-                                child: Text(t.$2,
+          SizedBox(
+            height: 30,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              children: [
+                if (portrait)
+                  _chip('الخصائص', _showPanel,
+                      () => setState(() => _showPanel = !_showPanel), Icons.tune),
+                for (final g in _groups.keys)
+                  _chip(g, g == _group, () => setState(() => _group = g)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 62,
+            child: Center(
+              child: ListView(
+                shrinkWrap: true,
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final t in shown)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Material(
+                        color: t.$4 ? _blue : const Color(0xFF1D2540),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: t.$3,
+                          child: SizedBox(
+                            width: 76,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(t.$1,
+                                    size: 22,
+                                    color: t.$4
+                                        ? Colors.white
+                                        : const Color(0xFF8FB8FF)),
+                                const SizedBox(height: 3),
+                                Text(t.$2,
                                     maxLines: 2,
-                                    style: const TextStyle(fontSize: 9)),
-                              ),
-                            ],
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 9.5, height: 1.2)),
+                              ],
+                            ),
                           ),
-                  ),
-                ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
         ],
       ),
     );
@@ -1663,83 +1742,89 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           fn();
           _sel = null;
         });
-    final strip = Row(
-      children: [
-        _top(Icons.add, 'إضافة صفحة', () => pages(_doc.addPage)),
-        Expanded(
-          child: ReorderableListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _doc.pages.length,
-            itemBuilder: (_, i) => _thumbnail(i),
-            onReorder: (from, to) =>
-                pages(() => _doc.movePage(from, to > from ? to - 1 : to)),
-          ),
-        ),
-      ],
-    );
-    final controls = Row(
+    final extra = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-          _icon(Icons.copy_all, 'نسخ الصفحة',
-              () => pages(_doc.duplicatePage)),
-          const SizedBox(width: 3),
-          _icon(Icons.delete_forever, 'حذف الصفحة', () {
-            if (_doc.pages.length == 1) {
-              _message('لا يمكن حذف الصفحة الوحيدة');
-            } else {
-              pages(_doc.removePage);
-            }
-          }),
-          const SizedBox(width: 6),
-          _icon(Icons.chevron_right, 'السابقة', () {
-            if (_doc.page > 0) _goPage(_doc.page - 1);
-          }),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text('${_doc.page + 1} / ${_doc.pages.length}',
-                textDirection: TextDirection.ltr),
+        _icon(Icons.copy_all, 'نسخ الصفحة', () => pages(_doc.duplicatePage)),
+        const SizedBox(width: 3),
+        _icon(Icons.delete_forever, 'حذف الصفحة', () {
+          if (_doc.pages.length == 1) {
+            _message('لا يمكن حذف الصفحة الوحيدة');
+          } else {
+            pages(_doc.removePage);
+          }
+        }),
+        const SizedBox(width: 12),
+        _icon(Icons.zoom_out, 'تصغير', () => _zoomBy(1 / 1.25)),
+        ValueListenableBuilder<Matrix4>(
+          valueListenable: _zoom,
+          builder: (_, m, __) => SizedBox(
+            width: 40,
+            child: Text('${(m.getMaxScaleOnAxis() * 100).round()}%',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10)),
           ),
-          _icon(Icons.chevron_left, 'التالية', () {
-            if (_doc.page < _doc.pages.length - 1) _goPage(_doc.page + 1);
-          }),
-          const SizedBox(width: 6),
-          _icon(Icons.zoom_out, 'تصغير', () => _zoomBy(1 / 1.25)),
-          ValueListenableBuilder<Matrix4>(
-            valueListenable: _zoom,
-            builder: (_, m, __) => SizedBox(
-              width: 40,
-              child: Text('${(m.getMaxScaleOnAxis() * 100).round()}%',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 10)),
-            ),
-          ),
-          _icon(Icons.zoom_in, 'تكبير', () => _zoomBy(1.25)),
-          const SizedBox(width: 3),
-          _icon(Icons.fit_screen, 'مناسب للشاشة', () => _zoomTo(1)),
+        ),
+        _icon(Icons.zoom_in, 'تكبير', () => _zoomBy(1.25)),
+        const SizedBox(width: 3),
+        _icon(Icons.fit_screen, 'مناسب للشاشة', () => _zoomTo(1)),
+      ],
+    );
+    final navigation = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _icon(Icons.chevron_right, 'السابقة', () {
+          if (_doc.page > 0) _goPage(_doc.page - 1);
+        }),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text('${_doc.page + 1} / ${_doc.pages.length}',
+              textDirection: TextDirection.ltr),
+        ),
+        _icon(Icons.chevron_left, 'التالية', () {
+          if (_doc.page < _doc.pages.length - 1) _goPage(_doc.page + 1);
+        }),
       ],
     );
     return Container(
-      height: portrait ? 112 : 78,
       margin: const EdgeInsets.all(3),
       decoration: _card,
       padding: const EdgeInsets.all(3),
-      child: portrait
-          ? Column(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_thumbs) ...[
+            SizedBox(
+              height: portrait ? 80 : 56,
+              child: ReorderableListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: _doc.pages.length,
+                itemBuilder: (_, i) => _thumbnail(i),
+                onReorder: (from, to) =>
+                    pages(() => _doc.movePage(from, to > from ? to - 1 : to)),
+              ),
+            ),
+            SizedBox(
+              height: 34,
+              child: FittedBox(fit: BoxFit.scaleDown, child: extra),
+            ),
+          ],
+          SizedBox(
+            height: 32,
+            child: Row(
               children: [
-                Expanded(child: strip),
-                const SizedBox(height: 3),
-                SizedBox(
-                  height: 32,
-                  child: FittedBox(fit: BoxFit.scaleDown, child: controls),
+                _chip('إضافة صفحة', false, () => pages(_doc.addPage),
+                    Icons.add),
+                _chip('الصفحات', _thumbs,
+                    () => setState(() => _thumbs = !_thumbs)),
+                Expanded(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: navigation),
                 ),
               ],
-            )
-          : Row(
-              children: [
-                Expanded(child: strip),
-                controls,
-              ],
             ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1780,17 +1865,17 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 textDirection: TextDirection.ltr,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _tools(portrait ? 68 : min(128, size.width * 0.16)),
                   Expanded(child: canvas),
                   if (!portrait)
                     _properties(width: min(210, size.width * 0.25)),
                 ],
               ),
             ),
-            if (portrait) ...[
+            if (portrait && _showPanel) ...[
+              _properties(height: min(240, size.height * 0.28)),
               const SizedBox(height: 3),
-              _properties(height: min(250, size.height * 0.28)),
             ],
+            _tools(portrait),
             _pagesBar(portrait),
           ],
         ),
