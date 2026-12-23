@@ -1,8 +1,12 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudan_design_studio/ad_backgrounds.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/shapes.dart';
 
 Future<String> draft() async =>
     (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
@@ -127,6 +131,69 @@ void main() {
     expect(find.text('إضافة صفحة'), findsOneWidget);
     await addText(tester, 'طولي');
     expect(await draft(), contains('طولي'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('كل الأشكال والبراويز والخلفيات ترسم دون خطأ', (tester) async {
+    void draw(CustomPainter painter) {
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(200, 140));
+      recorder.endRecording().dispose();
+    }
+
+    for (final group in shapeGroups.values) {
+      for (final type in group.keys) {
+        final path = shapePath(type, const Size(200, 140), 3);
+        expect(path.getBounds().isEmpty, isFalse, reason: type);
+        draw(ShapePainter(type, Colors.black, true, 3));
+      }
+    }
+    for (final frame in const [
+      'thin', 'thick', 'double_thin', 'inset', 'corners', 'corner_round',
+      'scallop_frame', 'dotted_frame', 'dash_dot_frame', 'film', 'stamp',
+      'news', 'shadow_box', 'silver', 'copper', 'sudan', 'zigzag_frame',
+      'wave_frame', 'tab', 'notch', 'stars', 'mourning',
+    ]) {
+      draw(FramePainter(frame, Colors.black, 6));
+    }
+    expect(adBackgrounds.length, 20);
+    for (var i = 0; i < adBackgrounds.length; i++) {
+      draw(AdBackdropPainter(i, Colors.white, Colors.red));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  test('تغيير الحجم يثبت الطرف المقابل', () {
+    final e = textBox(0, 0, 100, 50, 'نص', size: 20);
+    resizeElement(e, -1, 0, const Offset(-10, 0));
+    expect([num_(e, 'x'), num_(e, 'w')], [-10, 110]);
+    final r = textBox(0, 0, 100, 50, 'نص')..['angle'] = 90;
+    resizeElement(r, 1, 0, const Offset(10, 0));
+    expect(num_(r, 'x'), closeTo(-5, 0.001));
+    expect(num_(r, 'y'), closeTo(5, 0.001));
+    final s = textBox(0, 0, 100, 50, 'نص', size: 20);
+    resizeElement(s, 1, 1, const Offset(50, 0), scaleText: true);
+    expect([num_(s, 'size'), num_(s, 'w'), num_(s, 'h')], [30, 150, 75]);
+  });
+
+  testWidgets('عنصر بتدرج واختفاء ومقابض دون أخطاء', (tester) async {
+    final text = textBox(40, 40, 300, 100, 'عنوان متدرج', size: 30)
+      ..addAll({
+        'gradient': true,
+        'color2': 0xFF2D7FF9,
+        'fade': 0.5,
+        'outline': 2.0,
+        'stretch': 1.4,
+        'angle': 15,
+      });
+    final doc = NewsDoc()..addAll([text]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await open(tester, const Size(400, 840));
+    await tester.tap(find.text('طبقات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عنوان متدرج').first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.rotate_right), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
