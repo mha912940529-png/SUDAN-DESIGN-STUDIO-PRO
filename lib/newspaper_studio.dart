@@ -18,6 +18,8 @@ import 'background_manager.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
+import 'newspaper_hub.dart';
+import 'newspaper_info.dart';
 import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
 import 'photo_studio.dart';
@@ -35,7 +37,9 @@ Uint8List _toJpg(Uint8List png) =>
     img.encodeJpg(img.decodePng(png)!, quality: 92);
 
 class NewspaperStudio extends StatefulWidget {
-  const NewspaperStudio({super.key, this.template});
+  const NewspaperStudio({super.key, this.template, this.name});
+  // اسم المشروع المحفوظ عند فتحه من واجهة القسم
+  final String? name;
   // مشروع قالب جاهز يفتح بدل المسودة
   final String? template;
 
@@ -87,12 +91,18 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         // المسودة السابقة تُحفظ باسم حتى لا تضيع
         final old = NewsDoc();
         if (saved != null) old.load(saved);
-        if (old.pages.any((page) => (page as List).isNotEmpty)) {
+        final stored = prefs
+            .getKeys()
+            .any((k) => k.startsWith(prefix) && prefs.getString(k) == saved);
+        if (!stored &&
+            saved != template &&
+            old.pages.any((page) => (page as List).isNotEmpty)) {
           final stamp = DateTime.now().toString().substring(0, 19);
           await prefs.setString('${prefix}مسودة $stamp', saved!);
         }
         saved = template;
         await prefs.setString(draftKey, template);
+        _name = widget.name;
       }
       if (saved != null) {
         _doc.load(saved);
@@ -234,10 +244,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _masthead() async {
-    final name = await _ask('اسم الصحيفة', 'فجر السودان');
+    final info = _doc.data['info'] as Map?;
+    final name =
+        await _ask('اسم الصحيفة', info?['name'] as String? ?? '');
     if (name == null || name.isEmpty || !mounted) return;
     final date = await _ask(
-        'اليوم والتاريخ', 'الثلاثاء 22 ديسمبر 2026م - العدد 1');
+        'اليوم والتاريخ',
+        '${gregorianDate(DateTime.now())} - العدد ${info?['number'] ?? 1}');
     if (date == null) return;
     final cw = _doc.contentWidth;
     const m = pageMargin;
@@ -590,13 +603,20 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       });
 
   Future<void> _save() async {
-    _name ??= await _ask('اسم المشروع', 'جريدتي');
+    final info = _doc.data['info'] as Map?;
+    _name ??= await _ask(
+        'اسم المشروع',
+        info == null
+            ? 'جريدتي'
+            : '${info['name']} ${info['number'] ?? ''}'.trim());
     if (_name == null || _name!.isEmpty) {
       _name = null;
       return;
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('$prefix$_name', _doc.encode());
+    await prefs.setInt(
+        'paper_time_$_name', DateTime.now().millisecondsSinceEpoch);
     _message('تم الحفظ: $_name');
   }
 
@@ -1014,7 +1034,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             width: w,
             height: h,
             child: IgnorePointer(
-              child: CustomPaint(painter: GuidePainter(_grid, _guides)),
+              child: CustomPaint(painter: GuidePainter(_grid, _guides,
+                  margin: num_(_doc.data, 'margin'),
+                  safe: num_(_doc.data, 'safe'))),
             ),
           ),
           if (!_drawing && _sel != null && _doc.items.contains(_sel))
@@ -1158,6 +1180,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   Future<void> _more() async {
     final a = await _menu('المزيد', [
       (Icons.create_new_folder, 'مشروع جديد', 'new'),
+      (Icons.badge, 'بيانات الصحيفة والترويسة', 'info'),
       (Icons.print, 'طباعة', 'print'),
       (Icons.share, 'مشاركة', 'share'),
       (Icons.settings, 'إعدادات الصفحة', 'settings'),
@@ -1168,10 +1191,29 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ),
     ]);
     if (a == 'new') _newProject();
+    if (a == 'info') await _editInfo();
     if (a == 'print') await _output('print');
     if (a == 'share') await _output('share');
     if (a == 'settings') await _settings();
     if (a == 'panels') setState(() => _panels = !_panels);
+  }
+
+  Future<void> _editInfo() async {
+    final info = await Navigator.push<Json>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => IssueForm(
+          initial: (_doc.data['info'] as Json?) ?? <String, dynamic>{},
+          magazine: (_doc.data['info'] as Json?)?['magazine'] == true,
+        ),
+      ),
+    );
+    if (info == null || !mounted) return;
+    _apply(() {
+      applyMasthead(_doc, info);
+      _sel = null;
+    });
+    _message('حُدّثت ترويسة الصفحة الأولى');
   }
 
   Widget _action(IconData icon, String label, VoidCallback? onTap,

@@ -10,6 +10,8 @@ import 'package:sudan_design_studio/contour.dart';
 import 'package:sudan_design_studio/editor_engine.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart' show HomeScreen;
+import 'package:sudan_design_studio/newspaper_hub.dart';
+import 'package:sudan_design_studio/newspaper_info.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
@@ -516,7 +518,8 @@ void main() {
   });
 
   test('قوالب الصحف: كل العناصر داخل الصفحة', () {
-    expect(paperTemplates.length, 6);
+    expect(paperTemplates.length, 17);
+    expect(paperTemplates.map((t) => t.name).toSet().length, 17);
     for (final t in paperTemplates) {
       final doc = NewsDoc()..load(t.create());
       expect(doc.items, isNotEmpty, reason: t.name);
@@ -548,6 +551,96 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getKeys().where((k) => k.startsWith('paper_doc_'));
     expect(prefs.getString(saved.single), contains('عملي السابق'));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('التاريخ الميلادي والهجري', () {
+    final day = DateTime(2026, 12, 24);
+    expect(gregorianDate(day), 'الخميس 24 ديسمبر 2026م');
+    expect(hijriDate(day), '14 رجب 1448هـ');
+    expect(hijriDate(DateTime(2000, 1, 1)), '24 رمضان 1420هـ');
+  });
+
+  test('تحديث الترويسة يستبدلها ولا يمس بقية العناصر', () {
+    final doc = NewsDoc()..addAll([textBox(0, 500, 100, 50, 'خبري')]);
+    applyMasthead(doc, {'name': 'الأولى', 'number': '5'});
+    final count = doc.items.length;
+    applyMasthead(doc, {'name': 'الثانية', 'number': '6'});
+    expect(doc.items.length, count);
+    expect(doc.encode(), contains('خبري'));
+    expect(doc.encode(), contains('الثانية'));
+    expect(doc.encode(), isNot(contains('الأولى')));
+    for (final e in doc.items) {
+      expect(num_(e as Json, 'x') + num_(e, 'w'),
+          lessThanOrEqualTo(doc.w + 1));
+    }
+  });
+
+  testWidgets('واجهة القسم: إنشاء صحيفة ببياناتها', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+      home: Directionality(
+          textDirection: TextDirection.rtl, child: NewspaperHub()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('لا توجد مشاريع محفوظة بعد'), findsOneWidget);
+    await tester.tap(find.text('صحيفة جديدة'));
+    await tester.pumpAndSettle();
+    Future<void> create() async {
+      await tester.ensureVisible(find.text('إنشاء'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إنشاء'));
+      await tester.pumpAndSettle();
+    }
+
+    await create();
+    expect(find.text('اكتب الاسم أولاً'), findsOneWidget);
+    await tester.enterText(
+        find.byKey(const ValueKey('issue-name')), 'صحيفة الاختبار');
+    await tester.ensureVisible(find.text('A3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A3'));
+    await create();
+    expect(find.byType(NewspaperStudio), findsOneWidget);
+    expect(await draft(), contains('صحيفة الاختبار'));
+    expect(await draft(), contains('"size":"A3"'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('واجهة القسم: نسخ مشروع محفوظ', (tester) async {
+    final doc = NewsDoc()..addAll([textBox(0, 0, 100, 50, 'محفوظ')]);
+    SharedPreferences.setMockInitialValues({'paper_doc_عدد1': doc.encode()});
+    await tester.pumpWidget(const MaterialApp(
+      home: Directionality(
+          textDirection: TextDirection.rtl, child: NewspaperHub()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byIcon(Icons.more_vert), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ نسخة'));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('paper_doc_نسخة من عدد1'), doc.encode());
+  });
+
+  testWidgets('معرض قوالب الصحف يرسم دون خطأ', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+      home: Directionality(
+          textDirection: TextDirection.rtl, child: PaperGallery()),
+    ));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 9; i++) {
+      await tester.drag(find.byType(GridView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('صفحة مجلة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

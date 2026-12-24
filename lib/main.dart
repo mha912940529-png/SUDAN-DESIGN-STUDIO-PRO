@@ -9,6 +9,7 @@ import 'background_manager.dart';
 import 'editor_engine.dart';
 import 'font_manager.dart';
 import 'library.dart';
+import 'newspaper_hub.dart';
 import 'newspaper_studio.dart';
 import 'paper_templates.dart';
 import 'project_storage.dart';
@@ -157,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _start(BuildContext context, DesignType type) async {
     if (type.size == null) {
-      await _go(const NewspaperStudio());
+      await _go(const NewspaperHub());
       return;
     }
     final choice = await showModalBottomSheet<String>(
@@ -340,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _blank(String section) {
     switch (section) {
       case 'papers':
-        _go(const NewspaperStudio());
+        _go(const NewspaperHub());
       case 'posters':
         _start(context, _type('بوستر'));
       case 'posts':
@@ -687,7 +688,7 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         100,
         small('صحف\nومجلات', Icons.newspaper, 0xFFFFDDB8, 0xFF9A4A00,
-            () => _go(const NewspaperStudio()))
+            () => _go(const NewspaperHub()))
       ),
       (
         100,
@@ -744,7 +745,7 @@ class _HomeScreenState extends State<HomeScreen> {
           (
             1,
             item('الصحف والمجلات', Icons.newspaper, 0xFF2D6BF0, 0xFF0A2E9E,
-                () => _go(const NewspaperStudio()))
+                () => _go(const NewspaperHub()))
           ),
           (
             1,
@@ -1016,7 +1017,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ListTile(
           leading: const Icon(Icons.newspaper),
           title: const Text('استوديو الصحف'),
-          onTap: () => _go(const NewspaperStudio()),
+          onTap: () => _go(const NewspaperHub()),
         ),
       ],
     );

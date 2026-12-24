@@ -1,0 +1,525 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'background_manager.dart';
+import 'newspaper_info.dart';
+import 'newspaper_model.dart';
+import 'newspaper_studio.dart';
+import 'paper_templates.dart';
+
+// واجهة قسم الصحيفة والمجلات
+
+const _blue = Color(0xFF0F52D9);
+const _navy = Color(0xFF0B2A6F);
+const _bg = Color(0xFFF1F5FD);
+const _docs = 'paper_doc_';
+const _times = 'paper_time_';
+
+Widget _light(Widget child) => Theme(
+      data: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: _blue),
+        useMaterial3: true,
+      ),
+      child: child,
+    );
+
+class NewspaperHub extends StatefulWidget {
+  const NewspaperHub({super.key});
+
+  @override
+  State<NewspaperHub> createState() => _NewspaperHubState();
+}
+
+class _NewspaperHubState extends State<NewspaperHub> {
+  SharedPreferences? _prefs;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) setState(() => _prefs = prefs);
+  }
+
+  Future<void> _go(Widget page) async {
+    await Navigator.push(
+        context, MaterialPageRoute<void>(builder: (_) => page));
+    await _reload();
+  }
+
+  Future<void> _create(bool magazine) async {
+    final doc = await Navigator.push<NewsDoc>(context,
+        MaterialPageRoute(builder: (_) => IssueForm(magazine: magazine)));
+    if (doc != null && mounted) {
+      await _go(NewspaperStudio(template: doc.encode()));
+    }
+  }
+
+  // المشاريع المحفوظة، الأحدث أولاً
+  List<String> get _projects {
+    final prefs = _prefs;
+    if (prefs == null) return const [];
+    int time(String name) => prefs.getInt('$_times$name') ?? 0;
+    return [
+      for (final k in prefs.getKeys())
+        if (k.startsWith(_docs)) k.substring(_docs.length),
+    ]..sort((a, b) {
+        final byTime = time(b).compareTo(time(a));
+        return byTime != 0 ? byTime : a.compareTo(b);
+      });
+  }
+
+  Future<String?> _askName(String title, String initial) {
+    final controller = TextEditingController(text: initial);
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: const Text('موافق')),
+        ],
+      ),
+    );
+  }
+
+  void _message(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _project(String action, String name) async {
+    final prefs = _prefs!;
+    final data = prefs.getString('$_docs$name')!;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (action == 'copy') {
+      var copy = 'نسخة من $name';
+      for (var i = 2; prefs.containsKey('$_docs$copy'); i++) {
+        copy = 'نسخة $i من $name';
+      }
+      await prefs.setString('$_docs$copy', data);
+      await prefs.setInt('$_times$copy', now);
+    } else if (action == 'rename') {
+      final next = await _askName('الاسم الجديد', name);
+      if (next == null || next.isEmpty || next == name) return;
+      if (prefs.containsKey('$_docs$next')) {
+        _message('يوجد مشروع بهذا الاسم');
+        return;
+      }
+      await prefs.setString('$_docs$next', data);
+      await prefs.setInt('$_times$next', now);
+      await prefs.remove('$_docs$name');
+      await prefs.remove('$_times$name');
+    } else if (action == 'delete') {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('حذف «$name»؟'),
+          content: const Text('لا يمكن استرجاع المشروع بعد حذفه'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('إلغاء')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('حذف')),
+          ],
+        ),
+      );
+      if (yes != true) return;
+      await prefs.remove('$_docs$name');
+      await prefs.remove('$_times$name');
+    }
+    await _reload();
+  }
+
+  Widget _button(IconData icon, String label, Color color, VoidCallback onTap) =>
+      Material(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+        elevation: 2,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 30, color: Colors.white),
+              const SizedBox(height: 4),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _preview(String name) {
+    try {
+      final doc = NewsDoc()..load(_prefs!.getString('$_docs$name')!);
+      return SizedBox(width: 44, height: 60, child: PaperPreview(doc));
+    } catch (_) {
+      return const SizedBox(
+          width: 44, height: 60, child: Icon(Icons.description));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final projects = _projects;
+    return _light(Builder(
+      builder: (context) => Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          title: const Text('الصحيفة والمجلات'),
+          backgroundColor: Colors.white,
+          foregroundColor: _navy,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              children: [
+                _button(Icons.newspaper, 'صحيفة جديدة', _blue,
+                    () => _create(false)),
+                _button(Icons.menu_book, 'مجلة جديدة', const Color(0xFF6A1FD0),
+                    () => _create(true)),
+                _button(Icons.dashboard, 'القوالب الجاهزة',
+                    const Color(0xFF13803A), () => _go(const PaperGallery())),
+                _button(
+                    Icons.note_add,
+                    'صفحة فارغة',
+                    const Color(0xFF0F7C8C),
+                    () => _go(NewspaperStudio(template: NewsDoc().encode()))),
+                _button(Icons.history, 'متابعة آخر عمل',
+                    const Color(0xFFE08600),
+                    () => _go(const NewspaperStudio())),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const Text('مشاريعي المحفوظة',
+                style: TextStyle(
+                    color: _navy, fontSize: 17, fontWeight: FontWeight.bold)),
+            if (projects.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('لا توجد مشاريع محفوظة بعد',
+                    textAlign: TextAlign.center),
+              ),
+            for (final name in projects)
+              Card(
+                color: Colors.white,
+                child: ListTile(
+                  leading: _preview(name),
+                  title: Text(name),
+                  onTap: () => _go(NewspaperStudio(
+                      template: _prefs!.getString('$_docs$name'), name: name)),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (a) => _project(a, name),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'copy', child: Text('حفظ نسخة')),
+                      PopupMenuItem(
+                          value: 'rename', child: Text('إعادة تسمية')),
+                      PopupMenuItem(value: 'delete', child: Text('حذف')),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ));
+  }
+}
+
+class PaperGallery extends StatelessWidget {
+  const PaperGallery({super.key});
+
+  @override
+  Widget build(BuildContext context) => _light(Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          title: Text('قوالب الصحف والمجلات (${paperTemplates.length})'),
+        ),
+        body: GridView.builder(
+          padding: const EdgeInsets.all(10),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 0.64,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10),
+          itemCount: paperTemplates.length,
+          itemBuilder: (context, i) {
+            final t = paperTemplates[i];
+            return Card(
+              color: Colors.white,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) =>
+                            NewspaperStudio(template: t.create()))),
+                child: Column(
+                  children: [
+                    Expanded(child: PaperPreview(t.preview)),
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Text(t.name,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ));
+}
+
+// نموذج بيانات العدد: يرجع مستنداً جديداً، أو البيانات فقط عند التعديل
+class IssueForm extends StatefulWidget {
+  const IssueForm({super.key, this.magazine = false, this.initial});
+  final bool magazine;
+  final Json? initial;
+
+  @override
+  State<IssueForm> createState() => _IssueFormState();
+}
+
+class _IssueFormState extends State<IssueForm> {
+  static const _fields = {
+    'tagline': 'الشعار النصي (تحت الاسم)',
+    'title': 'عنوان العدد',
+    'number': 'رقم العدد',
+    'chief': 'رئيس التحرير',
+    'editor': 'المحرر',
+    'designer': 'المصمم',
+    'printer': 'المطبعة',
+  };
+
+  late final Map<String, TextEditingController> _c = {
+    for (final k in [
+      'name',
+      ..._fields.keys,
+      'hijri',
+    ])
+      k: TextEditingController(text: widget.initial?[k] as String? ?? ''),
+  };
+  final _customW = TextEditingController(text: '210');
+  final _customH = TextEditingController(text: '297');
+  final _margin = TextEditingController(text: '8');
+  final _safe = TextEditingController(text: '4');
+  late DateTime _date =
+      DateTime.tryParse(widget.initial?['date'] as String? ?? '') ??
+          DateTime.now();
+  late String _logo = widget.initial?['logo'] as String? ?? '';
+  String _size = 'A4';
+  bool _landscape = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_c['hijri']!.text.isEmpty) _c['hijri']!.text = hijriDate(_date);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [..._c.values, _customW, _customH, _margin, _safe]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
+        context: context,
+        initialDate: _date,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100));
+    if (date == null) return;
+    setState(() {
+      _date = date;
+      _c['hijri']!.text = hijriDate(date);
+    });
+  }
+
+  Future<void> _pickLogo() async {
+    final path = await BackgroundManager.fromGallery();
+    if (path != null && mounted) setState(() => _logo = path);
+  }
+
+  void _submit() {
+    final info = <String, dynamic>{
+      for (final e in _c.entries) e.key: e.value.text.trim(),
+      'date': _date.toIso8601String().substring(0, 10),
+      'logo': _logo,
+      'magazine': widget.magazine,
+    };
+    if ((info['name'] as String).isEmpty) {
+      setState(() => _error = 'اكتب الاسم أولاً');
+      return;
+    }
+    if (widget.initial != null) {
+      Navigator.pop(context, info);
+      return;
+    }
+    var (w, h) = paperSizes[_size] ??
+        (
+          double.tryParse(_customW.text) ?? 0,
+          double.tryParse(_customH.text) ?? 0
+        );
+    if (w < 50 || h < 50 || w > 1000 || h > 1000) {
+      setState(() => _error = 'المقاس يجب أن يكون بين 50 و1000 مليمتر');
+      return;
+    }
+    if (_landscape != (w > h)) {
+      final t = w;
+      w = h;
+      h = t;
+    }
+    final margin = double.tryParse(_margin.text) ?? -1;
+    final safe = double.tryParse(_safe.text) ?? -1;
+    if (margin < 0 || safe < 0 || margin + safe > w / 4) {
+      setState(() => _error = 'الهوامش غير صالحة');
+      return;
+    }
+    final doc = NewsDoc();
+    doc.data
+      ..['size'] = _size == 'custom' ? 'مخصص' : _size
+      ..['w'] = w * ptPerMm
+      ..['h'] = h * ptPerMm
+      ..['margin'] = margin * ptPerMm
+      ..['safe'] = safe * ptPerMm
+      ..['info'] = info;
+    (doc.pages.first as List<dynamic>).addAll(buildMasthead(doc, info));
+    Navigator.pop(context, doc);
+  }
+
+  Widget _field(String key, String label, [TextEditingController? controller]) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TextField(
+          key: ValueKey('issue-$key'),
+          controller: controller ?? _c[key],
+          decoration: InputDecoration(
+              labelText: label,
+              filled: true,
+              fillColor: Colors.white,
+              border: const OutlineInputBorder()),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = widget.magazine ? 'المجلة' : 'الصحيفة';
+    return _light(Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(title: Text('بيانات $kind')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _field('name', 'اسم $kind *'),
+            Row(
+              children: [
+                if (_logo.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: Image.file(File(_logo), width: 48, height: 48),
+                  ),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickLogo,
+                    icon: const Icon(Icons.image),
+                    label: Text(_logo.isEmpty ? 'إضافة شعار' : 'تغيير الشعار'),
+                  ),
+                ),
+                if (_logo.isNotEmpty)
+                  IconButton(
+                      tooltip: 'حذف الشعار',
+                      onPressed: () => setState(() => _logo = ''),
+                      icon: const Icon(Icons.delete)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final f in _fields.entries) _field(f.key, f.value),
+            ListTile(
+              tileColor: Colors.white,
+              leading: const Icon(Icons.calendar_month),
+              title: Text(gregorianDate(_date)),
+              subtitle: const Text('اضغط لتغيير التاريخ'),
+              onTap: _pickDate,
+            ),
+            const SizedBox(height: 8),
+            _field('hijri', 'التاريخ الهجري (عدّله إن اختلف عن الرؤية)'),
+            if (widget.initial == null) ...[
+              const Text('المقاس'),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final s in [...paperSizes.keys, 'custom'])
+                    ChoiceChip(
+                      label: Text(s == 'custom' ? 'مخصص' : s),
+                      selected: _size == s,
+                      onSelected: (_) => setState(() => _size = s),
+                    ),
+                ],
+              ),
+              if (_size == 'custom') ...[
+                const SizedBox(height: 8),
+                _field('w', 'العرض (مم)', _customW),
+                _field('h', 'الطول (مم)', _customH),
+              ],
+              const Text('الاتجاه'),
+              Wrap(
+                spacing: 6,
+                children: [
+                  ChoiceChip(
+                      label: const Text('طولي'),
+                      selected: !_landscape,
+                      onSelected: (_) => setState(() => _landscape = false)),
+                  ChoiceChip(
+                      label: const Text('عرضي'),
+                      selected: _landscape,
+                      onSelected: (_) => setState(() => _landscape = true)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _field('margin', 'الهوامش (مم)', _margin),
+              _field('safe', 'المنطقة الآمنة داخل الهوامش (مم)', _safe),
+            ],
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(_error!,
+                    style: const TextStyle(color: Colors.red),
+                    textAlign: TextAlign.center),
+              ),
+            FilledButton(
+              onPressed: _submit,
+              child: Text(widget.initial == null ? 'إنشاء' : 'تحديث الترويسة'),
+            ),
+          ],
+        ),
+      ),
+    ));
+  }
+}

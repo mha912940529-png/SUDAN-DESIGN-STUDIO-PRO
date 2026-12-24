@@ -195,6 +195,7 @@ class NewsDoc {
     copy['x'] = num_(e, 'x') + 14;
     copy['y'] = num_(e, 'y') + 14;
     copy['locked'] = false;
+    copy.remove('masthead'); // النسخة لا تُستبدل عند تحديث الترويسة
     addAll([copy]);
     return copy;
   }

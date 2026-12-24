@@ -453,7 +453,8 @@ class _DrawPainter extends CustomPainter {
 
 // الشبكة وأدلة الأعمدة، لا تظهر في التصدير
 class GuidePainter extends CustomPainter {
-  GuidePainter(this.grid, this.columns);
+  GuidePainter(this.grid, this.columns, {this.margin = 0, this.safe = 0});
+  final double margin, safe; // صفر يعني بلا دليل
   final bool grid;
   final int columns;
 
@@ -470,6 +471,14 @@ class GuidePainter extends CustomPainter {
       for (var y = 0.0; y <= size.height; y += 10) {
         canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
       }
+    }
+    if (margin > 0) {
+      paint.color = const Color(0x990F52D9);
+      canvas.drawRect((Offset.zero & size).deflate(margin), paint);
+    }
+    if (safe > 0) {
+      paint.color = const Color(0x9913803A);
+      canvas.drawRect((Offset.zero & size).deflate(margin + safe), paint);
     }
     if (columns > 0) {
       paint.color = const Color(0x88E91E63);
@@ -488,7 +497,10 @@ class GuidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GuidePainter old) =>
-      old.grid != grid || old.columns != columns;
+      old.grid != grid ||
+      old.columns != columns ||
+      old.margin != margin ||
+      old.safe != safe;
 }
 
 // مسطرة بالمليمتر
