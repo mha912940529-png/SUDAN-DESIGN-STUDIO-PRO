@@ -13,8 +13,10 @@ import 'package:sudan_design_studio/export_sheet.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_arrange.dart';
+import 'package:sudan_design_studio/newspaper_flow.dart';
 import 'package:sudan_design_studio/newspaper_hub.dart';
 import 'package:sudan_design_studio/newspaper_info.dart';
+import 'package:sudan_design_studio/newspaper_layout.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
@@ -884,6 +886,63 @@ void main() {
     await tester.tap(find.text('تجربتي'));
     await tester.pumpAndSettle();
     expect(find.text('استخدام'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('ربط المربعات: النص يتدفق ولا يضيع عند الحذف', () {
+    final doc = NewsDoc();
+    final a = textBox(0, 0, 100, 50, 'واحد اثنان ثلاثة\nأربعة خمسة');
+    final b = textBox(0, 100, 100, 50, '');
+    final c = textBox(0, 200, 100, 50, '');
+    doc.addAll([a, b]);
+    doc.pages.add(<dynamic>[c]);
+    linkBoxes(doc, a, b);
+    linkBoxes(doc, b, c);
+    var room = 2;
+    int fits(Json e, List<dynamic> _) => room;
+    reflowChains(doc, fits);
+    expect(a['text'], 'واحد اثنان');
+    expect(b['text'], 'ثلاثة\nأربعة');
+    expect(c['text'], 'خمسة');
+    // مساحة أكبر تسحب النص للخلف دون فقد الفقرات
+    room = 4;
+    reflowChains(doc, fits);
+    expect(a['text'], 'واحد اثنان ثلاثة\nأربعة');
+    expect(b['text'], 'خمسة');
+    expect(c['text'], '');
+    releaseBeforeDelete(doc, b);
+    doc.items.remove(b);
+    reflowChains(doc, (e, _) => 99);
+    expect(a['text'], contains('خمسة'));
+  });
+
+  test('توزيع الأخبار: داخل الصفحة وبلا تداخل ولا تغيير للنص', () {
+    for (var n = 1; n <= 9; n++) {
+      final doc = NewsDoc();
+      final elements = layoutNews(
+          doc,
+          [for (var i = 0; i < n; i++) Story(title: 'عنوان $i', body: 'متن $i')],
+          const LayoutOptions());
+      doc.items.addAll(elements);
+      for (var i = 0; i < n; i++) {
+        expect(elements.map((e) => e['text']), contains('عنوان $i'));
+        expect(elements.map((e) => e['text']), contains('متن $i'));
+      }
+      expect(preflight(doc, overflows: (_, __) => false), isEmpty,
+          reason: '$n أخبار');
+    }
+  });
+
+  testWidgets('توزيع الأخبار ومساعد المانشيت من المحرر', (tester) async {
+    await open(tester, const Size(400, 840));
+    await tool(tester, 'النصوص', 'توزيع الأخبار');
+    await tester.enterText(
+        find.byType(TextFormField).first, 'خبر الاختبار');
+    await tester.scrollUntilVisible(find.text('وزّع على الصفحة'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('وزّع على الصفحة'));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('خبر الاختبار'));
     expect(tester.takeException(), isNull);
   });
 }

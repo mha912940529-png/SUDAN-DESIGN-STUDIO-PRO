@@ -22,8 +22,10 @@ import 'emoji_keyboard.dart';
 import 'export_sheet.dart';
 import 'font_manager.dart';
 import 'newspaper_arrange.dart';
+import 'newspaper_flow.dart';
 import 'newspaper_hub.dart';
 import 'newspaper_info.dart';
+import 'newspaper_layout.dart';
 import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
 import 'photo_studio.dart';
@@ -66,6 +68,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   NewsDoc _doc = NewsDoc();
   Json? _sel;
   bool _multi = false;
+  Json? _linkFrom; // مربع ينتظر اختيار تكملته
   final _picked = <Json>{};
 
   // المحدد فعلاً في الصفحة الحالية (التراجع وتغيير الصفحة يبدلان العناصر)
@@ -126,6 +129,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _persist() async {
+    // النص المرتبط يعاد توزيعه بعد كل تغيير في المربعات
+    if (reflowChains(_doc, fittedWords) && mounted) setState(() {});
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(draftKey, _doc.encode());
   }
@@ -467,7 +472,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   // ───── أوامر العنصر ─────
 
   void _delete(Json e) => _apply(() {
-        _doc.remove(e);
+        _doc.checkpoint();
+        releaseBeforeDelete(_doc, e);
+        _doc.items.remove(e);
         _sel = null;
       });
 
@@ -919,6 +926,16 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     double snap(double v) => _grid ? (v / 10).round() * 10.0 : v;
     void select() => setState(() => _sel = e);
     void tap() {
+      final from = _linkFrom;
+      if (from != null && e['type'] == 'text' && !identical(from, e)) {
+        _linkFrom = null;
+        _change(() {
+          linkBoxes(_doc, from, e);
+          _sel = from;
+        });
+        _message('تم الربط: النص الزائد يكمل في المربع الثاني');
+        return;
+      }
       if (!_multi) return select();
       final group = withGroup(_doc.items, e);
       setState(() {
@@ -948,7 +965,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             ? HitTestBehavior.deferToChild
             : HitTestBehavior.opaque,
         onTap: tap,
-        onDoubleTap: e['type'] == 'text' ? () => _editText(e) : null,
+        onDoubleTap: () {
+          if (e['type'] == 'text') {
+            _editText(e);
+          } else {
+            select();
+            _showTab(e['type'] == 'image' ? 'image' : 'general');
+          }
+        },
         onPanStart: locked
             ? null
             : (_) {
@@ -1334,6 +1358,82 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     _message('حُفظ القالب، ستجده في القوالب الجاهزة ثم قوالبي');
   }
 
+  Future<void> _planNews() async {
+    final plan = await showNewsPlanner(context);
+    if (plan == null || !mounted) return;
+    var replace = false;
+    if (_doc.items.any((e) => (e as Json)['masthead'] != true)) {
+      final choice = await _menu('الصفحة فيها عناصر', [
+        (Icons.note_add, 'وزّع في صفحة جديدة', false),
+        (Icons.refresh, 'استبدل محتوى هذه الصفحة', true),
+      ]);
+      if (choice == null) return;
+      replace = choice;
+      if (!replace) _apply(_doc.addPage);
+    }
+    _apply(() {
+      _doc.checkpoint();
+      if (replace) {
+        for (final e in List.of(_doc.items.cast<Json>())) {
+          if (e['masthead'] == true) continue;
+          releaseBeforeDelete(_doc, e);
+          _doc.items.remove(e);
+        }
+      }
+      _doc.items.addAll(layoutNews(_doc, plan.$1, plan.$2));
+      _sel = null;
+    });
+  }
+
+  // يقترح شكلاً للعنوان دون تغيير كلماته
+  Future<void> _headlineHelper(Json e) async {
+    final style = await _menu('مساعد المانشيت', [
+      (Icons.title, 'أسود على أبيض', 0),
+      (Icons.warning, 'عاجل: أبيض على أحمر', 1),
+      (Icons.flag, 'أزرق رسمي', 2),
+      (Icons.brush, 'رقعة فاخرة', 3),
+    ]);
+    if (style == null) return;
+    const colors = [0xFF000000, 0xFFFFFFFF, 0xFF0B2A6F, 0xFF8B0000];
+    const backgrounds = [0, 0xFFC0392B, 0, 0];
+    const fonts = ['Cairo', 'Cairo', 'Tajawal', 'Aref Ruqaa'];
+    _change(() {
+      final m = num_(_doc.data, 'margin', pageMargin);
+      final width = _doc.w - m * 2;
+      final length = max(1, (e['text'] as String).length);
+      // يملأ العرض في سطر، أو سطرين إن طال النص
+      var size = width / (length * 0.55);
+      final lines = size < 26 ? 2 : 1;
+      size = (size * lines).clamp(18.0, 60.0).toDouble();
+      e
+        ..['x'] = m
+        ..['w'] = width
+        ..['size'] = size
+        ..['h'] = size * 1.7 * lines
+        ..['bold'] = true
+        ..['align'] = 'center'
+        ..['columns'] = 1
+        ..['color'] = colors[style]
+        ..['bg'] = backgrounds[style]
+        ..['font'] = fonts[style];
+    });
+  }
+
+  // صفحة جديدة بمربع مرتبط يستقبل بقية النص
+  void _continueOnPage(Json e) {
+    _apply(() {
+      _doc.checkpoint();
+      final from = _doc.page;
+      final m = num_(_doc.data, 'margin', pageMargin);
+      final next = textBox(m, m, _doc.w - m * 2, _doc.h - m * 2, '',
+          size: num_(e, 'size', 11), font: e['font'] as String);
+      next['columns'] = e['columns'] ?? 1;
+      _doc.pages.insert(from + 1, <dynamic>[next]);
+      linkBoxes(_doc, e, next);
+    });
+    _message('أضيفت صفحة التكملة بعد هذه الصفحة');
+  }
+
   Future<void> _editInfo() async {
     final info = await Navigator.push<Json>(
       context,
@@ -1531,6 +1631,24 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.view_column, 'أعمدة', _columns),
           _tool(Icons.newspaper, 'قوالب نصية', _titles),
           _tool(Icons.badge, 'الترويسة', _editInfo),
+          _tool(Icons.auto_awesome_mosaic, 'توزيع الأخبار', _planNews),
+          _tool(Icons.campaign, 'مساعد المانشيت',
+              () => _needSelection(_headlineHelper, 'text')),
+          _tool(
+              Icons.link,
+              'ربط بمربع',
+              () => _needSelection((e) {
+                    setState(() => _linkFrom = e);
+                    _message('المس المربع الذي يكمل فيه النص');
+                  }, 'text'),
+              active: _linkFrom != null),
+          _tool(Icons.post_add, 'تكملة بصفحة',
+              () => _needSelection(_continueOnPage, 'text')),
+          _tool(
+              Icons.link_off,
+              'فك الربط',
+              () => _needSelection(
+                  (e) => _change(() => unlinkBox(_doc, e)), 'text')),
         ],
       'font' => _fontTools(),
       'images' => [
@@ -1647,7 +1765,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.delete, 'حذف', () {
             if (!_multi) return _needSelection(_delete);
             _onChosen(1, (l) {
-              l.forEach(_doc.items.remove);
+              for (final e in l) {
+                releaseBeforeDelete(_doc, e);
+                _doc.items.remove(e);
+              }
               _picked.clear();
             });
           },

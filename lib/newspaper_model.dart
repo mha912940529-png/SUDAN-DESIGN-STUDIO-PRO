@@ -139,6 +139,12 @@ int countWords(String text) => _wordPattern.allMatches(text).length;
   );
 }
 
+// النسخ لا تدخل في سلسلة النص الأصلية
+void _dropChain(Json e) => e
+  ..remove('chain')
+  ..remove('chainIndex')
+  ..remove('chainSep');
+
 class NewsDoc {
   NewsDoc([Json? data]) : data = data ?? blankDoc();
 
@@ -197,6 +203,7 @@ class NewsDoc {
     copy['locked'] = false;
     copy.remove('masthead'); // النسخة لا تُستبدل عند تحديث الترويسة
     copy.remove('group');
+    _dropChain(copy);
     addAll([copy]);
     return copy;
   }
@@ -211,6 +218,7 @@ class NewsDoc {
         ..['y'] = num_(e, 'y') + 14
         ..['locked'] = false
         ..remove('masthead');
+      _dropChain(copy);
       if (copy['group'] != null) copy['group'] = '${copy['group']}-$suffix';
       out.add(copy);
     }
@@ -247,6 +255,7 @@ class NewsDoc {
         ..['h'] = h - pageMargin * 2
         ..['angle'] = 0
         ..['locked'] = false;
+      _dropChain(next);
       current['text'] = head;
       added++;
       final sheet = <dynamic>[next];
@@ -265,7 +274,9 @@ class NewsDoc {
 
   void duplicatePage() {
     checkpoint();
-    pages.insert(page + 1, jsonDecode(jsonEncode(items)) as List<dynamic>);
+    final copy = jsonDecode(jsonEncode(items)) as List<dynamic>;
+    copy.cast<Json>().forEach(_dropChain);
+    pages.insert(page + 1, copy);
     page++;
   }
 
