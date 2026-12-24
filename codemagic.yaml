@@ -100,7 +100,7 @@ workflows:
           cp newspaper_test.dart test/
           flutter test -r expanded 2>&1 | tee test_report.txt || true
       - name: Build APK
-        script: flutter build apk --release
+        script: flutter build apk --release --build-number=${GITHUB_RUN_NUMBER:-1}
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
       - test_report.txt

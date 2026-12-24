@@ -31,11 +31,19 @@ jobs:
           key: fonts-${{ hashFiles('codemagic.yaml') }}
           restore-keys: fonts-
       - name: Test and build
+        env:
+          # بدون هذا يقرأ Gradle المفتاح من ~/.config/.android لا من المجلد المحفوظ
+          ANDROID_USER_HOME: /home/runner/.android
         run: |
           mkdir -p ~/.android
           test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           pip install -q pyyaml
           python3 ci/run.py
+      - name: Show signing certificate
+        run: |
+          S=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          F=$($S verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -m1 'SHA-256' | awk '{print $NF}')
+          echo "::notice title=Signature::$F"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
