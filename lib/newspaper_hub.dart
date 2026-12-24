@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background_manager.dart';
+import 'home_card.dart';
 import 'newspaper_info.dart';
 import 'newspaper_model.dart';
 import 'newspaper_studio.dart';
@@ -140,29 +142,73 @@ class _NewspaperHubState extends State<NewspaperHub> {
     await _reload();
   }
 
-  Widget _button(IconData icon, String label, Color color, VoidCallback onTap) =>
-      Material(
-        color: color,
-        borderRadius: BorderRadius.circular(18),
-        elevation: 2,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+  // صفّا الأيقونات بنفس تصميم الواجهة الرئيسية
+  Widget _row(double u, double height, List<(int, Widget)> cells) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: 30 * u, vertical: 8 * u),
+        child: SizedBox(
+          height: height * u,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(icon, size: 30, color: Colors.white),
-              const SizedBox(height: 4),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold)),
+              for (var i = 0; i < cells.length; i++) ...[
+                if (i > 0) SizedBox(width: 14 * u),
+                Expanded(flex: cells[i].$1, child: cells[i].$2),
+              ],
             ],
           ),
         ),
       );
+
+  List<Widget> _sections(double u) {
+    Widget small(String label, IconData icon, int color, int ink,
+            VoidCallback onTap) =>
+        HomeCard(
+            u: u,
+            label: label,
+            icon: icon,
+            colors: [Color(color), Color(color)],
+            content: Color(ink),
+            arrow: false,
+            onTap: onTap);
+    Widget item(String label, IconData icon, int a, int b, VoidCallback tap) =>
+        HomeCard(
+            u: u,
+            label: label,
+            icon: icon,
+            colors: [Color(a), Color(b)],
+            onTap: tap);
+    return [
+      _row(u, 190, [
+        (
+          100,
+          small('صفحة فارغة', Icons.note_add, 0xFFBFDEFF, 0xFF0D47A1,
+              () => _go(NewspaperStudio(template: NewsDoc().encode())))
+        ),
+        (
+          100,
+          small('متابعة\nآخر عمل', Icons.history, 0xFFFFDDB8, 0xFF9A4A00,
+              () => _go(const NewspaperStudio()))
+        ),
+        (
+          245,
+          item('صحيفة جديدة', Icons.add_circle, 0xFF1AA7FF, 0xFF4A14D9,
+              () => _create(false))
+        ),
+      ]),
+      _row(u, 170, [
+        (
+          1,
+          item('مجلة جديدة', Icons.menu_book, 0xFFB026E8, 0xFF6A11B8,
+              () => _create(true))
+        ),
+        (
+          1,
+          item('القوالب الجاهزة', Icons.dashboard, 0xFF5BD35B, 0xFF1E9E3A,
+              () => _go(const PaperGallery()))
+        ),
+      ]),
+    ];
+  }
 
   Widget _preview(String name) {
     try {
@@ -185,36 +231,22 @@ class _NewspaperHubState extends State<NewspaperHub> {
           backgroundColor: Colors.white,
           foregroundColor: _navy,
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
+        body: LayoutBuilder(
+          builder: (context, box) {
+            final u = min(box.maxWidth, 600.0) / 941;
+            return ListView(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               children: [
-                _button(Icons.newspaper, 'صحيفة جديدة', _blue,
-                    () => _create(false)),
-                _button(Icons.menu_book, 'مجلة جديدة', const Color(0xFF6A1FD0),
-                    () => _create(true)),
-                _button(Icons.dashboard, 'القوالب الجاهزة',
-                    const Color(0xFF13803A), () => _go(const PaperGallery())),
-                _button(
-                    Icons.note_add,
-                    'صفحة فارغة',
-                    const Color(0xFF0F7C8C),
-                    () => _go(NewspaperStudio(template: NewsDoc().encode()))),
-                _button(Icons.history, 'متابعة آخر عمل',
-                    const Color(0xFFE08600),
-                    () => _go(const NewspaperStudio())),
-              ],
-            ),
+                ..._sections(u),
             const SizedBox(height: 14),
-            const Text('مشاريعي المحفوظة',
-                style: TextStyle(
-                    color: _navy, fontSize: 17, fontWeight: FontWeight.bold)),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text('مشاريعي المحفوظة',
+                  style: TextStyle(
+                      color: _navy,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold)),
+            ),
             if (projects.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -224,6 +256,8 @@ class _NewspaperHubState extends State<NewspaperHub> {
             for (final name in projects)
               Card(
                 color: Colors.white,
+                margin:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: ListTile(
                   leading: _preview(name),
                   title: Text(name),
@@ -240,7 +274,9 @@ class _NewspaperHubState extends State<NewspaperHub> {
                   ),
                 ),
               ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     ));

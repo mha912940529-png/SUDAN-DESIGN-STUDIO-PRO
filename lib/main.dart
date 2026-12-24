@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'background_manager.dart';
 import 'editor_engine.dart';
 import 'font_manager.dart';
+import 'home_card.dart';
 import 'library.dart';
 import 'newspaper_hub.dart';
 import 'newspaper_studio.dart';
@@ -601,57 +602,20 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
   Widget _card(double u,
-      {required String label,
-      required IconData icon,
-      required List<Color> colors,
-      required VoidCallback onTap,
-      Color content = Colors.white,
-      bool arrow = true}) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.all(8 * u),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24 * u),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors,
-          ),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 3))
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: content, size: 58 * u),
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label,
-                      textAlign: TextAlign.center,
-                      style: _font(22 * u, content)),
-                ),
-              ),
-            ),
-            if (arrow)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: CircleAvatar(
-                  radius: 14 * u,
-                  backgroundColor: Colors.white24,
-                  child: Icon(Icons.arrow_forward,
-                      color: content, size: 20 * u),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+          {required String label,
+          required IconData icon,
+          required List<Color> colors,
+          required VoidCallback onTap,
+          Color content = Colors.white,
+          bool arrow = true}) =>
+      HomeCard(
+          u: u,
+          label: label,
+          icon: icon,
+          colors: colors,
+          onTap: onTap,
+          content: content,
+          arrow: arrow);
 
   Widget _row(double u, double height, List<(int, Widget)> cells) => Padding(
         padding: EdgeInsets.symmetric(horizontal: 30 * u, vertical: 8 * u),
