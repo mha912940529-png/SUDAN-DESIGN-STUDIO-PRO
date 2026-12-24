@@ -949,7 +949,8 @@ void main() {
   });
 
   testWidgets('تباعد الكلمات والفقرات والهامش يغير سعة المربع', (tester) async {
-    final e = textBox(0, 0, 200, 80, List.filled(40, 'كلمة').join(' '));
+    // خط الاختبار: عرض الكلمة 40، فتتسع 5 كلمات بالتباعد العادي و4 بالمضاعف
+    final e = textBox(0, 0, 216, 80, List.filled(40, 'كلمة').join(' '), size: 10);
     final base = fittedWords(e, []);
     expect(fittedWords({...e, 'wordSpace': 3.0}, []), lessThan(base));
     expect(fittedWords({...e, 'pad': 20.0}, []), lessThan(base));
