@@ -20,6 +20,7 @@ import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'export_sheet.dart';
 import 'font_manager.dart';
+import 'newspaper_arrange.dart';
 import 'newspaper_hub.dart';
 import 'newspaper_info.dart';
 import 'newspaper_model.dart';
@@ -63,6 +64,12 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   final _stroke = <Offset>[];
   NewsDoc _doc = NewsDoc();
   Json? _sel;
+  bool _multi = false;
+  final _picked = <Json>{};
+
+  // المحدد فعلاً في الصفحة الحالية (التراجع وتغيير الصفحة يبدلان العناصر)
+  List<Json> get _chosen =>
+      [for (final e in _doc.items.cast<Json>()) if (_picked.contains(e)) e];
   String? _name;
   String _tab = 'general';
   bool _drawing = false;
@@ -472,7 +479,82 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     _apply(() => _doc.order(e, to(_doc.items.indexOf(e))));
   }
 
+  // عملية على العناصر المحددة مع خطوة تراجع واحدة
+  void _onChosen(int least, void Function(List<Json>) action) {
+    final list = _chosen;
+    if (list.length < least) {
+      _message(least == 1
+          ? 'فعّل التحديد المتعدد واختر العناصر'
+          : 'حدد $least عناصر على الأقل بالتحديد المتعدد');
+      return;
+    }
+    _change(() => action(list));
+  }
+
+  Future<void> _alignChosen() async {
+    final how = await _menu('محاذاة المحدد', [
+      (Icons.align_horizontal_right, 'يمين', 'right'),
+      (Icons.align_horizontal_center, 'توسيط أفقي', 'center'),
+      (Icons.align_horizontal_left, 'يسار', 'left'),
+      (Icons.align_vertical_top, 'أعلى', 'top'),
+      (Icons.align_vertical_center, 'توسيط رأسي', 'middle'),
+      (Icons.align_vertical_bottom, 'أسفل', 'bottom'),
+    ]);
+    if (how != null) _onChosen(2, (l) => alignElements(l, how));
+  }
+
+  Future<void> _check() async {
+    final widths = <String, int>{};
+    for (final page in _doc.pages) {
+      for (final e in (page as List).cast<Json>()) {
+        if (e['type'] != 'image') continue;
+        try {
+          final image = await decodeImageFromList(
+              await File(e['path'] as String).readAsBytes());
+          widths[e['path'] as String] = image.width;
+          image.dispose();
+        } catch (_) {
+          // ملف مفقود: لا يمكن قياس دقته
+        }
+      }
+    }
+    if (!mounted) return;
+    final warnings = preflight(_doc,
+        pixelWidth: widths,
+        overflows: (e, items) =>
+            fittedWords(e, items) < countWords(e['text'] as String));
+    final chosen = await showDialog<Warning>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(warnings.isEmpty
+            ? 'لا توجد ملاحظات'
+            : 'ملاحظات قبل الطباعة (${warnings.length})'),
+        children: [
+          if (warnings.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('الصفحات جاهزة حسب الفحص الآلي'),
+            ),
+          for (final w in warnings)
+            ListTile(
+              leading: const Icon(Icons.warning_amber, color: Colors.amber),
+              title: Text(w.message),
+              subtitle: Text('صفحة ${w.page + 1}'),
+              onTap: () => Navigator.pop(ctx, w),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _multi = false;
+      _doc.page = chosen.page;
+      _sel = chosen.element;
+    });
+  }
+
   Future<void> _arrange() async {
+    if (_multi) return _alignChosen();
     final e = _sel;
     if (e == null) {
       _message('حدد عنصراً أولاً');
@@ -851,10 +933,29 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   // ───── مساحة التصميم ─────
 
   Widget _element(Json e) {
-    final selected = identical(_sel, e);
+    final selected = identical(_sel, e) || (_multi && _picked.contains(e));
     final locked = e['locked'] == true;
     double snap(double v) => _grid ? (v / 10).round() * 10.0 : v;
     void select() => setState(() => _sel = e);
+    void tap() {
+      if (!_multi) return select();
+      final group = withGroup(_doc.items, e);
+      setState(() {
+        if (_picked.contains(e)) {
+          _picked.removeAll(group);
+        } else {
+          _picked.addAll(group);
+        }
+      });
+    }
+
+    // ما يتحرك مع العنصر: المحدد كله، أو مجموعته
+    List<Json> moving() => [
+          for (final m in _multi && _picked.contains(e)
+              ? _chosen
+              : withGroup(_doc.items, e))
+            if (m['locked'] != true) m,
+        ];
     return Positioned(
       key: ObjectKey(e),
       left: snap(num_(e, 'x')),
@@ -865,25 +966,36 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         behavior: e['type'] == 'frame'
             ? HitTestBehavior.deferToChild
             : HitTestBehavior.opaque,
-        onTap: select,
+        onTap: tap,
         onDoubleTap: e['type'] == 'text' ? () => _editText(e) : null,
         onPanStart: locked
             ? null
             : (_) {
                 _doc.checkpoint();
-                select();
+                if (!_multi) select();
               },
         onPanUpdate: locked
             ? null
             : (d) => setState(() {
-                  e['x'] = num_(e, 'x') + d.delta.dx;
-                  e['y'] = num_(e, 'y') + d.delta.dy;
+                  for (final m in moving()) {
+                    m['x'] = num_(m, 'x') + d.delta.dx;
+                    m['y'] = num_(m, 'y') + d.delta.dy;
+                  }
                 }),
         onPanEnd: locked ? null : (_) => _persist(),
         child: Stack(
           fit: StackFit.expand,
           children: [
             elementContent(e, _doc.items, selected: selected),
+            if (_multi && selected)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0x220F52D9),
+                    border: Border.all(color: _blue, width: 1.5),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -1031,6 +1143,23 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     });
   }
 
+  // سطر أسفل الصفحة: اسم الصحيفة والتاريخ ورقم الصفحة، يتحدث تلقائياً
+  Widget _folio() {
+    final info = _doc.data['info'] as Map?;
+    final date = DateTime.tryParse(info?['date'] as String? ?? '');
+    final text = [
+      if (info != null) '${info['name']}',
+      if (date != null) gregorianDate(date),
+      'صفحة ${_doc.page + 1}',
+    ].join('  •  ');
+    return Text(text,
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        maxLines: 1,
+        style: FontManager.style('Cairo',
+            const TextStyle(fontSize: 9, color: Color(0xFF444444))));
+  }
+
   Widget _pageView() {
     final w = _doc.w;
     final h = _doc.h;
@@ -1067,6 +1196,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   child: Stack(
                     children: [
                       for (final e in _doc.items) _element(e as Json),
+                      if (_doc.data['numbering'] == true)
+                        Positioned(
+                          left: pageMargin,
+                          right: pageMargin,
+                          bottom: 5,
+                          child: IgnorePointer(child: _folio()),
+                        ),
                     ],
                   ),
                 ),
@@ -1084,7 +1220,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   safe: num_(_doc.data, 'safe'))),
             ),
           ),
-          if (!_drawing && _sel != null && _doc.items.contains(_sel))
+          if (!_drawing &&
+              !_multi &&
+              _sel != null &&
+              _doc.items.contains(_sel))
             Positioned.fill(child: _overlay(_sel!)),
           if (_drawing)
             Positioned(
@@ -1430,6 +1569,32 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.gradient, 'تدرج لوني', _gradient),
         ],
       'order' => [
+          _tool(Icons.library_add_check, 'تحديد متعدد (${_chosen.length})', () {
+            setState(() {
+              _multi = !_multi;
+              _picked.clear();
+              _sel = null;
+              _drawing = false;
+            });
+          }, active: _multi),
+          _tool(Icons.select_all, 'تحديد الكل', () {
+            setState(() {
+              _multi = true;
+              _sel = null;
+              _picked
+                ..clear()
+                ..addAll(_doc.items.cast<Json>());
+            });
+          }),
+          _tool(Icons.join_full, 'تجميع',
+              () => _onChosen(2, groupElements)),
+          _tool(Icons.join_inner, 'فك التجميع',
+              () => _onChosen(1, ungroupElements)),
+          _tool(Icons.horizontal_distribute, 'توزيع أفقي',
+              () => _onChosen(3, (l) => distributeElements(l, horizontal: true))),
+          _tool(Icons.vertical_distribute, 'توزيع رأسي',
+              () => _onChosen(
+                  3, (l) => distributeElements(l, horizontal: false))),
           _tool(Icons.arrow_upward, 'للأمام', () => _order((i) => i + 1)),
           _tool(Icons.arrow_downward, 'للخلف', () => _order((i) => i - 1)),
           _tool(Icons.flip_to_front, 'إلى المقدمة',
@@ -1459,14 +1624,37 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               'قلب عمودي',
               () => _needSelection(
                   (e) => _change(() => e['flipY'] = e['flipY'] != true))),
-          _tool(Icons.lock, 'قفل / فتح', _lock,
-              active: _sel?['locked'] == true),
+          _tool(Icons.lock, 'قفل / فتح', () {
+            if (!_multi) return _lock();
+            _onChosen(1, (l) {
+              final lock = l.any((e) => e['locked'] != true);
+              for (final e in l) {
+                e['locked'] = lock;
+              }
+            });
+          }, active: _sel?['locked'] == true),
           _tool(
               Icons.copy,
               'نسخ',
-              () => _needSelection(
-                  (e) => _apply(() => _sel = _doc.duplicate(e)))),
-          _tool(Icons.delete, 'حذف', () => _needSelection(_delete),
+              () {
+                if (!_multi) {
+                  return _needSelection(
+                      (e) => _apply(() => _sel = _doc.duplicate(e)));
+                }
+                _onChosen(1, (l) {
+                  final copies = _doc.copies(l);
+                  _picked
+                    ..clear()
+                    ..addAll(copies);
+                });
+              }),
+          _tool(Icons.delete, 'حذف', () {
+            if (!_multi) return _needSelection(_delete);
+            _onChosen(1, (l) {
+              l.forEach(_doc.items.remove);
+              _picked.clear();
+            });
+          },
               color: const Color(0xFFD92D20)),
           _tool(Icons.tune, 'كل الخصائص', () => _showTab('general')),
         ],
@@ -1482,8 +1670,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               active: _guides > 0),
           _tool(Icons.aspect_ratio, 'مقاس الصفحة', _pageSize),
           _tool(Icons.visibility, 'معاينة', () => _output('preview')),
+          _tool(Icons.fact_check, 'فحص الطباعة', _check),
         ],
       _ => [
+          _tool(
+              Icons.format_list_numbered,
+              'ترقيم الصفحات',
+              () => _change(() =>
+                  _doc.data['numbering'] = _doc.data['numbering'] != true),
+              active: _doc.data['numbering'] == true),
           _tool(Icons.add, 'صفحة جديدة', () => pages(_doc.addPage)),
           _tool(Icons.copy_all, 'نسخ الصفحة',
               () => pages(_doc.duplicatePage)),

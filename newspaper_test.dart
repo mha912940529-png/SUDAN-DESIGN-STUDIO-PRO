@@ -11,6 +11,7 @@ import 'package:sudan_design_studio/editor_engine.dart';
 import 'package:sudan_design_studio/export_sheet.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart' show HomeScreen;
+import 'package:sudan_design_studio/newspaper_arrange.dart';
 import 'package:sudan_design_studio/newspaper_hub.dart';
 import 'package:sudan_design_studio/newspaper_info.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
@@ -772,6 +773,60 @@ void main() {
     expect(result?.format, 'jpg');
     expect(result?.dpi, 300);
     expect(result?.pages, [0, 1, 2, 3]);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('التوزيع والمحاذاة والتجميع', () {
+    final list = [
+      textBox(0, 0, 10, 10, 'أ'),
+      textBox(15, 40, 10, 10, 'ب'),
+      textBox(90, 80, 10, 10, 'ج'),
+    ];
+    distributeElements(list, horizontal: true);
+    expect(list[1]['x'], 45.0);
+    alignElements(list, 'top');
+    expect(list.map((e) => e['y']).toSet(), {0.0});
+    groupElements(list);
+    expect(withGroup(list, list.first).length, 3);
+    ungroupElements(list);
+    expect(withGroup(list, list.first).length, 1);
+  });
+
+  test('فحص ما قبل الطباعة يكشف المشاكل ويسكت عن السليم', () {
+    final good = NewsDoc()..addAll([textBox(30, 30, 200, 100, 'خبر سليم')]);
+    expect(preflight(good, overflows: (_, __) => false), isEmpty);
+    final bad = NewsDoc()
+      ..addAll([
+        textBox(30, 30, 200, 100, 'الأول'),
+        textBox(40, 40, 200, 100, 'الثاني'),
+        textBox(500, 800, 200, 100, 'خارج'),
+        box('image', 30, 300, 400, 200, {'path': 'ص'}),
+      ]);
+    bad.pages.add(<dynamic>[]);
+    final messages = preflight(bad,
+        overflows: (e, _) => e['text'] == 'الأول',
+        pixelWidth: {'ص': 200}).map((w) => w.message).join('|');
+    for (final word in ['متداخلان', 'خارج حدود', 'أطول', 'ضعيفة', 'فارغة']) {
+      expect(messages, contains(word));
+    }
+  });
+
+  testWidgets('التحديد المتعدد والتجميع وترقيم الصفحات', (tester) async {
+    final doc = NewsDoc()
+      ..addAll([
+        textBox(40, 40, 200, 60, 'الأول'),
+        textBox(40, 200, 200, 60, 'الثاني'),
+      ]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await open(tester, const Size(400, 840));
+    await tool(tester, 'الترتيب', 'تحديد الكل');
+    await tool(tester, 'الترتيب', 'تجميع');
+    expect(await draft(), contains('"group"'));
+    await tool(tester, 'تعديل', 'نسخ');
+    final saved = NewsDoc()..load(await draft());
+    expect(saved.items.length, 4);
+    await tool(tester, 'الصفحات', 'ترقيم الصفحات');
+    expect(find.text('صفحة 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

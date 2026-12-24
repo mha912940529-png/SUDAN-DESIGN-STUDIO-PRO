@@ -196,8 +196,26 @@ class NewsDoc {
     copy['y'] = num_(e, 'y') + 14;
     copy['locked'] = false;
     copy.remove('masthead'); // النسخة لا تُستبدل عند تحديث الترويسة
+    copy.remove('group');
     addAll([copy]);
     return copy;
+  }
+
+  // ينسخ عدة عناصر معاً ويحافظ على تجمعها في مجموعة جديدة
+  List<Json> copies(List<Json> list) {
+    final suffix = DateTime.now().microsecondsSinceEpoch;
+    final out = <Json>[];
+    for (final e in list) {
+      final copy = jsonDecode(jsonEncode(e)) as Json
+        ..['x'] = num_(e, 'x') + 14
+        ..['y'] = num_(e, 'y') + 14
+        ..['locked'] = false
+        ..remove('masthead');
+      if (copy['group'] != null) copy['group'] = '${copy['group']}-$suffix';
+      out.add(copy);
+    }
+    items.addAll(out);
+    return out;
   }
 
   void order(Json e, int to) {
