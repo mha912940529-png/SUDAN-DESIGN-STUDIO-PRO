@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
+import 'color_studio.dart';
 import 'background_manager.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
@@ -614,27 +615,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     _change(() => e['locked'] = e['locked'] != true);
   }
 
-  Future<int?> _pickColor() => showDialog<int>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          scrollable: true,
-          content: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in palette)
-                InkWell(
-                  onTap: () => Navigator.pop(ctx, c),
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: Colors.white38,
-                    child: CircleAvatar(radius: 16, backgroundColor: Color(c)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
+  Future<int?> _pickColor() => pickColorStudio(context);
 
   Future<void> _colors() async {
     final e = _sel;
@@ -1327,15 +1308,30 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     final a = await _menu('المزيد', [
       (Icons.create_new_folder, 'مشروع جديد', 'new'),
       (Icons.badge, 'بيانات الصحيفة والترويسة', 'info'),
+      (Icons.bookmark_add, 'حفظ كقالب', 'template'),
       (Icons.print, 'طباعة', 'print'),
       (Icons.share, 'مشاركة', 'share'),
       (Icons.settings, 'إعدادات الصفحة', 'settings'),
     ]);
     if (a == 'new') _newProject();
     if (a == 'info') await _editInfo();
+    if (a == 'template') await _saveTemplate();
     if (a == 'print') await _output('print');
     if (a == 'share') await _output('share');
     if (a == 'settings') await _settings();
+  }
+
+  Future<void> _saveTemplate() async {
+    final name = await _ask('اسم القالب', 'قالبي');
+    if (name == null || name.trim().isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'paper_tpl_${name.trim()}';
+    if (prefs.containsKey(key)) {
+      _message('يوجد قالب بهذا الاسم، اختر اسماً آخر');
+      return;
+    }
+    await prefs.setString(key, _doc.encode());
+    _message('حُفظ القالب، ستجده في القوالب الجاهزة ثم قوالبي');
   }
 
   Future<void> _editInfo() async {

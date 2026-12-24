@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background_manager.dart';
+import 'color_studio.dart';
 import 'contour.dart';
 import 'photo_ops.dart';
 import 'photo_render.dart';
@@ -602,6 +603,14 @@ class _PhotoStudioState extends State<PhotoStudio> {
       );
 
   Widget _colors(int selected, ValueChanged<int> onPick) => _scroll([
+        IconButton(
+          tooltip: 'استوديو الألوان',
+          icon: const Icon(Icons.colorize),
+          onPressed: () async {
+            final c = await pickColorStudio(context, selected);
+            if (c != null && mounted) onPick(c);
+          },
+        ),
         for (final c in palette)
           InkWell(
             onTap: () => onPick(c),

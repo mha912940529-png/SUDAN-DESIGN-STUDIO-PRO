@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
+import 'package:sudan_design_studio/color_studio.dart';
 import 'package:sudan_design_studio/contour.dart';
 import 'package:sudan_design_studio/editor_engine.dart';
 import 'package:sudan_design_studio/export_sheet.dart';
@@ -827,6 +828,62 @@ void main() {
     expect(saved.items.length, 4);
     await tool(tester, 'الصفحات', 'ترقيم الصفحات');
     expect(find.text('صفحة 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('استوديو الألوان: قراءة وكتابة HEX', () {
+    expect(parseHex('#FF0000'), 0xFFFF0000);
+    expect(parseHex('80112233'), 0x80112233);
+    expect(parseHex('12'), isNull);
+    expect(parseHex('zzzzzz'), isNull);
+    expect(hexOf(0xFF0F52D9), '#0F52D9');
+    expect(hexOf(0x80112233), '#80112233');
+  });
+
+  testWidgets('استوديو الألوان: كتابة اللون وحفظه واستخدامه', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    int? picked;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => picked = await pickColorStudio(context),
+            child: const Text('افتح'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('افتح'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(TextField), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.enterText(find.byType(TextField), '#00FF00');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('استخدم اللون'));
+    await tester.pumpAndSettle();
+    expect(picked, 0xFF00FF00);
+  });
+
+  testWidgets('قوالبي تظهر في المعرض والمفضلة تعمل', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final doc = NewsDoc()..addAll([textBox(40, 40, 200, 60, 'قالبي الخاص')]);
+    SharedPreferences.setMockInitialValues({'paper_tpl_تجربتي': doc.encode()});
+    await tester.pumpWidget(const MaterialApp(
+      home: Directionality(
+          textDirection: TextDirection.rtl, child: PaperGallery()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('المفضلة تجربتي'));
+    await tester.tap(find.text('المفضلة'));
+    await tester.pumpAndSettle();
+    expect(find.text('تجربتي'), findsOneWidget);
+    await tester.tap(find.text('تجربتي'));
+    await tester.pumpAndSettle();
+    expect(find.text('استخدام'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -283,49 +283,186 @@ class _NewspaperHubState extends State<NewspaperHub> {
   }
 }
 
-class PaperGallery extends StatelessWidget {
+class PaperGallery extends StatefulWidget {
   const PaperGallery({super.key});
 
   @override
-  Widget build(BuildContext context) => _light(Scaffold(
-        backgroundColor: _bg,
-        appBar: AppBar(
-          title: Text('قوالب الصحف والمجلات (${paperTemplates.length})'),
+  State<PaperGallery> createState() => _PaperGalleryState();
+}
+
+class _PaperGalleryState extends State<PaperGallery> {
+  static const _own = 'paper_tpl_';
+  SharedPreferences? _prefs;
+  String _filter = 'all';
+  // تُبنى معاينات قوالب المستخدم مرة واحدة
+  final _mine = <String, NewsDoc>{};
+  Set<String> _favorites = {};
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      setState(() {
+        _prefs = prefs;
+        _favorites =
+            (prefs.getStringList('paper_favorites') ?? const []).toSet();
+        for (final k in prefs.getKeys()) {
+          if (!k.startsWith(_own)) continue;
+          try {
+            _mine[k.substring(_own.length)] = NewsDoc()
+              ..load(prefs.getString(k)!);
+          } catch (_) {
+            // قالب تالف لا يمنع فتح البقية
+          }
+        }
+      });
+    });
+  }
+
+  Future<void> _favorite(String name) async {
+    setState(() => _favorites.contains(name)
+        ? _favorites.remove(name)
+        : _favorites.add(name));
+    await _prefs?.setStringList('paper_favorites', _favorites.toList());
+  }
+
+  Future<void> _preview(
+      String name, NewsDoc doc, String Function() create, bool own) async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(name),
+        content: SizedBox(
+          width: 320,
+          height: 440,
+          child: PaperPreview(doc),
         ),
-        body: GridView.builder(
-          padding: const EdgeInsets.all(10),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.64,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10),
-          itemCount: paperTemplates.length,
-          itemBuilder: (context, i) {
-            final t = paperTemplates[i];
-            return Card(
-              color: Colors.white,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                        builder: (_) =>
-                            NewspaperStudio(template: t.create()))),
-                child: Column(
-                  children: [
-                    Expanded(child: PaperPreview(t.preview)),
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Text(t.name,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
+        actions: [
+          if (own)
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'delete'),
+                child: const Text('حذف القالب')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'use'),
+              child: const Text('استخدام')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'use') {
+      await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+              builder: (_) => NewspaperStudio(template: create())));
+    } else if (action == 'delete') {
+      await _prefs?.remove('$_own$name');
+      setState(() => _mine.remove(name));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // (الاسم، المعاينة، المحتوى، هل هو من قوالبي)
+    final all = <(String, NewsDoc Function(), String Function(), bool)>[
+      for (final e in _mine.entries)
+        (e.key, () => e.value, () => e.value.encode(), true),
+      for (final t in paperTemplates)
+        (t.name, () => t.preview, t.create, false),
+    ];
+    final shown = [
+      for (final t in all)
+        if (_filter == 'all' ||
+            (_filter == 'mine' && t.$4) ||
+            (_filter == 'fav' && _favorites.contains(t.$1)))
+          t,
+    ];
+    return _light(Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        title: Text('قوالب الصحف والمجلات (${all.length})'),
+      ),
+      body: Column(
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final f in const {
+                'all': 'الكل',
+                'mine': 'قوالبي',
+                'fav': 'المفضلة',
+              }.entries)
+                ChoiceChip(
+                  label: Text(f.value),
+                  selected: _filter == f.key,
+                  onSelected: (_) => setState(() => _filter = f.key),
                 ),
-              ),
-            );
-          },
-        ),
-      ));
+            ],
+          ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(30),
+              child: Text(
+                  _filter == 'mine'
+                      ? 'احفظ قالبك من المحرر: المزيد ثم «حفظ كقالب»'
+                      : 'اضغط النجمة على أي قالب لإضافته هنا',
+                  textAlign: TextAlign.center),
+            ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(10),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  childAspectRatio: 0.62,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10),
+              itemCount: shown.length,
+              itemBuilder: (context, i) {
+                final (name, doc, create, own) = shown[i];
+                return Card(
+                  color: Colors.white,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _preview(name, doc(), create, own),
+                    child: Column(
+                      children: [
+                        Expanded(child: PaperPreview(doc())),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8),
+                                child: Text(name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'المفضلة $name',
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                  _favorites.contains(name)
+                                      ? Icons.star
+                                      : Icons.star_border,
+                                  color: Colors.amber),
+                              onPressed: () => _favorite(name),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    ));
+  }
 }
 
 // نموذج بيانات العدد: يرجع مستنداً جديداً، أو البيانات فقط عند التعديل

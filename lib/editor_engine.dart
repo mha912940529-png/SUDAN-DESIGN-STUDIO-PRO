@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
+import 'color_studio.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
@@ -363,29 +364,7 @@ class _EditorScreenState extends State<EditorScreen> {
     });
   }
 
-  Future<int?> _pickColor() {
-    return showModalBottomSheet<int>(
-      context: context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final c in palette)
-              InkWell(
-                onTap: () => Navigator.pop(ctx, c),
-                child: CircleAvatar(
-                  backgroundColor: Colors.white38,
-                  radius: 22,
-                  child: CircleAvatar(backgroundColor: Color(c), radius: 20),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<int?> _pickColor() => pickColorStudio(context);
 
   Future<void> _color() async {
     final c = await _pickColor();
