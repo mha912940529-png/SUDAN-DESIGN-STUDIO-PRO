@@ -12,6 +12,7 @@ import 'home_card.dart';
 import 'library.dart';
 import 'newspaper_hub.dart';
 import 'newspaper_studio.dart';
+import 'photo_studio.dart';
 import 'paper_templates.dart';
 import 'project_storage.dart';
 import 'settings_screen.dart';
@@ -217,14 +218,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _fromPhoto() async {
     final path = await BackgroundManager.fromGallery();
     if (path == null) return;
-    final image = await decodeImageFromList(await File(path).readAsBytes());
-    final w = 600.0;
-    final h = w * image.height / image.width;
-    image.dispose();
     if (!mounted) return;
+    // استوديو الصور أولاً، وعلامة التأكيد تنقل الصورة إلى محرر التصميم
+    final edited = await Navigator.push(
+      context,
+      MaterialPageRoute<({String path, int w, int h})>(
+        builder: (_) =>
+            PhotoStudio(path: path, original: path, standalone: true),
+      ),
+    );
+    if (edited == null || !mounted) return;
+    final w = 600.0;
+    final h = w * edited.h / edited.w;
     final project = Project.blank('صورة', CanvasSize('صورة', w, h));
     project.layers
-        .add(Layer.create('image', path, w / 2, h / 2, w: w, h: h));
+        .add(Layer.create('image', edited.path, w / 2, h / 2, w: w, h: h));
     await _edit(project);
   }
 

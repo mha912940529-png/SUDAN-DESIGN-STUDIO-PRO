@@ -16,6 +16,8 @@ import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/paper_templates.dart';
+import 'package:sudan_design_studio/photo_ops.dart';
+import 'package:sudan_design_studio/photo_render.dart';
 import 'package:sudan_design_studio/photo_studio.dart';
 import 'package:sudan_design_studio/settings_screen.dart';
 import 'package:sudan_design_studio/shapes.dart';
@@ -665,4 +667,73 @@ void main() {
     expect(find.text('صفحة مجلة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('استوديو الصور: الضبط يغير المعاينة ولا يمس الأصل', () {
+    final base = Pixels(
+        4, 4, Uint8List.fromList(List.generate(64, (i) => i % 4 == 3 ? 255 : 100)));
+    final out = render((
+      base: base,
+      recipe: Recipe(adjust: {'brightness': 50}),
+      second: null,
+    ));
+    expect(out.data[0], greaterThan(100));
+    expect(out.data[3], 255);
+    expect(base.data[0], 100);
+  });
+
+  test('استوديو الصور: كل الفلاتر والمؤثرات والضبط تعمل', () {
+    final data = Uint8List.fromList(
+        List.generate(40 * 30 * 4, (i) => i % 4 == 3 ? 255 : (i * 7) % 256));
+    final base = Pixels(40, 30, data);
+    for (final f in filters) {
+      final out = render(
+          (base: base, recipe: Recipe(filter: f.id), second: null));
+      expect(out.data, isNot(equals(data)), reason: f.id);
+    }
+    for (final id in effects.keys) {
+      final out = render((
+        base: base,
+        recipe: Recipe(effects: [(id, 1.0)]),
+        second: base,
+      ));
+      expect(out.data.length, data.length, reason: id);
+      expect(out.data, isNot(equals(data)), reason: id);
+    }
+    for (final a in adjustments) {
+      final out = render(
+          (base: base, recipe: Recipe(adjust: {a.key: 60}), second: null));
+      expect(out.data, isNot(equals(data)), reason: a.key);
+    }
+  });
+
+  test('استوديو الصور: التصغير والمسح باللمس', () {
+    final white = Pixels(20, 10, Uint8List(800)..fillRange(0, 800, 255));
+    final small = shrink(white, 10);
+    expect((small.w, small.h), (10, 5));
+    final erased = eraseAt((white, 0.5, 0.5, 30.0));
+    expect(erased.data[3], 0);
+    expect(white.data[3], 255);
+  });
+
+  testWidgets('استوديو الصور: القص والتدوير والإطار تغير المقاس',
+      (tester) async {
+    await tester.runAsync(() async {
+      final base = Pixels(40, 20, Uint8List(3200)..fillRange(0, 3200, 200));
+      final cropped =
+          await cropPixels(base, const Rect.fromLTWH(0, 0, 0.5, 1));
+      expect((cropped.w, cropped.h), (20, 20));
+      final turned = await turnPixels(base, degrees: 90);
+      expect((turned.w, turned.h), (20, 40));
+      final framed =
+          await borderPixels(base, 'solid', 0.1, 0, 0xFF000000);
+      expect((framed.w, framed.h), (44, 24));
+      final masked = await maskPixels(base, MaskSpec()..size = 0.5);
+      expect(masked.data[3], 0);
+      expect(masked.data[(10 * 40 + 20) * 4 + 3], greaterThan(250));
+      final png = await pngOf(base);
+      final again = await decodePixels(png);
+      expect((again.w, again.h), (40, 20));
+    });
+  });
 }
+
