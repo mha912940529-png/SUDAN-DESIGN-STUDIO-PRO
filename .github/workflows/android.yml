@@ -25,6 +25,11 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: debug-keystore-v1
+      - uses: actions/cache@v4
+        with:
+          path: assets/fonts
+          key: fonts-${{ hashFiles('codemagic.yaml') }}
+          restore-keys: fonts-
       - name: Test and build
         run: |
           mkdir -p ~/.android

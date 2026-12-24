@@ -82,7 +82,9 @@ workflows:
               for i, (path, weight) in enumerate(files):
                   dest = f"assets/fonts/{family.replace(' ', '')}{i}.ttf"
                   url = BASE + urllib.parse.quote(path)
-                  subprocess.run(['curl', '-fsSL', '--retry', '3', '-o', dest, url], check=True)
+                  if not os.path.exists(dest):
+                      subprocess.run(['curl', '-fsSL', '--retry', '8', '--retry-all-errors', '--retry-delay', '5', '-o', dest + '.part', url], check=True)
+                      os.rename(dest + '.part', dest)
                   lines.append(f'        - asset: {dest}')
                   if weight:
                       lines.append(f'          weight: {weight}')
