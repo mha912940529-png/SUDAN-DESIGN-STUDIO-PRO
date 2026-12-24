@@ -18,6 +18,13 @@ class BackgroundManager {
     return ProjectStorage.saveFile('images', _name(), await x.readAsBytes());
   }
 
+  static Future<String?> fromCamera() async {
+    final x = await ImagePicker()
+        .pickImage(source: ImageSource.camera, maxWidth: 2000);
+    if (x == null) return null;
+    return ProjectStorage.saveFile('images', _name(), await x.readAsBytes());
+  }
+
   static Future<String> fromUrl(String url) async {
     final res = await http
         .get(Uri.parse(url.trim()))

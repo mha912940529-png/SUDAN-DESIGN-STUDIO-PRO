@@ -18,7 +18,9 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
     final type = item['type'];
     if (type == 'text' || type == 'frame') continue;
     if ((item['push'] ?? type == 'image') != true) continue;
-    final a = num_(item, 'angle') * pi / 180;
+    // القلب في اتجاه واحد يعكس زاوية الدوران
+    final flipX = item['flipX'] == true, flipY = item['flipY'] == true;
+    final a = num_(item, 'angle') * pi / 180 * (flipX != flipY ? -1 : 1);
     final w = num_(item, 'w');
     final h = num_(item, 'h');
     final center = Offset(num_(item, 'x') + w / 2, num_(item, 'y') + h / 2);
@@ -30,7 +32,8 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
         [Offset.zero & Size(w, h)];
     for (final part in parts) {
       // المربع المحيط بالجزء بعد تدويره
-      final c = part.center - Offset(w / 2, h / 2);
+      var c = part.center - Offset(w / 2, h / 2);
+      c = Offset(flipX ? -c.dx : c.dx, flipY ? -c.dy : c.dy);
       result.add(Rect.fromCenter(
         center: center +
             Offset(c.dx * cos(a) - c.dy * sin(a),
@@ -196,6 +199,13 @@ Widget _fade(Json e, Widget child) {
 
 // محتوى العنصر مع التدوير والشفافية والحدود والظل
 Widget elementContent(Json e, List<dynamic> items, {bool selected = false}) {
+  final content = _content(e, items, selected: selected);
+  if (e['flipX'] != true && e['flipY'] != true) return content;
+  return Transform.flip(
+      flipX: e['flipX'] == true, flipY: e['flipY'] == true, child: content);
+}
+
+Widget _content(Json e, List<dynamic> items, {required bool selected}) {
   final border = num_(e, 'border');
   return Transform.rotate(
     angle: num_(e, 'angle') * pi / 180,
