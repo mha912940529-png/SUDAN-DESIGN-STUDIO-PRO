@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
 import 'package:sudan_design_studio/contour.dart';
 import 'package:sudan_design_studio/editor_engine.dart';
+import 'package:sudan_design_studio/export_sheet.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart' show HomeScreen;
 import 'package:sudan_design_studio/newspaper_hub.dart';
@@ -735,5 +736,42 @@ void main() {
       expect((again.w, again.h), (40, 20));
     });
   });
-}
 
+  test('التصدير: قراءة أرقام الصفحات', () {
+    expect(parsePages('1-3,5', 6), [0, 1, 2, 4]);
+    expect(parsePages('٢، ١', 3), [0, 1]);
+    expect(parsePages('4', 3), isNull);
+    expect(parsePages('3-1', 3), isNull);
+    expect(parsePages('abc', 3), isNull);
+  });
+
+  testWidgets('التصدير: اللوحة ترجع الخيارات المختارة', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ExportOptions? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await showExportSheet(context, 4, 1),
+            child: const Text('افتح'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('افتح'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('JPG'));
+    await tester.tap(find.text('طباعة 300'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('حفظ'));
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(result?.format, 'jpg');
+    expect(result?.dpi, 300);
+    expect(result?.pages, [0, 1, 2, 3]);
+    expect(tester.takeException(), isNull);
+  });
+}

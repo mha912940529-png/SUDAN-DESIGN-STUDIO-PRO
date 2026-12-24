@@ -11,12 +11,14 @@ import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
 import 'background_manager.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
+import 'export_sheet.dart';
 import 'font_manager.dart';
 import 'newspaper_hub.dart';
 import 'newspaper_info.dart';
@@ -33,8 +35,8 @@ const _blue = Color(0xFF0F52D9);
 const _soft = Color(0xFFEDF2FD);
 const _navy = Color(0xFF0B2A6F);
 
-Uint8List _toJpg(Uint8List png) =>
-    img.encodeJpg(img.decodePng(png)!, quality: 92);
+Uint8List _toJpg((Uint8List, int) job) =>
+    img.encodeJpg(img.decodePng(job.$1)!, quality: job.$2);
 
 class NewspaperStudio extends StatefulWidget {
   const NewspaperStudio({super.key, this.template, this.name});
@@ -650,7 +652,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     });
   }
 
-  Future<Uint8List> _capture() async {
+  Future<Uint8List> _capture([double pixelRatio = 3]) async {
     for (final item in _doc.items) {
       final e = item as Json;
       if (e['type'] == 'image') {
@@ -660,39 +662,78 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     await WidgetsBinding.instance.endOfFrame;
     final boundary =
         _canvas.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3);
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     return data!.buffer.asUint8List();
   }
 
   // الصفحة بدون لون الخلفية
-  Future<Uint8List> _captureClear() async {
+  Future<Uint8List> _captureClear([double pixelRatio = 3]) async {
     setState(() => _clear = true);
     try {
-      return await _capture();
+      return await _capture(pixelRatio);
     } finally {
       if (mounted) setState(() => _clear = false);
     }
   }
 
-  Future<Uint8List> _pdf() async {
+  // يلتقط الصفحات المطلوبة واحدة واحدة ثم يعود للصفحة الحالية
+  Future<List<Uint8List>> _render(List<int> pages,
+      {double pixelRatio = 3, bool clear = false, int? jpg}) async {
     final current = _doc.page;
+    // حد أقصى للضلع حتى لا تنفد الذاكرة في المقاسات الكبيرة
+    final ratio = min(pixelRatio, 5000 / max(_doc.w, _doc.h));
+    final out = <Uint8List>[];
+    try {
+      for (final i in pages) {
+        setState(() {
+          _doc.page = i;
+          _sel = null;
+        });
+        final png =
+            clear ? await _captureClear(ratio) : await _capture(ratio);
+        out.add(jpg == null ? png : await compute(_toJpg, (png, jpg)));
+      }
+    } finally {
+      if (mounted) setState(() => _doc.page = current);
+    }
+    return out;
+  }
+
+  Future<Uint8List> _pdf(
+      {List<int>? pages, double pixelRatio = 3, int? jpg}) async {
+    final images = await _render(
+        pages ?? [for (var i = 0; i < _doc.pages.length; i++) i],
+        pixelRatio: pixelRatio,
+        jpg: jpg);
     final pdf = pw.Document();
-    for (var i = 0; i < _doc.pages.length; i++) {
-      setState(() {
-        _doc.page = i;
-        _sel = null;
-      });
-      final png = await _capture();
+    for (final bytes in images) {
       pdf.addPage(pw.Page(
         pageFormat: PdfPageFormat(_doc.w, _doc.h),
         margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.fill),
+        build: (_) => pw.Image(pw.MemoryImage(bytes), fit: pw.BoxFit.fill),
       ));
     }
-    if (mounted) setState(() => _doc.page = current);
     return pdf.save();
+  }
+
+  Future<void> _showPdf(Uint8List bytes) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('معاينة المستند')),
+          body: PdfPreview(
+            build: (_) async => bytes,
+            canChangePageFormat: false,
+            canChangeOrientation: false,
+            canDebug: false,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _output(String kind) async {
@@ -706,35 +747,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       } else if (kind == 'share') {
         await Printing.sharePdf(bytes: await _pdf(), filename: 'newspaper.pdf');
       } else if (kind == 'preview') {
-        final bytes = await _pdf();
-        if (!mounted) return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => Scaffold(
-              appBar: AppBar(title: const Text('معاينة المستند')),
-              body: PdfPreview(
-                build: (_) async => bytes,
-                canChangePageFormat: false,
-                canChangeOrientation: false,
-                canDebug: false,
-              ),
-            ),
-          ),
-        );
-      } else {
-        final bytes = kind == 'png0'
-            ? await _captureClear()
-            : kind == 'pdf'
-            ? await _pdf()
-            : kind == 'jpg'
-                ? await compute(_toJpg, await _capture())
-                : await _capture();
-        final path = await FilePicker.platform
-            .saveFile(
-                fileName: 'newspaper.${kind == 'png0' ? 'png' : kind}',
-                bytes: bytes);
-        if (path != null) _message('تم حفظ الملف');
+        await _showPdf(await _pdf());
       }
     } catch (e) {
       _message('فشل: $e');
@@ -742,13 +755,54 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _export() async {
-    final kind = await _menu('تصدير', [
-      (Icons.picture_as_pdf, 'PDF كل الصفحات', 'pdf'),
-      (Icons.image, 'PNG الصفحة الحالية', 'png'),
-      (Icons.blur_on, 'PNG بخلفية شفافة', 'png0'),
-      (Icons.photo, 'JPG الصفحة الحالية', 'jpg'),
-    ]);
-    if (kind != null) await _output(kind);
+    final o = await showExportSheet(context, _doc.pages.length, _doc.page);
+    if (o == null || !mounted) return;
+    setState(() => _sel = null);
+    try {
+      final ratio = o.dpi / 72;
+      final jpg = o.format == 'jpg' ? o.quality : null;
+      if (o.action == 'preview' || o.format == 'pdf') {
+        // عالية الجودة تبقى PNG داخل PDF، وما دونها JPG لتصغير الملف
+        final bytes = await _pdf(
+            pages: o.pages,
+            pixelRatio: ratio,
+            jpg: o.quality >= 92 ? null : o.quality);
+        if (o.action == 'preview') {
+          await _showPdf(bytes);
+        } else if (o.action == 'share') {
+          await Printing.sharePdf(bytes: bytes, filename: 'newspaper.pdf');
+        } else {
+          final path = await FilePicker.platform
+              .saveFile(fileName: 'newspaper.pdf', bytes: bytes);
+          if (path != null) _message('تم حفظ الملف');
+        }
+        return;
+      }
+      final images = await _render(o.pages,
+          pixelRatio: ratio, clear: o.clear, jpg: jpg);
+      String name(int i) => 'newspaper_page${o.pages[i] + 1}.${o.format}';
+      if (o.action == 'share') {
+        final files = <XFile>[];
+        for (var i = 0; i < images.length; i++) {
+          final path =
+              await ProjectStorage.saveFile('exports', name(i), images[i]);
+          files.add(XFile(path,
+              mimeType: o.format == 'png' ? 'image/png' : 'image/jpeg'));
+        }
+        await Share.shareXFiles(files);
+      } else {
+        var saved = 0;
+        for (var i = 0; i < images.length; i++) {
+          final path = await FilePicker.platform
+              .saveFile(fileName: name(i), bytes: images[i]);
+          if (path == null) break;
+          saved++;
+        }
+        if (saved > 0) _message('حُفظ $saved من ${images.length}');
+      }
+    } catch (e) {
+      _message('فشل التصدير: $e');
+    }
   }
 
   Future<void> _customSize() async {
