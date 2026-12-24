@@ -37,11 +37,29 @@ Future<void> open(WidgetTester tester,
   await tester.pumpAndSettle();
 }
 
+// يفتح قسم الأدوات السفلي ثم يضغط الأداة
+Future<void> tool(WidgetTester tester, String category, String label) async {
+  if (find.text(label).evaluate().isEmpty) {
+    await tester.tap(find.text(category));
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 Future<void> addText(WidgetTester tester, String text) async {
+  await tester.tap(find.text('النصوص'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('فقرة'));
   await tester.tap(find.text('فقرة'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), text);
   await tester.tap(find.text('موافق'));
+  await tester.pumpAndSettle();
+  // نغلق القسم حتى تعود مساحة العمل
+  await tester.tap(find.text('النصوص'));
   await tester.pumpAndSettle();
 }
 
@@ -104,9 +122,9 @@ void main() {
 
   testWidgets('الواجهة: تظهر على شاشة أفقية دون تجاوز', (tester) async {
     await open(tester);
-    expect(find.text('فقرة'), findsOneWidget);
+    expect(find.text('النصوص'), findsOneWidget);
     expect(find.text('خصائص الصفحة'), findsOneWidget);
-    expect(find.text('صفحة جديدة'), findsOneWidget);
+    expect(find.text('الصفحات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -133,18 +151,17 @@ void main() {
 
   testWidgets('الأدوات: إضافة صفحة', (tester) async {
     await open(tester);
-    await tester.tap(find.text('صفحة جديدة'));
+    await tool(tester, 'الصفحات', 'صفحة جديدة');
     await tester.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
   });
 
   testWidgets('الواجهة: الوضع الطولي دون تجاوز', (tester) async {
     await open(tester, const Size(400, 840));
-    expect(find.text('فقرة'), findsOneWidget);
+    expect(find.text('النصوص'), findsOneWidget);
     await tester.tap(find.byTooltip('الخصائص'));
     await tester.pumpAndSettle();
     expect(find.text('خصائص الصفحة'), findsOneWidget);
-    expect(find.text('صفحة جديدة'), findsOneWidget);
     await addText(tester, 'طولي');
     expect(await draft(), contains('طولي'));
     expect(tester.takeException(), isNull);
@@ -382,41 +399,46 @@ void main() {
     expect(out.getPixel(10, 10).a, 255);
   });
 
-  testWidgets('أزرار الجانب تعمل: قلب وشفافية وحجم الخط', (tester) async {
-    await open(tester, const Size(900, 900));
+  testWidgets('أقسام الأدوات تعمل: قلب وحجم الخط وشفافية', (tester) async {
+    await open(tester, const Size(400, 840));
     await addText(tester, 'خبر');
-    Future<void> press(String label) async {
-      await tester.ensureVisible(find.text(label));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-    }
-
-    await press('قلب أفقي');
+    await tool(tester, 'تعديل', 'قلب أفقي');
     expect(await draft(), contains('"flipX":true'));
-    await press('+');
+    await tool(tester, 'الخط', 'خط أكبر');
     expect(await draft(), contains('"size":15'));
-    await press('شفافية');
+    await tool(tester, 'تعديل', 'شفافية');
     await tester.tap(find.text('60%'));
     await tester.pumpAndSettle();
     expect(await draft(), contains('"opacity":0.6'));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('المحرر: لوحتان جانبيتان وكل أزرارهما ظاهرة', (tester) async {
+  testWidgets('المحرر: الأقسام كلها ظاهرة ومساحة التصميم كبيرة',
+      (tester) async {
     await open(tester, const Size(400, 840));
-    expect(tester.getSize(find.byType(InteractiveViewer)).height,
-        greaterThan(520));
+    final canvas = find.byType(InteractiveViewer);
+    expect(tester.getSize(canvas).width, 400);
+    expect(tester.getSize(canvas).height, greaterThan(600));
     for (final label in [
-      'النصوص', 'الصور', 'الأشكال', 'الخطوط', 'الترتيب', 'الإعدادات',
-      'الطبقات', 'قلب أفقي', 'ملاءمة الشاشة', 'حذف الصفحة'
+      'النصوص', 'الخط', 'الصور', 'الأشكال', 'الزخارف', 'الألوان', 'الترتيب',
+      'تعديل', 'العرض', 'الصفحات'
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tools')), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: label);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('عدد الصفحات : 1'));
+    await tool(tester, 'العرض', 'ملء الشاشة');
+    expect(find.text('الصفحات'), findsNothing);
+    expect(tester.getSize(canvas).height, greaterThan(650));
+    await tester.tap(find.byTooltip('ملء الشاشة'));
     await tester.pumpAndSettle();
+    expect(find.text('الصفحات'), findsOneWidget);
+    await tool(tester, 'الصفحات', 'عرض المصغرات');
     expect(find.text('صفحة 1'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   test('القوالب الجديدة: كل الأشكال موجودة والنصوص داخل التصميم', () {

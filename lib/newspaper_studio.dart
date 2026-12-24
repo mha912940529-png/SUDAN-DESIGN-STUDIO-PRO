@@ -48,7 +48,8 @@ class NewspaperStudio extends StatefulWidget {
 }
 
 class _NewspaperStudioState extends State<NewspaperStudio> {
-  bool _panels = true;
+  bool _full = false;
+  String? _cat;
   bool _showPanel = false;
   bool _thumbs = false;
   bool _clear = false;
@@ -584,16 +585,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   void _zoomBy(double factor) =>
       _zoomTo(_zoom.value.getMaxScaleOnAxis() * factor);
 
-  Future<void> _zoomMenu() async {
-    final z = await _menu('تكبير وتصغير', [
-      (Icons.zoom_in, 'تكبير', 1.4),
-      (Icons.zoom_out, 'تصغير', 1 / 1.4),
-      (Icons.fit_screen, 'مناسب للشاشة', 0.0),
-    ]);
-    if (z == null) return;
-    z == 0 ? _zoomTo(1) : _zoomBy(z);
-  }
-
   // ───── الملفات والتصدير ─────
 
   void _newProject() => _apply(() {
@@ -1117,6 +1108,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     }
     setState(() {
       _showPanel = true;
+      _cat = null;
       _tab = e['type'] == 'text' ? 'text' : 'general';
     });
     _message('التدرج في لوحة الخصائص');
@@ -1132,50 +1124,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   void _showTab(String tab) => setState(() {
         _showPanel = true;
+        _cat = null;
         _tab = tab;
       });
 
-  // ───── الرأس وأزرار المشروع ─────
-
-  Widget _header() {
-    return SizedBox(
-      height: 40,
-      child: Row(
-        children: [
-          const SizedBox(width: 6),
-          _icon(Icons.tune, 'الخصائص',
-              () => setState(() => _showPanel = !_showPanel), _showPanel),
-          const SizedBox(width: 4),
-          _icon(Icons.more_vert, 'المزيد', _more),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.history_edu, color: _blue),
-                  const SizedBox(width: 6),
-                  Text('تصميم الصحيفة',
-                      style: FontManager.style(
-                          'Cairo',
-                          const TextStyle(
-                              fontSize: 18,
-                              color: _navy,
-                              fontWeight: FontWeight.w800))),
-                ],
-              ),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back,
-                size: 18, textDirection: TextDirection.ltr),
-            label: const Text('رجوع'),
-          ),
-        ],
-      ),
-    );
-  }
+  // ───── الشريط العلوي ─────
 
   Future<void> _more() async {
     final a = await _menu('المزيد', [
@@ -1184,18 +1137,12 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       (Icons.print, 'طباعة', 'print'),
       (Icons.share, 'مشاركة', 'share'),
       (Icons.settings, 'إعدادات الصفحة', 'settings'),
-      (
-        Icons.view_sidebar,
-        _panels ? 'إخفاء أدوات الجانبين' : 'إظهار أدوات الجانبين',
-        'panels'
-      ),
     ]);
     if (a == 'new') _newProject();
     if (a == 'info') await _editInfo();
     if (a == 'print') await _output('print');
     if (a == 'share') await _output('share');
     if (a == 'settings') await _settings();
-    if (a == 'panels') setState(() => _panels = !_panels);
   }
 
   Future<void> _editInfo() async {
@@ -1225,7 +1172,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             : _blue;
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 1.5),
         child: Material(
           color: primary ? _blue : _panel,
           elevation: 1.5,
@@ -1259,136 +1206,163 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _sel = null;
         });
     return Container(
-      height: 50,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
+      height: 52,
+      margin: const EdgeInsets.fromLTRB(2, 2, 2, 0),
       child: Row(
         children: [
-          _action(Icons.arrow_forward, 'التالي', () => _output('preview'),
-              primary: true),
-          _action(Icons.file_download, 'تصدير', _export),
-          _action(Icons.folder_open, 'فتح', _open),
-          _action(Icons.save, 'حفظ', _save),
-          _action(Icons.redo, 'إعادة',
-              _doc.canRedo ? () => history(_doc.redo) : null),
+          _action(Icons.arrow_back, 'رجوع', () => Navigator.pop(context)),
           _action(Icons.undo, 'تراجع',
               _doc.canUndo ? () => history(_doc.undo) : null),
+          _action(Icons.redo, 'إعادة',
+              _doc.canRedo ? () => history(_doc.redo) : null),
+          _action(Icons.save, 'حفظ', _save),
+          _action(Icons.folder_open, 'فتح', _open),
+          _action(Icons.file_download, 'تصدير', _export),
+          _action(Icons.more_vert, 'المزيد', _more),
+          _action(Icons.arrow_forward, 'التالي', () => _output('preview'),
+              primary: true),
         ],
       ),
     );
   }
 
-  // ───── اللوحتان الجانبيتان ─────
+  // ───── أقسام الأدوات السفلية ─────
 
-  Widget _group(IconData icon, String title, Color color,
-          List<Widget> children) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        decoration: _card,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Container(
-              color: color,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              child: Row(
-                children: [
-                  Icon(icon, size: 16, color: Colors.white),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
+  static const _categories = <(String, String, IconData, int)>[
+    ('text', 'النصوص', Icons.title, 0xFF0F52D9),
+    ('font', 'الخط', Icons.font_download, 0xFF0B2A6F),
+    ('images', 'الصور', Icons.image, 0xFF6A1FD0),
+    ('shapes', 'الأشكال', Icons.category, 0xFF13803A),
+    ('decor', 'الزخارف', Icons.auto_awesome, 0xFFC26E00),
+    ('colors', 'الألوان', Icons.palette, 0xFF0F7C8C),
+    ('order', 'الترتيب', Icons.layers, 0xFF6A1FD0),
+    ('item', 'تعديل', Icons.settings, 0xFF13803A),
+    ('view', 'العرض', Icons.zoom_out_map, 0xFF0F52D9),
+    ('pages', 'الصفحات', Icons.auto_stories, 0xFFC26E00),
+  ];
+
+  Widget _tool(IconData icon, String label, VoidCallback onTap,
+          {bool active = false, Color color = _blue}) =>
+      Material(
+        color: active ? _blue : _soft,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            width: 72,
+            height: 58,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 24, color: active ? Colors.white : color),
+                const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        style: TextStyle(
                             fontSize: 11,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold)),
+                            fontWeight: FontWeight.w700,
+                            color: active ? Colors.white : _navy)),
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(3),
-              child: Column(children: children),
-            ),
-          ],
-        ),
-      );
-
-  Widget _item(IconData icon, String label, VoidCallback onTap,
-          {bool active = false}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 3),
-        child: Material(
-          color: active ? _blue : _soft,
-          borderRadius: BorderRadius.circular(9),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: onTap,
-            child: SizedBox(
-              height: 30,
-              child: Row(
-                children: [
-                  const SizedBox(width: 4),
-                  Icon(icon, size: 15, color: active ? Colors.white : _blue),
-                  const SizedBox(width: 3),
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: active ? Colors.white : _navy)),
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       );
 
-  Widget _side(List<Widget> groups, double width) => SizedBox(
-        width: width,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-          child: Column(children: groups),
-        ),
-      );
+  void _text(void Function(Json) change) =>
+      _needSelection((t) => _change(() => change(t)), 'text');
 
-  List<Widget> _contentGroups() => [
-        _group(Icons.title, 'النصوص', _blue, [
-          _item(Icons.notes, 'فقرة', _addText),
-          _item(Icons.short_text, 'عنوان',
+  List<Widget> _fontTools() {
+    final e = _sel?['type'] == 'text' ? _sel : null;
+    Widget style(IconData icon, String label, String key) => _tool(
+        icon, label, () => _text((t) => t[key] = t[key] != true),
+        active: e?[key] == true);
+    Widget align(IconData icon, String label, String value) => _tool(
+        icon, label, () => _text((t) => t['align'] = value),
+        active: e?['align'] == value);
+    void size(double step) => _text((t) =>
+        t['size'] = (num_(t, 'size', 14) + step).clamp(6.0, 150.0).toDouble());
+    void spacing(double step) => _text((t) => t['spacing'] =
+        (num_(t, 'spacing', 1.5) + step).clamp(1.0, 3.0).toDouble());
+    return [
+      _tool(Icons.expand_more, e?['font'] as String? ?? 'نوع الخط',
+          () => _needSelection(_pickFont, 'text')),
+      _tool(Icons.text_increase, 'خط أكبر', () => size(1)),
+      _tool(Icons.text_decrease,
+          e == null ? 'خط أصغر' : 'أصغر (${num_(e, 'size').round()})',
+          () => size(-1)),
+      style(Icons.format_bold, 'غامق', 'bold'),
+      style(Icons.format_italic, 'مائل', 'italic'),
+      style(Icons.format_underline, 'تحته خط', 'underline'),
+      for (final c in const [
+        (0xFF000000, 'أسود'),
+        (0xFF0F52D9, 'أزرق'),
+        (0xFFD92D20, 'أحمر'),
+        (0xFF13803A, 'أخضر'),
+      ])
+        _tool(Icons.circle, c.$2, () => _text((t) => t['color'] = c.$1),
+            color: Color(c.$1)),
+      _tool(Icons.palette, 'لون النص',
+          () => _needSelection((_) => _colors(), 'text')),
+      align(Icons.format_align_right, 'يمين', 'right'),
+      align(Icons.format_align_center, 'وسط', 'center'),
+      align(Icons.format_align_left, 'يسار', 'left'),
+      align(Icons.format_align_justify, 'ضبط', 'justify'),
+      _tool(Icons.density_small, 'سطور أقرب', () => spacing(-0.1)),
+      _tool(Icons.density_large, 'سطور أبعد', () => spacing(0.1)),
+    ];
+  }
+
+  List<Widget> _tools(String category) {
+    void zoom(double factor) => _zoomBy(factor);
+    void pages(VoidCallback fn) => _apply(() {
+          fn();
+          _sel = null;
+        });
+    void go(int page) {
+      if (page >= 0 && page < _doc.pages.length) _goPage(page);
+    }
+
+    return switch (category) {
+      'text' => [
+          _tool(Icons.notes, 'فقرة', _addText),
+          _tool(Icons.short_text, 'عنوان',
               () => _subtitle('العنوان', 20, 0xFF000000)),
-          _item(Icons.title, 'مانشيت',
+          _tool(Icons.title, 'مانشيت',
               () => _subtitle('المانشيت', 34, 0xFFC0392B)),
-          _item(Icons.chat_bubble_outline, 'تعليق',
+          _tool(Icons.chat_bubble_outline, 'تعليق',
               () => _subtitle('التعليق', 10, 0xFF444444, caption: true)),
-          _item(Icons.view_column, 'أعمدة', _columns),
-          _item(Icons.newspaper, 'قوالب نصية', _titles),
-        ]),
-        _group(Icons.image, 'الصور', const Color(0xFF6A1FD0), [
-          _item(Icons.add_photo_alternate, 'إضافة صورة', _images),
-          _item(Icons.photo_camera, 'الكاميرا', _camera),
-          _item(Icons.crop, 'قص الصورة', _crop),
-          _item(Icons.auto_fix_high, 'إزالة الخلفية',
+          _tool(Icons.edit, 'تعديل النص',
+              () => _needSelection(_editText, 'text')),
+          _tool(Icons.view_column, 'أعمدة', _columns),
+          _tool(Icons.newspaper, 'قوالب نصية', _titles),
+          _tool(Icons.badge, 'الترويسة', _editInfo),
+        ],
+      'font' => _fontTools(),
+      'images' => [
+          _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
+          _tool(Icons.photo_camera, 'الكاميرا', _camera),
+          _tool(Icons.crop, 'قص الصورة', _crop),
+          _tool(Icons.auto_fix_high, 'إزالة الخلفية',
               () => _needSelection(_removeWhite, 'image')),
-        ]),
-        _group(Icons.category, 'الأشكال', const Color(0xFF13803A), [
-          _item(Icons.crop_square, 'مستطيل', () => _addShape('rect')),
-          _item(Icons.circle_outlined, 'دائرة', () => _addShape('circle')),
-          _item(Icons.change_history, 'مثلث', () => _addShape('triangle')),
-          _item(Icons.horizontal_rule, 'خطوط', _lines),
-          _item(Icons.interests, 'كل الأشكال', _shapes),
-        ]),
-        _group(Icons.auto_awesome, 'الزخارف', const Color(0xFFE08600), [
-          _item(Icons.filter_frames, 'إطارات', _frames),
-          _item(Icons.wallpaper, 'خلفيات', _backdrops),
-          _item(Icons.emoji_emotions, 'إيموجي', _emoji),
-          _item(
+        ],
+      'shapes' => [
+          _tool(Icons.crop_square, 'مستطيل', () => _addShape('rect')),
+          _tool(Icons.circle_outlined, 'دائرة', () => _addShape('circle')),
+          _tool(Icons.change_history, 'مثلث', () => _addShape('triangle')),
+          _tool(Icons.horizontal_rule, 'خطوط', _lines),
+          _tool(Icons.interests, 'كل الأشكال', _shapes),
+        ],
+      'decor' => [
+          _tool(Icons.filter_frames, 'إطارات', _frames),
+          _tool(Icons.wallpaper, 'خلفيات', _backdrops),
+          _tool(Icons.emoji_emotions, 'إيموجي', _emoji),
+          _tool(
               Icons.brush,
               'رسم حر',
               () => setState(() {
@@ -1396,120 +1370,229 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                     _sel = null;
                   }),
               active: _drawing),
-        ]),
-        _group(Icons.palette, 'الألوان', const Color(0xFF0F7C8C), [
-          _item(Icons.format_paint, 'ألوان وخلفية', _colors),
-          _item(Icons.gradient, 'تدرج لوني', _gradient),
-        ]),
-      ];
-
-  Widget _fontCard() {
-    final e = _sel?['type'] == 'text' ? _sel : null;
-    void text(void Function(Json) change) =>
-        _needSelection((t) => _change(() => change(t)), 'text');
-    Widget mini(Widget child, VoidCallback onTap, [bool active = false]) =>
-        Expanded(
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              height: 26,
-              margin: const EdgeInsets.all(1),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  color: active ? _blue : _soft,
-                  borderRadius: BorderRadius.circular(7)),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(
-                    color: active ? Colors.white : _navy,
-                    fontWeight: FontWeight.w800),
-                child: child,
-              ),
-            ),
-          ),
-        );
-    Widget letter(String label, String key) =>
-        mini(Text(label), () => text((t) => t[key] = t[key] != true),
-            e?[key] == true);
-    return _group(Icons.font_download, 'الخطوط', _navy, [
-      _item(Icons.expand_more, e?['font'] as String? ?? 'الخط',
-          () => _needSelection(_pickFont, 'text')),
-      Row(children: [
-        mini(const Text('−'), () => text((t) {
-              t['size'] = max(6.0, num_(t, 'size') - 1);
-            })),
-        Expanded(
-          child: Text(e == null ? '—' : '${num_(e, 'size').round()}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: _navy, fontSize: 12)),
-        ),
-        mini(const Text('+'), () => text((t) {
-              t['size'] = min(150.0, num_(t, 'size') + 1);
-            })),
-      ]),
-      Row(children: [
-        letter('B', 'bold'),
-        letter('I', 'italic'),
-        letter('U', 'underline'),
-      ]),
-      Row(children: [
-        for (final c in const [0xFF000000, 0xFF0F52D9, 0xFFD92D20, 0xFF13803A])
-          Expanded(
-            child: InkWell(
-              onTap: () => text((t) => t['color'] = c),
-              child: Container(
-                height: 17,
-                margin: const EdgeInsets.all(2),
-                decoration:
-                    BoxDecoration(color: Color(c), shape: BoxShape.circle),
-              ),
-            ),
-          ),
-      ]),
-      _item(Icons.palette, 'لون النص',
-          () => _needSelection((_) => _colors(), 'text')),
-    ]);
-  }
-
-  List<Widget> _controlGroups() => [
-        _fontCard(),
-        _group(Icons.layers, 'الترتيب', const Color(0xFF6A1FD0), [
-          _item(Icons.arrow_upward, 'للأمام', () => _order((i) => i + 1)),
-          _item(Icons.arrow_downward, 'للخلف', () => _order((i) => i - 1)),
-          _item(Icons.align_horizontal_center, 'محاذاة', _arrange),
-          _item(Icons.near_me, 'تحديد', () => setState(() => _drawing = false),
+        ],
+      'colors' => [
+          _tool(Icons.format_paint, 'ألوان وخلفية', _colors),
+          _tool(Icons.gradient, 'تدرج لوني', _gradient),
+        ],
+      'order' => [
+          _tool(Icons.arrow_upward, 'للأمام', () => _order((i) => i + 1)),
+          _tool(Icons.arrow_downward, 'للخلف', () => _order((i) => i - 1)),
+          _tool(Icons.flip_to_front, 'إلى المقدمة',
+              () => _order((_) => _doc.items.length - 1)),
+          _tool(Icons.flip_to_back, 'إلى الآخر', () => _order((_) => 0)),
+          _tool(Icons.align_horizontal_center, 'محاذاة', _arrange),
+          _tool(Icons.near_me, 'تحديد', () => setState(() => _drawing = false),
               active: !_drawing),
-        ]),
-        _group(Icons.settings, 'الإعدادات', const Color(0xFF13803A), [
-          _item(Icons.opacity, 'شفافية', () => _needSelection((_) => _opacity())),
-          _item(
+          _tool(Icons.layers_outlined, 'طبقات العناصر',
+              () => _showTab('layers')),
+        ],
+      'item' => [
+          _tool(Icons.opacity, 'شفافية',
+              () => _needSelection((_) => _opacity())),
+          _tool(
               Icons.crop_rotate,
               'تدوير',
               () => _needSelection((e) => _change(
                   () => e['angle'] = (num_(e, 'angle') + 90) % 360))),
-          _item(
+          _tool(
               Icons.flip,
               'قلب أفقي',
               () => _needSelection(
                   (e) => _change(() => e['flipX'] = e['flipX'] != true))),
-          _item(
+          _tool(
               Icons.swap_vert,
               'قلب عمودي',
               () => _needSelection(
                   (e) => _change(() => e['flipY'] = e['flipY'] != true))),
-          _item(Icons.lock, 'قفل / فتح', _lock,
+          _tool(Icons.lock, 'قفل / فتح', _lock,
               active: _sel?['locked'] == true),
-          _item(
+          _tool(
               Icons.copy,
               'نسخ',
               () => _needSelection(
                   (e) => _apply(() => _sel = _doc.duplicate(e)))),
-          _item(Icons.delete, 'حذف', () => _needSelection(_delete)),
-        ]),
-        _group(Icons.layers, 'الطبقات', const Color(0xFFE08600), [
-          _item(Icons.layers_outlined, 'طبقات العناصر',
-              () => _showTab('layers')),
-        ]),
-      ];
+          _tool(Icons.delete, 'حذف', () => _needSelection(_delete),
+              color: const Color(0xFFD92D20)),
+          _tool(Icons.tune, 'كل الخصائص', () => _showTab('general')),
+        ],
+      'view' => [
+          _tool(Icons.zoom_in, 'تكبير', () => zoom(1.25)),
+          _tool(Icons.zoom_out, 'تصغير', () => zoom(1 / 1.25)),
+          _tool(Icons.fit_screen, 'ملاءمة الشاشة', () => _zoomTo(1)),
+          _tool(Icons.width_full, 'ملاءمة العرض', _fitWidth),
+          _tool(Icons.fullscreen, 'ملء الشاشة', _toggleFull),
+          _tool(Icons.grid_on, 'شبكة', () => setState(() => _grid = !_grid),
+              active: _grid),
+          _tool(Icons.view_week, 'أدلة الأعمدة', _cycleGuides,
+              active: _guides > 0),
+          _tool(Icons.aspect_ratio, 'مقاس الصفحة', _pageSize),
+          _tool(Icons.visibility, 'معاينة', () => _output('preview')),
+        ],
+      _ => [
+          _tool(Icons.add, 'صفحة جديدة', () => pages(_doc.addPage)),
+          _tool(Icons.copy_all, 'نسخ الصفحة',
+              () => pages(_doc.duplicatePage)),
+          _tool(Icons.delete_outline, 'حذف الصفحة', () {
+            if (_doc.pages.length == 1) {
+              _message('لا يمكن حذف الصفحة الوحيدة');
+            } else {
+              pages(_doc.removePage);
+            }
+          }, color: const Color(0xFFD92D20)),
+          _tool(Icons.first_page, 'الأولى', () => go(0)),
+          _tool(Icons.last_page, 'الأخيرة', () => go(_doc.pages.length - 1)),
+          _tool(Icons.view_carousel, 'عرض المصغرات',
+              () => setState(() => _thumbs = !_thumbs),
+              active: _thumbs),
+        ],
+    };
+  }
+
+  void _fitWidth() {
+    final fit = min((_view.width - 8) / (_doc.w + 16),
+        (_view.height - 8) / (_doc.h + 16));
+    if (fit > 0) _zoomTo((_view.width - 8) / (_doc.w + 16) / fit);
+  }
+
+  void _toggleFull() {
+    setState(() {
+      _full = !_full;
+      _cat = null;
+      _showPanel = false;
+    });
+    _zoomTo(1);
+  }
+
+  // صف التحكم السريع: ملء الشاشة، التنقل بين الصفحات، الخصائص
+  Widget _quickBar() {
+    void go(int page) {
+      if (page >= 0 && page < _doc.pages.length) _goPage(page);
+    }
+
+    Widget nav(IconData icon, String tip, int page) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: IconButton(
+              tooltip: tip,
+              onPressed: () => go(page),
+              icon: Icon(icon, color: _blue, size: 28)),
+        );
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          IconButton(
+              tooltip: 'ملء الشاشة',
+              onPressed: _toggleFull,
+              icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen,
+                  color: _blue, size: 28)),
+          const Spacer(),
+          nav(Icons.chevron_right, 'السابقة', _doc.page - 1),
+          Text('${_doc.page + 1} / ${_doc.pages.length}',
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                  color: _navy, fontSize: 15, fontWeight: FontWeight.w800)),
+          nav(Icons.chevron_left, 'التالية', _doc.page + 1),
+          const Spacer(),
+          IconButton(
+              tooltip: 'الخصائص',
+              onPressed: () => setState(() {
+                    _showPanel = !_showPanel;
+                    _cat = null;
+                  }),
+              icon: const Icon(Icons.tune, color: _blue, size: 26)),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolPanel(bool portrait) => Container(
+        key: const ValueKey('tools'),
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+        padding: const EdgeInsets.all(6),
+        decoration: _card,
+        constraints: BoxConstraints(maxHeight: portrait ? 136 : 74),
+        child: SingleChildScrollView(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: _tools(_cat!),
+          ),
+        ),
+      );
+
+  Widget _thumbStrip(bool portrait) => Container(
+        height: portrait ? 80 : 56,
+        margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+        padding: const EdgeInsets.all(3),
+        decoration: _card,
+        child: ReorderableListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: _doc.pages.length,
+          itemBuilder: (_, i) => _thumbnail(i),
+          onReorder: (from, to) => _apply(() {
+            _doc.movePage(from, to > from ? to - 1 : to);
+            _sel = null;
+          }),
+        ),
+      );
+
+  Widget _categoryBar(bool portrait) {
+    Widget chip((String, String, IconData, int) c) {
+      final open = _cat == c.$1;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Material(
+            color: open ? Color(c.$4) : _panel,
+            elevation: 1.5,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() {
+                _cat = open ? null : c.$1;
+                _showPanel = false;
+              }),
+              child: SizedBox(
+                height: 52,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(c.$3,
+                        size: 23, color: open ? Colors.white : Color(c.$4)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(c.$2,
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: open ? Colors.white : _navy)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // مرفوع عن حافة الشاشة ليسهل لمسه بالإصبع
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4, 0, 4, portrait ? 12 : 4),
+      child: portrait
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(children: [for (final c in _categories.take(5)) chip(c)]),
+                Row(children: [for (final c in _categories.skip(5)) chip(c)]),
+              ],
+            )
+          : Row(children: [for (final c in _categories) chip(c)]),
+    );
+  }
 
   // ───── لوحة الخصائص ─────
 
@@ -2060,143 +2143,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  Widget _barButton(IconData icon, String label, VoidCallback onTap,
-          {Color? color, bool active = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Material(
-          color: color ?? (active ? _blue : _soft),
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-              child: Row(
-                children: [
-                  Icon(icon,
-                      size: 17,
-                      color: color != null || active ? Colors.white : _blue),
-                  const SizedBox(width: 4),
-                  Text(label,
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: color != null || active
-                              ? Colors.white
-                              : _navy)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-  Widget _bar(List<Widget> children) => Container(
-        height: 38,
-        margin: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-        padding: const EdgeInsets.all(3),
-        decoration: _card,
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(mainAxisSize: MainAxisSize.min, children: children),
-          ),
-        ),
-      );
-
-  Widget _viewBar() => _bar([
-        _icon(Icons.zoom_out, 'تصغير', () => _zoomBy(1 / 1.25)),
-        ValueListenableBuilder<Matrix4>(
-          valueListenable: _zoom,
-          builder: (_, m, __) => SizedBox(
-            width: 44,
-            child: Text('${(m.getMaxScaleOnAxis() * 100).round()}%',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, color: _navy)),
-          ),
-        ),
-        _icon(Icons.zoom_in, 'تكبير', () => _zoomBy(1.25)),
-        const SizedBox(width: 8),
-        _barButton(Icons.grid_on, 'شبكة', () => setState(() => _grid = !_grid),
-            active: _grid),
-        _barButton(Icons.visibility, 'معاينة', () => _output('preview')),
-        _barButton(Icons.fit_screen, 'ملاءمة الشاشة', () => _zoomTo(1),
-            color: _blue),
-      ]);
-
-  Widget _pagesBar(bool portrait) {
-    void pages(VoidCallback fn) => _apply(() {
-          fn();
-          _sel = null;
-        });
-    void go(int page) {
-      if (page >= 0 && page < _doc.pages.length) _goPage(page);
-    }
-
-    // أسهم التنقل بلا انعكاس حتى تشير «السابقة» إلى اليمين
-    Widget nav(IconData icon, String tip, int page) => Directionality(
-          textDirection: TextDirection.ltr,
-          child: _icon(icon, tip, () => go(page)),
-        );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_thumbs)
-          Container(
-            height: portrait ? 84 : 60,
-            margin: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-            padding: const EdgeInsets.all(3),
-            decoration: _card,
-            child: Row(
-              children: [
-                Expanded(
-                  child: ReorderableListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _doc.pages.length,
-                    itemBuilder: (_, i) => _thumbnail(i),
-                    onReorder: (from, to) => pages(
-                        () => _doc.movePage(from, to > from ? to - 1 : to)),
-                  ),
-                ),
-                _icon(Icons.copy_all, 'نسخ الصفحة',
-                    () => pages(_doc.duplicatePage)),
-              ],
-            ),
-          ),
-        _bar([
-          _barButton(Icons.delete_outline, 'حذف الصفحة', () {
-            if (_doc.pages.length == 1) {
-              _message('لا يمكن حذف الصفحة الوحيدة');
-            } else {
-              pages(_doc.removePage);
-            }
-          }, color: const Color(0xFFD92D20)),
-          _barButton(Icons.add, 'صفحة جديدة', () => pages(_doc.addPage),
-              color: _blue),
-          _barButton(
-              Icons.description,
-              'عدد الصفحات : ${_doc.pages.length}',
-              () => setState(() => _thumbs = !_thumbs),
-              active: _thumbs),
-          nav(Icons.keyboard_double_arrow_right, 'الأولى', 0),
-          const SizedBox(width: 2),
-          nav(Icons.chevron_right, 'السابقة', _doc.page - 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text('${_doc.page + 1} / ${_doc.pages.length}',
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(
-                    color: _navy, fontWeight: FontWeight.w800)),
-          ),
-          nav(Icons.chevron_left, 'التالية', _doc.page + 1),
-          const SizedBox(width: 2),
-          nav(Icons.keyboard_double_arrow_left, 'الأخيرة', _doc.pages.length - 1),
-        ]),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     _loadContours();
@@ -2222,7 +2168,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                         );
                       },
                     );
-    final side = (size.width * 0.21).clamp(72.0, 100.0);
     return Theme(
       data: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: _blue),
@@ -2234,17 +2179,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         body: SafeArea(
           child: Column(
             children: [
-              _header(),
-              _actions(),
+              if (!_full) _actions(),
               Expanded(
                 child: Row(
                   textDirection: TextDirection.ltr,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_panels) _side(_contentGroups(), side),
                     Expanded(child: canvas),
-                    if (_panels) _side(_controlGroups(), side),
-                    if (!portrait)
+                    if (!portrait && !_full)
                       _properties(width: min(200, size.width * 0.23)),
                   ],
                 ),
@@ -2253,8 +2195,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 _properties(height: min(240, size.height * 0.28)),
                 const SizedBox(height: 3),
               ],
-              _viewBar(),
-              _pagesBar(portrait),
+              _quickBar(),
+              if (_thumbs) _thumbStrip(portrait),
+              if (_cat != null) _toolPanel(portrait),
+              if (!_full) _categoryBar(portrait),
             ],
           ),
         ),
