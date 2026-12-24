@@ -294,6 +294,7 @@ class _PaperGalleryState extends State<PaperGallery> {
   static const _own = 'paper_tpl_';
   SharedPreferences? _prefs;
   String _filter = 'all';
+  String _query = '';
   // تُبنى معاينات قوالب المستخدم مرة واحدة
   final _mine = <String, NewsDoc>{};
   Set<String> _favorites = {};
@@ -374,9 +375,10 @@ class _PaperGalleryState extends State<PaperGallery> {
     ];
     final shown = [
       for (final t in all)
-        if (_filter == 'all' ||
-            (_filter == 'mine' && t.$4) ||
-            (_filter == 'fav' && _favorites.contains(t.$1)))
+        if (t.$1.contains(_query) &&
+            (_filter == 'all' ||
+                (_filter == 'mine' && t.$4) ||
+                (_filter == 'fav' && _favorites.contains(t.$1))))
           t,
     ];
     return _light(Scaffold(
@@ -386,6 +388,14 @@ class _PaperGalleryState extends State<PaperGallery> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: TextField(
+              decoration: const InputDecoration(
+                  hintText: 'ابحث عن قالب', prefixIcon: Icon(Icons.search)),
+              onChanged: (v) => setState(() => _query = v.trim()),
+            ),
+          ),
           Wrap(
             spacing: 8,
             children: [
@@ -405,7 +415,9 @@ class _PaperGalleryState extends State<PaperGallery> {
             Padding(
               padding: const EdgeInsets.all(30),
               child: Text(
-                  _filter == 'mine'
+                  _query.isNotEmpty
+                      ? 'لا يوجد قالب بهذا الاسم'
+                      : _filter == 'mine'
                       ? 'احفظ قالبك من المحرر: المزيد ثم «حفظ كقالب»'
                       : 'اضغط النجمة على أي قالب لإضافته هنا',
                   textAlign: TextAlign.center),

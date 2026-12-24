@@ -2072,9 +2072,34 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         _heading('تدرج الألوان'),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: _toggle(e, 'gradient', Icons.gradient, 'تدرج لونين'),
+          child: _toggle(e, 'gradient', Icons.gradient, 'تدرج لوني'),
         ),
         if (e['gradient'] == true) ...[
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final t in const {
+                'linear': 'خطي',
+                'radial': 'دائري',
+                'sweep': 'زاوي',
+              }.entries)
+                ChoiceChip(
+                  label: Text(t.value),
+                  selected: (e['gradType'] ?? 'linear') == t.key,
+                  onSelected: (_) => _change(() => e['gradType'] = t.key),
+                ),
+              FilterChip(
+                label: const Text('لون ثالث'),
+                selected: e['color3'] != null,
+                onSelected: (on) => _change(() =>
+                    on ? e['color3'] = 0xFFFFC107 : e.remove('color3')),
+              ),
+            ],
+          ),
+          if (e['color3'] != null) ...[
+            _heading('اللون الأوسط'),
+            _swatches(e, 'color3'),
+          ],
           _heading('اللون الثاني'),
           _swatches(e, 'color2'),
           _slider(e, 'gradAngle', 'اتجاه التدرج', 0, 360, 90),
@@ -2308,6 +2333,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       _slider(e, 'h', 'ارتفاع المربع', 12, _doc.h, 100),
       _slider(e, 'stretch', 'عرض الحروف', 0.5, 2.5, 1),
       _slider(e, 'spacing', 'تباعد الأسطر', 0.8, 3, 1.5),
+      _slider(e, 'wordSpace', 'تباعد الكلمات (أضعاف)', 0.5, 3, 1),
+      _slider(e, 'paraGap', 'تباعد الفقرات', 0, 40, 0),
+      _slider(e, 'pad', 'الهامش الداخلي', 0, 40, 0),
+      if (!RegExp('[\u0600-\u06FF]').hasMatch(e['text'] as String))
+        _slider(e, 'letterSpacing', 'تباعد الحروف', -2, 20, 0),
       _heading('الاتجاه'),
       _slider(e, 'angle', 'زاوية الدوران', -180, 360, 0),
       Wrap(

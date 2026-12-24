@@ -46,6 +46,8 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
   return result;
 }
 
+final _arabic = RegExp('[\u0600-\u06FF]');
+
 TextStyle _styleOf(Json e) => FontManager.style(
       e['font'] as String,
       TextStyle(
@@ -56,6 +58,10 @@ TextStyle _styleOf(Json e) => FontManager.style(
             ? FontWeight.w700
             : FontWeight.values[((e['weight'] ?? 400) as int) ~/ 100 - 1],
         fontStyle: e['italic'] == true ? FontStyle.italic : FontStyle.normal,
+        // تباعد الحروف يقطع اتصال العربية، فهو للنص اللاتيني فقط
+        letterSpacing: _arabic.hasMatch(e['text'] as String)
+            ? null
+            : num_(e, 'letterSpacing'),
         decoration: TextDecoration.combine([
           if (e['underline'] == true) TextDecoration.underline,
           if (e['strike'] == true) TextDecoration.lineThrough,
@@ -70,7 +76,14 @@ FlowPainter _flowOf(Json e, List<dynamic> items, TextStyle style,
       style: style,
       align: e['align'] as String,
       lineHeight: num_(e, 'size') * num_(e, 'spacing', 1.5),
-      obstacles: e['wrap'] == true ? _obstacles(e, items) : const [],
+      obstacles: e['wrap'] == true
+          ? [
+              for (final o in _obstacles(e, items))
+                o.shift(Offset(-num_(e, 'pad'), -num_(e, 'pad')))
+            ]
+          : const [],
+      wordSpace: num_(e, 'wordSpace', 1),
+      paragraphGap: num_(e, 'paraGap'),
       showOverflow: selected,
       stretch: num_(e, 'stretch', 1),
       ltr: e['dir'] == 'ltr',
@@ -81,7 +94,8 @@ FlowPainter _flowOf(Json e, List<dynamic> items, TextStyle style,
 
 // عدد الكلمات التي يتسع لها مربع النص
 int fittedWords(Json e, List<dynamic> items) => _flowOf(e, items, _styleOf(e))
-    .layout(Size(num_(e, 'w'), num_(e, 'h')))
+    .layout(Size(max(1.0, num_(e, 'w') - num_(e, 'pad') * 2),
+        max(1.0, num_(e, 'h') - num_(e, 'pad') * 2)))
     .placed;
 
 Widget _inner(Json e, List<dynamic> items, bool selected) {
@@ -94,7 +108,9 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
       final outline = num_(e, 'outline');
       return ColoredBox(
         color: Color((e['bg'] ?? 0) as int),
-        child: Stack(
+        child: Padding(
+          padding: EdgeInsets.all(num_(e, 'pad')),
+          child: Stack(
           fit: StackFit.expand,
           children: [
             // حدود الحروف تُرسم تحت النص
@@ -106,6 +122,7 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
                   fontSize: style.fontSize,
                   fontWeight: style.fontWeight,
                   fontStyle: style.fontStyle,
+                  letterSpacing: style.letterSpacing,
                   foreground: Paint()
                     ..style = PaintingStyle.stroke
                     ..strokeWidth = outline * 2
@@ -116,6 +133,7 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
               ),
             _gradient(e, CustomPaint(painter: flow(style))),
           ],
+        ),
         ),
       );
     case 'image':
@@ -162,20 +180,29 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
   return (Alignment(-end.x, -end.y), end);
 }
 
-// يلون المحتوى بتدرج من لونين
+// خطي أو دائري أو زاوي، بلونين أو ثلاثة
+Gradient gradientOf(Json e, Alignment begin, Alignment end) {
+  final colors = [
+    Color(e['color'] as int),
+    if (e['color3'] != null) Color(e['color3'] as int),
+    Color((e['color2'] ?? 0xFF2D7FF9) as int),
+  ];
+  return switch (e['gradType']) {
+    'radial' => RadialGradient(colors: colors, radius: 0.75),
+    'sweep' => SweepGradient(
+        colors: [...colors, colors.first],
+        transform: GradientRotation(num_(e, 'gradAngle', 90) * pi / 180)),
+    _ => LinearGradient(begin: begin, end: end, colors: colors),
+  };
+}
+
+// يلون المحتوى بالتدرج
 Widget _gradient(Json e, Widget child) {
   if (e['gradient'] != true) return child;
   final (begin, end) = _direction(num_(e, 'gradAngle', 90));
   return ShaderMask(
     blendMode: BlendMode.srcIn,
-    shaderCallback: (rect) => LinearGradient(
-      begin: begin,
-      end: end,
-      colors: [
-        Color(e['color'] as int),
-        Color((e['color2'] ?? 0xFF2D7FF9) as int),
-      ],
-    ).createShader(rect),
+    shaderCallback: (rect) => gradientOf(e, begin, end).createShader(rect),
     child: child,
   );
 }
@@ -262,7 +289,11 @@ class FlowPainter extends CustomPainter {
     this.columns = 1,
     this.gap = 12,
     this.rule = false,
+    this.wordSpace = 1,
+    this.paragraphGap = 0,
   });
+
+  final double wordSpace, paragraphGap;
 
   final String text;
   final TextStyle style;
@@ -303,7 +334,7 @@ class FlowPainter extends CustomPainter {
     final count = max(1, columns);
     final columnWidth = max(1.0, (width - gap * (count - 1)) / count);
     final fontSize = style.fontSize!;
-    final space = fontSize * 0.27;
+    final space = fontSize * 0.27 * wordSpace;
     final result = <(TextPainter, Offset)>[];
     var column = 0;
     var y = 0.0;
@@ -320,7 +351,10 @@ class FlowPainter extends CustomPainter {
               overflow: overflow
             );
 
+    var first = true;
     for (final paragraph in text.split('\n')) {
+      if (!first && y > 0) y += paragraphGap;
+      first = false;
       final tokens = _tokens(paragraph);
       final words = [
         for (final t in tokens)

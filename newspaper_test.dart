@@ -947,4 +947,29 @@ void main() {
     expect(await draft(), contains('خبر الاختبار'));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('تباعد الكلمات والفقرات والهامش يغير سعة المربع', (tester) async {
+    final e = textBox(0, 0, 200, 80, List.filled(40, 'كلمة').join(' '));
+    final base = fittedWords(e, []);
+    expect(fittedWords({...e, 'wordSpace': 3.0}, []), lessThan(base));
+    expect(fittedWords({...e, 'pad': 20.0}, []), lessThan(base));
+    final two = {...e, 'text': List.filled(12, 'كلمة').join('\n')};
+    expect(fittedWords({...two, 'paraGap': 30.0}, []),
+        lessThan(fittedWords(two, [])));
+  });
+
+  testWidgets('كل أنواع التدرج ترسم دون أخطاء', (tester) async {
+    for (final type in ['linear', 'radial', 'sweep']) {
+      final e = textBox(0, 0, 200, 80, 'تدرج')
+        ..['gradient'] = true
+        ..['gradType'] = type
+        ..['color3'] = 0xFFFF0000;
+      await tester.pumpWidget(Directionality(
+          textDirection: TextDirection.rtl,
+          child: Center(
+              child: SizedBox(
+                  width: 200, height: 80, child: elementContent(e, [e])))));
+      expect(tester.takeException(), isNull, reason: type);
+    }
+  });
 }
