@@ -718,7 +718,7 @@ void main() {
   testWidgets('استوديو الصور: القص والتدوير والإطار تغير المقاس',
       (tester) async {
     await tester.runAsync(() async {
-      final base = Pixels(40, 20, Uint8List(3200)..fillRange(0, 3200, 200));
+      final base = Pixels(40, 20, Uint8List(3200)..fillRange(0, 3200, 255));
       final cropped =
           await cropPixels(base, const Rect.fromLTWH(0, 0, 0.5, 1));
       expect((cropped.w, cropped.h), (20, 20));
