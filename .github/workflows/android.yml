@@ -1,0 +1,46 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.27.4
+          channel: stable
+          cache: true
+      # مفتاح توقيع ثابت حتى يُثبَّت التحديث فوق النسخة السابقة دون حذفها
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+      - name: Test and build
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          pip install -q pyyaml
+          python3 ci/run.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: sudan-design-studio-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish APK
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk SudanDesignStudio.apk
+          gh release view latest-apk >/dev/null 2>&1 || gh release create latest-apk --prerelease --title "آخر نسخة APK" --notes "نسخة تجريبية تُحدّث مع كل بناء ناجح"
+          gh release upload latest-apk SudanDesignStudio.apk --clobber
