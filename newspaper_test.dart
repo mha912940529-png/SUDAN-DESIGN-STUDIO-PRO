@@ -940,6 +940,8 @@ void main() {
         find.byType(TextFormField).first, 'خبر الاختبار');
     await tester.scrollUntilVisible(find.text('وزّع على الصفحة'), 300,
         scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('وزّع على الصفحة'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('وزّع على الصفحة'));
     await tester.pumpAndSettle();
     expect(await draft(), contains('خبر الاختبار'));
