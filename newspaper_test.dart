@@ -1130,7 +1130,7 @@ void main() {
       ]);
     SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
     await open(tester, const Size(400, 840));
-    await tester.tap(find.byIcon(Icons.broken_image));
+    await tester.tap(find.byType(Image).first, warnIfMissed: false);
     await tester.pumpAndSettle();
     await tool(tester, 'الصور', 'تلاشي');
     await tester.tap(find.text('من أسفل'));
