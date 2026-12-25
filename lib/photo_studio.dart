@@ -740,8 +740,9 @@ class _PhotoStudioState extends State<PhotoStudio> {
           if (v != null) _setRatio(v.$1 / (v.$2 ?? 1));
         }),
       ]),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           TextButton.icon(
             onPressed: () async {
