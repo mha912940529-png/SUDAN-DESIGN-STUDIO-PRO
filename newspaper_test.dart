@@ -1,3 +1,5 @@
+import 'package:sudan_design_studio/stock_elements.dart';
+import 'package:sudan_design_studio/shadow.dart';
 import 'package:flutter/services.dart';
 import 'package:sudan_design_studio/wrap_icon.dart';
 import 'package:sudan_design_studio/fade.dart';
@@ -56,6 +58,11 @@ Future<void> open(WidgetTester tester,
 // يفتح قسم الأدوات السفلي ثم يضغط الأداة
 Future<void> tool(WidgetTester tester, String category, String label) async {
   if (find.text(label).evaluate().isEmpty) {
+    final back = find.byTooltip('رجوع للأقسام');
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text(category));
     await tester.pumpAndSettle();
   }
@@ -75,7 +82,7 @@ Future<void> addText(WidgetTester tester, String text) async {
   await tester.tap(find.text('موافق'));
   await tester.pumpAndSettle();
   // نغلق القسم حتى تعود مساحة العمل
-  await tester.tap(find.text('النصوص'));
+  await tester.tap(find.byTooltip('رجوع للأقسام'));
   await tester.pumpAndSettle();
 }
 
@@ -444,7 +451,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('tools')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: label);
-      await tester.tap(find.text(label));
+      await tester.tap(find.byTooltip('رجوع للأقسام'));
       await tester.pumpAndSettle();
     }
     await tool(tester, 'العرض', 'ملء الشاشة');
@@ -1018,6 +1025,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: ElementLibrary()));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('عناصري'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('المكتبة فارغة'), findsOneWidget);
     expect(await elementList(), isEmpty);
     expect(tester.takeException(), isNull);
@@ -1196,5 +1205,90 @@ void main() {
     expect(result, isNotNull, reason: '$said');
     expect((result!.w, result!.h), (100, 100));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('كل العناصر الجاهزة ترسم PNG بخلفية شفافة', (tester) async {
+    await tester.runAsync(() async {
+      var count = 0;
+      for (final group in stockElements.values) {
+        for (final item in group) {
+          final png = img.decodePng(await renderStock(item))!;
+          expect(png.getPixel(0, 0).a, lessThan(255 + 1), reason: item.name);
+          expect(png.any((p) => p.a > 0), isTrue, reason: item.name);
+          count++;
+        }
+      }
+      expect(count, greaterThan(100));
+    });
+  });
+
+  testWidgets('الظل يرسم ويختار اتجاهه من النافذة', (tester) async {
+    expect(shadowOffset({'shadowAngle': 90, 'shadowDist': 10}).dy,
+        closeTo(10, 0.001));
+    expect(shadowOffset({'shadowDist': 10}), Offset.zero);
+    await open(tester, const Size(400, 840));
+    await addText(tester, 'خبر');
+    await tool(tester, 'تعديل', 'ظل');
+    await tester.tap(find.text('أسفل يمين'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('رجوع للأقسام').last);
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('"shadowAngle":45'));
+  });
+
+  testWidgets('المحاذاة مربع داخل القسم والرجوع يعيد الأقسام', (tester) async {
+    await open(tester, const Size(360, 700));
+    await addText(tester, 'خبر');
+    await tool(tester, 'الترتيب', 'محاذاة');
+    await tester.tap(find.text('أعلى'));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('"y":20'));
+    await tester.tap(find.byTooltip('رجوع للأقسام'));
+    await tester.pumpAndSettle();
+    expect(find.text('تحديد الكل'), findsOneWidget);
+    await tester.tap(find.byTooltip('رجوع للأقسام'));
+    await tester.pumpAndSettle();
+    expect(find.text('الصفحات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('كل الأقسام والخصائص تتسع في هاتف ضيق', (tester) async {
+    await open(tester, const Size(360, 700));
+    await addText(tester, 'خبر');
+    for (final label in [
+      'النصوص', 'الخط', 'الصور', 'الأشكال', 'الزخارف', 'الألوان', 'العرض'
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: label);
+      await tester.tap(find.byTooltip('رجوع للأقسام'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip('الخصائص'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('إصبعان يكبران مساحة التصميم دون تحريك العنصر', (tester) async {
+    await open(tester, const Size(400, 840));
+    await addText(tester, 'خبر');
+    final before = await draft();
+    final viewer =
+        tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    final center = tester.getCenter(find.byType(InteractiveViewer));
+    final one = await tester.startGesture(center - const Offset(30, 0));
+    final two = await tester.startGesture(center + const Offset(30, 0));
+    for (var i = 1; i <= 5; i++) {
+      await one.moveBy(const Offset(-12, 0));
+      await two.moveBy(const Offset(12, 0));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await tester.pumpAndSettle();
+    expect(viewer.transformationController!.value.getMaxScaleOnAxis(),
+        closeTo(3, 0.2));
+    expect(await draft(), before);
   });
 }

@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+
+// قطع الواجهة المدمجة: أيقونة صغيرة باسمها، ونافذة أوامر على شكل شبكة أيقونات
+
+const _blue = Color(0xFF0F52D9);
+const _navy = Color(0xFF0B2A6F);
+const _soft = Color(0xFFEAF0FD);
+
+class IconTile extends StatelessWidget {
+  const IconTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+    this.color = _blue,
+    this.width = 62,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+  final Color color;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: active ? _blue : _soft,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: SizedBox(
+            width: width,
+            height: 50,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconTheme(
+                  data: IconThemeData(
+                      size: 20, color: active ? Colors.white : color),
+                  child: icon,
+                ),
+                const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: active ? Colors.white : _navy)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+// عنوان نافذة أو قسم مع سهم الرجوع
+class BackHeader extends StatelessWidget {
+  const BackHeader(this.title, {super.key, required this.onBack});
+  final String title;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 30,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'رجوع للأقسام',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 30),
+              icon: const Icon(Icons.arrow_back, color: _blue, size: 22),
+              onPressed: onBack,
+            ),
+            Text(title,
+                style: const TextStyle(
+                    color: _navy, fontSize: 13, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
+}
+
+// الأوامر الفرعية كأيقونات في مربع صغير أسفل الشاشة، والصفحة تبقى ظاهرة
+Future<T?> showIconMenu<T>(
+        BuildContext context, String title, List<(IconData, String, T)> options) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      barrierColor: Colors.black12,
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.45),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+            children: [
+              BackHeader(title, onBack: () => Navigator.pop(ctx)),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final o in options)
+                    IconTile(
+                      width: 78,
+                      icon: Icon(o.$1),
+                      label: o.$2,
+                      onTap: () => Navigator.pop(ctx, o.$3),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );

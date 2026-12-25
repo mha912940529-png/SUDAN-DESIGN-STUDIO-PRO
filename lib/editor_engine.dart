@@ -324,13 +324,24 @@ class _EditorScreenState extends State<EditorScreen> {
     img.dispose();
   }
 
-  Future<void> _editImage(Layer layer) async {
+  void _cropSelected() {
+    final layer = _selected;
+    if (layer == null || layer.data['type'] != 'image') {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('حدد صورة أولاً')));
+      return;
+    }
+    _editImage(layer, tab: 'crop');
+  }
+
+  Future<void> _editImage(Layer layer, {String tab = 'filters'}) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute<({String path, int w, int h})>(
         builder: (_) => PhotoStudio(
           path: layer.value,
           original: (layer.data['original'] ?? layer.value) as String,
+          tab: tab,
         ),
       ),
     );
@@ -899,6 +910,7 @@ class _EditorScreenState extends State<EditorScreen> {
               ToolItem(Icons.title, 'نص', _addText),
               ToolItem(Icons.image, 'صورة', _addImage),
               ToolItem(Icons.collections_bookmark, 'عناصر PNG', _addElement),
+              ToolItem(Icons.crop, 'قص الصورة', _cropSelected),
               ToolItem(Icons.category, 'شكل', _addShape),
               ToolItem(Icons.crop_square, 'برواز', _addFrame),
               ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),

@@ -10,6 +10,7 @@ import 'fade.dart';
 import 'kashida.dart';
 import 'font_manager.dart';
 import 'newspaper_model.dart';
+import 'shadow.dart';
 import 'shapes.dart';
 
 // العناصر التي يلتف النص حولها (الصور تلقائياً)
@@ -287,7 +288,8 @@ Widget _content(Json e, List<dynamic> items, {required bool selected}) {
                 : null,
           ),
           child: SizedBox.expand(
-            child: _fade(e, SizedBox.expand(child: _inner(e, items, selected))),
+            child: withShadow(e,
+                _fade(e, SizedBox.expand(child: _inner(e, items, selected)))),
           ),
         ),
       ),
