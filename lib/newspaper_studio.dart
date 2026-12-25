@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
+import 'color_sheet.dart';
 import 'color_studio.dart';
 import 'element_library.dart';
 import 'eyedropper.dart';
@@ -324,6 +325,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   Future<void> _columns() async {
     final count = await _menu('إنشاء الأعمدة', [
+      (Icons.undo, 'الوضع الطبيعي (عمود واحد)', 1),
       (Icons.view_column, 'عمودين', 2),
       (Icons.view_week, 'ثلاثة أعمدة', 3),
       (Icons.calendar_view_week, 'أربعة أعمدة', 4),
@@ -333,6 +335,26 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     if (count == null) return;
     // إذا كان مربع نص محدداً يقسم على الأعمدة مباشرة
     final selected = _sel;
+    if (count == 1) {
+      // المحدد فقط، وإلا كل نصوص الصفحة، مع إخفاء أدلة الأعمدة
+      final targets = selected != null && selected['type'] == 'text'
+          ? [selected]
+          : [
+              for (final j in _doc.items.cast<Json>())
+                if (j['type'] == 'text' && num_(j, 'columns', 1) > 1) j,
+            ];
+      setState(() => _guides = 0);
+      if (targets.isNotEmpty) {
+        _change(() {
+          for (final t in targets) {
+            t
+              ..['columns'] = 1
+              ..['rule'] = false;
+          }
+        });
+      }
+      return;
+    }
     if (selected != null && selected['type'] == 'text') {
       _change(() {
         selected['columns'] = count;
@@ -640,8 +662,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   Future<int?> _pickColor() => pickColorStudio(context);
 
-  // picked: لون مأخوذ بالقطارة بدل استوديو الألوان
-  Future<void> _colors([int? picked]) async {
+  // picked: لون مأخوذ بالقطارة. blend: تفتح على الألوان المتراكبة
+  Future<void> _colors({int? picked, bool blend = false}) async {
     final e = _sel;
     final target = await _menu('ألوان وخلفيات', [
       if (e != null && e['type'] != 'image')
@@ -650,15 +672,116 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         (Icons.format_color_fill, 'خلفية النص', 'bg'),
       (Icons.wallpaper, 'خلفية الصفحات', 'page'),
     ]);
-    if (target == null) return;
-    final color = picked ?? await _pickColor();
-    if (color == null) return;
-    _change(() {
-      if (target == 'page') {
-        _doc.data['bg'] = color;
+    if (target == null || !mounted) return;
+    final choice = picked != null
+        ? ColorChoice.solid(picked)
+        : await pickColors(context, blend: blend);
+    if (choice == null) return;
+    _change(() => _paintColors(target, choice, e));
+  }
+
+  void _paintColors(String target, ColorChoice choice, Json? e) {
+    final solid = choice.solid;
+    if (target == 'page' || target == 'bg') {
+      final map = target == 'page' ? _doc.data : e!;
+      map['bg'] = solid ?? choice.colors.first;
+      if (solid != null) {
+        map.remove('bgGradient');
       } else {
-        e![target] = color;
+        map
+          ..['bgGradient'] = choice.colors
+          ..['bgType'] = choice.type;
       }
+      return;
+    }
+    e!
+      ..['gradient'] = solid == null
+      ..['color'] = solid ?? choice.colors.first;
+    if (solid != null) return;
+    e
+      ..['color2'] = choice.colors.last
+      ..['gradType'] = choice.type
+      ..['gradAngle'] = choice.angle;
+    if (choice.colors.length > 2) {
+      e['color3'] = choice.colors[1];
+    } else {
+      e.remove('color3');
+    }
+  }
+
+  // ───── التفاف النص ─────
+
+  static const _wrapModes = {
+    'square': 'حول المربع',
+    'tight': 'حول شكل الصورة',
+    'bands': 'أعلى وأسفل فقط',
+    'right': 'النص على اليمين',
+    'left': 'النص على اليسار',
+    'none': 'بدون التفاف',
+  };
+
+  static const _wrappable = ['image', 'shape', 'backdrop', 'draw'];
+
+  static String _wrapOf(Json e) {
+    if ((e['push'] ?? e['type'] == 'image') != true) return 'none';
+    final mode = e['wrapMode'] as String?;
+    if (mode != null) return mode;
+    return e['type'] == 'image' && e['tight'] != false ? 'tight' : 'square';
+  }
+
+  static void _setWrap(Json e, String mode) {
+    e
+      ..['push'] = mode != 'none'
+      ..['tight'] = mode == 'tight';
+    if (const ['bands', 'right', 'left'].contains(mode)) {
+      e['wrapMode'] = mode;
+    } else {
+      e.remove('wrapMode');
+    }
+  }
+
+  // العناصر التي يخصها الأمر: المحدد، أو ما يغطي مربع النص المحدد
+  List<Json> _wrapTargets() {
+    final e = _sel;
+    if (e != null && _wrappable.contains(e['type'])) return [e];
+    Rect rect(Json j) => Rect.fromLTWH(
+        num_(j, 'x'), num_(j, 'y'), num_(j, 'w'), num_(j, 'h'));
+    final all = [
+      for (final j in _doc.items.cast<Json>())
+        if (_wrappable.contains(j['type'])) j,
+    ];
+    if (e != null) {
+      return [
+        for (final j in all)
+          if (rect(j).overlaps(rect(e))) j,
+      ];
+    }
+    return all.length == 1 ? all : [];
+  }
+
+  Future<void> _wrapMenu() async {
+    final targets = _wrapTargets();
+    if (targets.isEmpty) {
+      _message('ضع صورة أو شكلاً فوق النص ثم حدده');
+      return;
+    }
+    final mode = await _menu('التفاف النص حول العنصر', [
+      for (final m in _wrapModes.entries)
+        if (m.key != 'tight' || targets.any((t) => t['type'] == 'image'))
+          (
+            _wrapOf(targets.first) == m.key
+                ? Icons.check_circle
+                : Icons.circle_outlined,
+            m.value,
+            m.key
+          ),
+    ]);
+    if (mode == null) return;
+    _change(() {
+      for (final t in targets) {
+        _setWrap(t, mode);
+      }
+      if (_sel?['type'] == 'text') _sel!['wrap'] = true;
     });
   }
 
@@ -666,7 +789,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     final png = await _capture(1.5);
     if (!mounted) return;
     final color = await pickFromImage(context, png);
-    if (color != null && mounted) await _colors(color);
+    if (color != null && mounted) await _colors(picked: color);
   }
 
   // ───── التكبير ─────
@@ -1222,6 +1345,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 onTap: () => setState(() => _sel = null),
                 child: ColoredBox(
                   color: _clear ? Colors.transparent : Color(_doc.background),
+                  gradient: _clear || _doc.backgroundBlend == null
+                      ? null
+                      : blendGradient(_doc.backgroundBlend!,
+                          (_doc.data['bgType'] ?? 'linear') as String),
                   child: Stack(
                     children: [
                       for (final e in _doc.items) _element(e as Json),
@@ -1323,17 +1450,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _gradient() async {
-    final e = _sel;
-    if (e == null || e['type'] == 'image') {
-      _message('حدد نصاً أو شكلاً أولاً');
+    if (_sel?['type'] == 'image') {
+      _message('التدرج للنصوص والأشكال والخلفيات');
       return;
     }
-    setState(() {
-      _showPanel = true;
-      _cat = null;
-      _tab = e['type'] == 'text' ? 'text' : 'general';
-    });
-    _message('التدرج في لوحة الخصائص');
+    await _colors(blend: true);
   }
 
   Future<void> _opacity() async {
@@ -1653,6 +1774,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.edit, 'تعديل النص',
               () => _needSelection(_editText, 'text')),
           _tool(Icons.view_column, 'أعمدة', _columns),
+          _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.newspaper, 'قوالب نصية', _titles),
           _tool(Icons.badge, 'الترويسة', _editInfo),
           _tool(Icons.auto_awesome_mosaic, 'توزيع الأخبار', _planNews),
@@ -1678,6 +1800,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'images' => [
           _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
+          _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.collections_bookmark, 'عناصر PNG', _elements),
           _tool(Icons.crop, 'قص الصورة', _crop),
           _tool(Icons.auto_fix_high, 'إزالة الخلفية',
@@ -2139,20 +2262,24 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ];
 
   List<Widget> _wrapSection(Json e) {
-    final pushes = (e['push'] ?? e['type'] == 'image') == true;
+    final current = _wrapOf(e);
     return [
       _heading('التفاف النص حول العنصر'),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: _icon(Icons.wrap_text, 'يلتف النص حوله',
-            () => _change(() => e['push'] = !pushes), pushes),
+      Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final m in _wrapModes.entries)
+            if (m.key != 'tight' || e['type'] == 'image')
+              ChoiceChip(
+                label: Text(m.value),
+                selected: current == m.key,
+                onSelected: (_) => _change(() => _setWrap(e, m.key)),
+              ),
+        ],
       ),
-      if (pushes && e['type'] == 'image')
-        _field(
-            'شكل الالتفاف',
-            e['tight'] != false ? 'حول الصورة' : 'حول المربع',
-            () => _change(() => e['tight'] = e['tight'] == false)),
-      if (pushes) _slider(e, 'wrapGap', 'المسافة عن النص', 0, 30, 6),
+      if (current != 'none')
+        _slider(e, 'wrapGap', 'المسافة عن النص', 0, 30, 6),
     ];
   }
 
@@ -2212,6 +2339,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _toggle(e, 'rule', Icons.vertical_distribute, 'خط بين الأعمدة'),
         ],
       ),
+      if (columns > 1)
+        _field(
+            'الوضع الطبيعي',
+            'عمود واحد',
+            () => _change(() => e
+              ..['columns'] = 1
+              ..['rule'] = false)),
       if (columns > 1) _slider(e, 'colGap', 'المسافة بين الأعمدة', 4, 40, 12),
       if (overflow)
         _field('⚠ النص أطول من المساحة', 'أكمل في صفحات', () => _pour(e)),
@@ -2391,7 +2525,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       _heading('خلفية النص'),
       Wrap(children: [
         _icon(Icons.format_color_reset, 'بدون خلفية',
-            () => _change(() => e['bg'] = 0)),
+            () => _change(() => e
+              ..['bg'] = 0
+              ..remove('bgGradient'))),
       ]),
       _swatches(e, 'bg'),
     ];

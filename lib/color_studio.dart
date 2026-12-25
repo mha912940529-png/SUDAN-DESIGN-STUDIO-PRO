@@ -137,11 +137,14 @@ class _ColorStudioState extends State<_ColorStudio> {
               child: ListView(
                 children: [
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [for (final c in palette) _dot(c)],
-                  ),
+                  for (final family in colorFamilies.values)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [for (final c in family) _dot(c)],
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   const Text('درجات اللون'),
                   Wrap(

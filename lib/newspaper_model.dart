@@ -157,6 +157,7 @@ class NewsDoc {
   double get h => num_(data, 'h');
   double get contentWidth => w - pageMargin * 2;
   int get background => (data['bg'] ?? 0xFFFFFFFF) as int;
+  List<int>? get backgroundBlend => (data['bgGradient'] as List?)?.cast<int>();
   List<dynamic> get pages => data['pages'] as List<dynamic>;
   List<dynamic> get items => pages[page] as List<dynamic>;
   bool get canUndo => _undo.isNotEmpty;

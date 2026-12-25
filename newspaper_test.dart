@@ -1015,4 +1015,46 @@ void main() {
     expect(await elementList(), isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('أوضاع التفاف النص تغير سعة المربع', (tester) async {
+    final text = textBox(0, 0, 300, 120, List.filled(80, 'كلمة').join(' '),
+        size: 10);
+    Json image(String? mode) => box('image', 100, 20, 100, 60, {
+          'path': 'x',
+          'fit': 'cover',
+          if (mode != null) 'wrapMode': mode,
+        });
+    int fit(List<Json> others) => fittedWords(text, [text, ...others]);
+    final free = fit([]);
+    final square = fit([image(null)]);
+    final bands = fit([image('bands')]);
+    expect(square, lessThan(free));
+    expect(bands, lessThan(square));
+    expect(fit([image('right')]), lessThan(square));
+    expect(fit([image('left')]), lessThan(square));
+    expect(fit([image(null)..['push'] = false]), free);
+  });
+
+  testWidgets('الألوان المتراكبة تطبق على خلفية الصفحة', (tester) async {
+    await open(tester, const Size(400, 840));
+    await tool(tester, 'الألوان', 'تدرج لوني');
+    await tester.tap(find.text('خلفية الصفحات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('غروب'));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('bgGradient'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الأعمدة ترجع للوضع الطبيعي', (tester) async {
+    final doc = NewsDoc()
+      ..addAll([textBox(20, 20, 300, 200, 'نص')..['columns'] = 3]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await open(tester, const Size(400, 840));
+    await tool(tester, 'النصوص', 'أعمدة');
+    await tester.tap(find.text('الوضع الطبيعي (عمود واحد)'));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('"columns":1'));
+    expect(tester.takeException(), isNull);
+  });
 }

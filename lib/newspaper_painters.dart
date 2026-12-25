@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'ad_backgrounds.dart';
+import 'color_sheet.dart';
 import 'contour.dart';
 import 'font_manager.dart';
 import 'newspaper_model.dart';
@@ -28,19 +29,30 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
     final contour = type == 'image' && item['tight'] != false
         ? contourCache[item['path']]
         : null;
-    final parts = contour?.rects(Size(w, h), contain: item['fit'] == 'contain') ??
+    var parts = contour?.rects(Size(w, h), contain: item['fit'] == 'contain') ??
         [Offset.zero & Size(w, h)];
+    // أعلى وأسفل أو جهة واحدة: العنصر يحجز الأسطر التي يقطعها
+    final mode = item['wrapMode'];
+    if (mode != null) parts = [Offset.zero & Size(w, h)];
     for (final part in parts) {
       // المربع المحيط بالجزء بعد تدويره
       var c = part.center - Offset(w / 2, h / 2);
       c = Offset(flipX ? -c.dx : c.dx, flipY ? -c.dy : c.dy);
-      result.add(Rect.fromCenter(
+      var r = Rect.fromCenter(
         center: center +
             Offset(c.dx * cos(a) - c.dy * sin(a),
                 c.dx * sin(a) + c.dy * cos(a)),
         width: part.width * cos(a).abs() + part.height * sin(a).abs(),
         height: part.width * sin(a).abs() + part.height * cos(a).abs(),
-      ).inflate(num_(item, 'wrapGap', 6)).shift(-origin));
+      ).inflate(num_(item, 'wrapGap', 6));
+      const far = 100000.0;
+      if (mode == 'bands' || mode == 'right') {
+        r = Rect.fromLTRB(-far, r.top, r.right, r.bottom);
+      }
+      if (mode == 'bands' || mode == 'left') {
+        r = Rect.fromLTRB(r.left, r.top, far, r.bottom);
+      }
+      result.add(r.shift(-origin));
     }
   }
   return result;
@@ -106,8 +118,14 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
       FlowPainter flow(TextStyle s) =>
           _flowOf(e, items, s, selected: selected);
       final outline = num_(e, 'outline');
-      return ColoredBox(
-        color: Color((e['bg'] ?? 0) as int),
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: Color((e['bg'] ?? 0) as int),
+          gradient: e['bgGradient'] == null
+              ? null
+              : blendGradient((e['bgGradient'] as List).cast<int>(),
+                  (e['bgType'] ?? 'linear') as String),
+        ),
         child: Padding(
           padding: EdgeInsets.all(num_(e, 'pad')),
           child: Stack(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'color_sheet.dart';
 import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
 
@@ -405,7 +406,13 @@ class PaperPreview extends StatelessWidget {
       child: Container(
         width: doc.w,
         height: doc.h,
-        color: Color(doc.background),
+        decoration: BoxDecoration(
+          color: Color(doc.background),
+          gradient: doc.backgroundBlend == null
+              ? null
+              : blendGradient(doc.backgroundBlend!,
+                  (doc.data['bgType'] ?? 'linear') as String),
+        ),
         child: IgnorePointer(
           child: Stack(
             children: [
