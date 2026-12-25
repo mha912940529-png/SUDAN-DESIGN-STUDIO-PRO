@@ -20,6 +20,8 @@ workflows:
           perl -0pi -e 's|</application>|    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment"/>\n    </application>|' $M
           perl -pi -e 's|minSdk(Version)?\s*=?\s*flutter\.minSdkVersion|minSdk = 24|' android/app/build.gradle*
           grep -q "minSdk = 24" android/app/build.gradle*
+          # ضغط مكتبات النظام حتى يبقى ملف التنزيل صغيراً
+          printf '\nandroid { packagingOptions { jniLibs { useLegacyPackaging = true } } }\n' >> android/app/build.gradle
       - name: Change home title
         script: |
           perl -pi -e 's/ماذا ستبتكر اليوم؟/ابدأ مشروعك/' lib/main.dart
@@ -104,7 +106,7 @@ workflows:
           cp newspaper_test.dart test/
           flutter test -r expanded 2>&1 | tee test_report.txt || true
       - name: Build APK
-        script: flutter build apk --release --build-number=${GITHUB_RUN_NUMBER:-1} --build-name=1.0.${GITHUB_RUN_NUMBER:-1}
+        script: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${GITHUB_RUN_NUMBER:-1} --build-name=1.0.${GITHUB_RUN_NUMBER:-1}
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
       - test_report.txt
