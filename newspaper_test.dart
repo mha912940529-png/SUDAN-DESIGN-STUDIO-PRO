@@ -1,3 +1,6 @@
+import 'package:sudan_design_studio/eyedropper.dart';
+import 'package:sudan_design_studio/template_io.dart';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show PictureRecorder;
 
@@ -972,5 +975,34 @@ void main() {
                   width: 200, height: 80, child: elementContent(e, [e])))));
       expect(tester.takeException(), isNull, reason: type);
     }
+  });
+
+  test('تصدير القالب واستيراده ينقل الصور معه ويرفض الملف الغريب', () {
+    final folder = Directory.systemTemp.createTempSync('tpl');
+    final photo = File('${folder.path}/a.jpg')..writeAsBytesSync([1, 2, 3]);
+    final doc = NewsDoc();
+    doc.addAll([
+      box('image', 0, 0, 10, 10, {'path': photo.path, 'fit': 'cover'}),
+      textBox(0, 20, 100, 40, 'نص القالب'),
+    ]);
+    final packed = packTemplate('قالبي', doc.encode());
+    photo.deleteSync();
+    final (name, restored) = unpackTemplate(packed, folder);
+    final copy = NewsDoc()..load(restored);
+    expect(name, 'قالبي');
+    expect(File((copy.items.first as Json)['path'] as String).readAsBytesSync(),
+        [1, 2, 3]);
+    expect(restored, contains('نص القالب'));
+    expect(() => unpackTemplate('{"a":1}', folder), throwsFormatException);
+    expect(() => unpackTemplate('ليس ملفاً', folder), throwsFormatException);
+    folder.deleteSync(recursive: true);
+  });
+
+  test('القطارة تقرأ لون النقطة الصحيحة', () {
+    final rgba = Uint8List.fromList(
+        [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 9, 9, 255]);
+    expect(colorAt(rgba, 2, 2, 0.9, 0.1), 0xFF00FF00);
+    expect(colorAt(rgba, 2, 2, 0.1, 0.9), 0xFF0000FF);
+    expect(colorAt(rgba, 2, 2, 1.5, 1.5), 0xFF090909);
   });
 }

@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background_manager.dart';
@@ -10,6 +13,7 @@ import 'newspaper_info.dart';
 import 'newspaper_model.dart';
 import 'newspaper_studio.dart';
 import 'paper_templates.dart';
+import 'template_io.dart';
 
 // واجهة قسم الصحيفة والمجلات
 
@@ -295,6 +299,8 @@ class _PaperGalleryState extends State<PaperGallery> {
   SharedPreferences? _prefs;
   String _filter = 'all';
   String _query = '';
+  String _category = 'كل الأقسام';
+  List<String> _recent = [];
   // تُبنى معاينات قوالب المستخدم مرة واحدة
   final _mine = <String, NewsDoc>{};
   Set<String> _favorites = {};
@@ -308,6 +314,7 @@ class _PaperGalleryState extends State<PaperGallery> {
         _prefs = prefs;
         _favorites =
             (prefs.getStringList('paper_favorites') ?? const []).toSet();
+        _recent = prefs.getStringList('paper_recent') ?? [];
         for (final k in prefs.getKeys()) {
           if (!k.startsWith(_own)) continue;
           try {
@@ -342,6 +349,10 @@ class _PaperGalleryState extends State<PaperGallery> {
         actions: [
           if (own)
             TextButton(
+                onPressed: () => Navigator.pop(ctx, 'share'),
+                child: const Text('تصدير')),
+          if (own)
+            TextButton(
                 onPressed: () => Navigator.pop(ctx, 'delete'),
                 child: const Text('حذف القالب')),
           TextButton(
@@ -353,7 +364,15 @@ class _PaperGalleryState extends State<PaperGallery> {
       ),
     );
     if (!mounted) return;
-    if (action == 'use') {
+    if (action == 'share') {
+      final folder = await getTemporaryDirectory();
+      final file = File('${folder.path}/template_${name.hashCode}.json');
+      await file.writeAsString(packTemplate(name, create()));
+      await Share.shareXFiles([XFile(file.path)], text: name);
+    } else if (action == 'use') {
+      _recent = [name, ..._recent.where((n) => n != name)].take(8).toList();
+      await _prefs?.setStringList('paper_recent', _recent);
+      if (!mounted) return;
       await Navigator.push(
           context,
           MaterialPageRoute<void>(
@@ -364,8 +383,35 @@ class _PaperGalleryState extends State<PaperGallery> {
     }
   }
 
+  Future<void> _import() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await FilePicker.platform.pickFiles();
+    final path = picked?.files.single.path;
+    if (path == null) return;
+    try {
+      final folder = await getApplicationDocumentsDirectory();
+      var (name, doc) =
+          unpackTemplate(await File(path).readAsString(), folder);
+      // لا يستبدل قالباً موجوداً بنفس الاسم
+      while (_mine.containsKey(name)) {
+        name = '$name (2)';
+      }
+      await _prefs?.setString('$_own$name', doc);
+      if (!mounted) return;
+      setState(() {
+        _mine[name] = NewsDoc()..load(doc);
+        _filter = 'mine';
+      });
+      messenger.showSnackBar(SnackBar(content: Text('استُورد القالب: $name')));
+    } catch (_) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('هذا الملف ليس قالباً صالحاً')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final categoryOf = {for (final t in paperTemplates) t.name: t.category};
     // (الاسم، المعاينة، المحتوى، هل هو من قوالبي)
     final all = <(String, NewsDoc Function(), String Function(), bool)>[
       for (final e in _mine.entries)
@@ -376,7 +422,10 @@ class _PaperGalleryState extends State<PaperGallery> {
     final shown = [
       for (final t in all)
         if (t.$1.contains(_query) &&
+            (_category == 'كل الأقسام' ||
+                (!t.$4 && categoryOf[t.$1] == _category)) &&
             (_filter == 'all' ||
+                (_filter == 'recent' && _recent.contains(t.$1)) ||
                 (_filter == 'mine' && t.$4) ||
                 (_filter == 'fav' && _favorites.contains(t.$1))))
           t,
@@ -385,6 +434,12 @@ class _PaperGalleryState extends State<PaperGallery> {
       backgroundColor: _bg,
       appBar: AppBar(
         title: Text('قوالب الصحف والمجلات (${all.length})'),
+        actions: [
+          IconButton(
+              tooltip: 'استيراد قالب',
+              icon: const Icon(Icons.file_open),
+              onPressed: _import),
+        ],
       ),
       body: Column(
         children: [
@@ -403,6 +458,7 @@ class _PaperGalleryState extends State<PaperGallery> {
                 'all': 'الكل',
                 'mine': 'قوالبي',
                 'fav': 'المفضلة',
+                'recent': 'الأخيرة',
               }.entries)
                 ChoiceChip(
                   label: Text(f.value),
@@ -411,12 +467,32 @@ class _PaperGalleryState extends State<PaperGallery> {
                 ),
             ],
           ),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              children: [
+                for (final c in {'كل الأقسام', ...categoryOf.values})
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: ChoiceChip(
+                      label: Text(c),
+                      selected: _category == c,
+                      onSelected: (_) => setState(() => _category = c),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.all(30),
               child: Text(
-                  _query.isNotEmpty
-                      ? 'لا يوجد قالب بهذا الاسم'
+                  _query.isNotEmpty || _category != 'كل الأقسام'
+                      ? 'لا يوجد قالب يطابق البحث'
+                      : _filter == 'recent'
+                      ? 'القوالب التي تستخدمها تظهر هنا'
                       : _filter == 'mine'
                       ? 'احفظ قالبك من المحرر: المزيد ثم «حفظ كقالب»'
                       : 'اضغط النجمة على أي قالب لإضافته هنا',

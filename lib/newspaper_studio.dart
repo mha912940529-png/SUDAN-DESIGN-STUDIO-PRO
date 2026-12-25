@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
 import 'color_studio.dart';
+import 'eyedropper.dart';
 import 'background_manager.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
@@ -624,7 +625,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   Future<int?> _pickColor() => pickColorStudio(context);
 
-  Future<void> _colors() async {
+  // picked: لون مأخوذ بالقطارة بدل استوديو الألوان
+  Future<void> _colors([int? picked]) async {
     final e = _sel;
     final target = await _menu('ألوان وخلفيات', [
       if (e != null && e['type'] != 'image')
@@ -634,7 +636,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       (Icons.wallpaper, 'خلفية الصفحات', 'page'),
     ]);
     if (target == null) return;
-    final color = await _pickColor();
+    final color = picked ?? await _pickColor();
     if (color == null) return;
     _change(() {
       if (target == 'page') {
@@ -643,6 +645,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         e![target] = color;
       }
     });
+  }
+
+  Future<void> _eyedropper() async {
+    final png = await _capture(1.5);
+    if (!mounted) return;
+    final color = await pickFromImage(context, png);
+    if (color != null && mounted) await _colors(color);
   }
 
   // ───── التكبير ─────
@@ -1680,6 +1689,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ],
       'colors' => [
           _tool(Icons.format_paint, 'ألوان وخلفية', _colors),
+          _tool(Icons.colorize, 'قطارة اللون', _eyedropper),
           _tool(Icons.gradient, 'تدرج لوني', _gradient),
         ],
       'order' => [

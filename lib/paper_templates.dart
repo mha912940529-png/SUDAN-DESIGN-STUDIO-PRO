@@ -5,8 +5,8 @@ import 'newspaper_painters.dart';
 
 // قوالب صفحات جاهزة تفتح في محرر الصحف، والنصوص فيها مؤقتة للاستبدال
 class PaperTemplate {
-  PaperTemplate(this.name, this._create);
-  final String name;
+  PaperTemplate(this.name, this.category, this._create);
+  final String name, category;
   final NewsDoc Function() _create;
 
   late final NewsDoc preview = _create();
@@ -321,24 +321,77 @@ NewsDoc _magazinePage() => _page((w, h) => [
       _columns(_m, 720, w, h - 720 - _m, 2),
     ]);
 
+NewsDoc _interview() => _page((w, h) => [
+      ..._bar(_m, w, 'حوار العدد', 0xFF0F7C8C),
+      _title(_m, 62, w, '«أبرز ما قاله الضيف»', 28),
+      ..._photo(_m, 122, 220, 280),
+      _title(_m + 232, 126, w - 232, 'اسم الضيف', 20, color: 0xFF0F7C8C),
+      _text(_m + 232, 170, w - 232, 40, 'اكتب صفة الضيف', bold: true),
+      _text(_m + 232, 220, w - 232, 180, 'اكتب مقدمة الحوار.',
+          size: 14, align: 'justify'),
+      shapeBox('line', _m, 410, w, 10, 0xFF0F7C8C, thickness: 2),
+      _text(_m, 426, w, h - 426 - _m,
+          List.filled(5, 'س: اكتب السؤال\nج: اكتب الإجابة').join('\n'))
+        ..['columns'] = 2
+        ..['rule'] = true,
+    ]);
+
+NewsDoc _statistics() => _page((w, h) {
+      const blue = 0xFF0B2A6F;
+      final half = (w - 12) / 2;
+      return [
+        ..._bar(_m, w, 'بالأرقام', blue),
+        _title(_m, 62, w, 'عنوان الإحصائية', 28, color: blue),
+        for (var i = 0; i < 6; i++) ...[
+          shapeBox('rect', _m + (i % 2) * (half + 12), 126 + (i ~/ 2) * 160,
+              half, 148, 0xFFEDF2FD),
+          _title(_m + (i % 2) * (half + 12), 142 + (i ~/ 2) * 160, half,
+              'الرقم', 40, color: blue),
+          _text(_m + (i % 2) * (half + 12) + 10, 224 + (i ~/ 2) * 160,
+              half - 20, 40, 'اكتب ما يعنيه الرقم',
+              size: 13, align: 'center'),
+        ],
+        _text(_m, 614, w, 24, 'المصدر: اكتب مصدر الأرقام', bold: true),
+        _columns(_m, 646, w, h - 646 - _m, 3),
+      ];
+    });
+
+NewsDoc _newsCards() => _page((w, h) {
+      final row = (h - 70 - _m - 30) / 4;
+      return [
+        ..._bar(_m, w, 'بطاقات الأخبار', _red),
+        for (var i = 0; i < 4; i++) ...[
+          shapeBox('rect', _m, 70 + i * (row + 10), w, row, _black,
+              filled: false, thickness: 1),
+          ..._photo(_m + w - 168, 78 + i * (row + 10), 160, row - 16),
+          _title(_m + 8, 78 + i * (row + 10), w - 184, 'عنوان الخبر', 18),
+          _text(_m + 12, 114 + i * (row + 10), w - 192, row - 52,
+              'اكتب ملخص الخبر هنا.', align: 'justify'),
+        ],
+      ];
+    });
+
 final paperTemplates = <PaperTemplate>[
-  PaperTemplate('الصفحة الأولى', _front),
-  PaperTemplate('صفحة داخلية بأربعة أعمدة', _inner),
-  PaperTemplate('صفحة إعلانات المحاكم', _court),
-  PaperTemplate('الصفحة الرياضية', _sports),
-  PaperTemplate('صفحة نعي', _condolence),
-  PaperTemplate('غلاف مجلة', _magazine),
-  PaperTemplate('الصفحة السياسية', _politics),
-  PaperTemplate('الصفحة الاقتصادية', _economy),
-  PaperTemplate('الصفحة الاجتماعية', _society),
-  PaperTemplate('الصفحة الثقافية', _culture),
-  PaperTemplate('أخبار عامة', _general),
-  PaperTemplate('أخبار عاجلة', _breaking),
-  PaperTemplate('صفحة مانشيتات', _headlines),
-  PaperTemplate('تحقيق صحفي', _report),
-  PaperTemplate('صفحة الرأي', _opinion),
-  PaperTemplate('صفحة دولية', _world),
-  PaperTemplate('صفحة مجلة', _magazinePage),
+  PaperTemplate('حوار صحفي', 'حوارات وتحقيقات', _interview),
+  PaperTemplate('صفحة إحصائيات', 'إحصائيات', _statistics),
+  PaperTemplate('بطاقات أخبار', 'أخبار', _newsCards),
+  PaperTemplate('الصفحة الأولى', 'أخبار', _front),
+  PaperTemplate('صفحة داخلية بأربعة أعمدة', 'أخبار', _inner),
+  PaperTemplate('صفحة إعلانات المحاكم', 'إعلانات', _court),
+  PaperTemplate('الصفحة الرياضية', 'رياضة', _sports),
+  PaperTemplate('صفحة نعي', 'إعلانات', _condolence),
+  PaperTemplate('غلاف مجلة', 'مجلات', _magazine),
+  PaperTemplate('الصفحة السياسية', 'أخبار', _politics),
+  PaperTemplate('الصفحة الاقتصادية', 'اقتصاد', _economy),
+  PaperTemplate('الصفحة الاجتماعية', 'مجتمع وثقافة', _society),
+  PaperTemplate('الصفحة الثقافية', 'مجتمع وثقافة', _culture),
+  PaperTemplate('أخبار عامة', 'أخبار', _general),
+  PaperTemplate('أخبار عاجلة', 'أخبار', _breaking),
+  PaperTemplate('صفحة مانشيتات', 'أخبار', _headlines),
+  PaperTemplate('تحقيق صحفي', 'حوارات وتحقيقات', _report),
+  PaperTemplate('صفحة الرأي', 'حوارات وتحقيقات', _opinion),
+  PaperTemplate('صفحة دولية', 'أخبار', _world),
+  PaperTemplate('صفحة مجلة', 'مجلات', _magazinePage),
 ];
 
 class PaperPreview extends StatelessWidget {

@@ -55,5 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk SudanDesignStudio.apk
+          # اسم فيه رقم النسخة حتى لا يختلط بملف قديم في التنزيلات
+          cp SudanDesignStudio.apk SudanDesignStudio-v$GITHUB_RUN_NUMBER.apk
           gh release view latest-apk >/dev/null 2>&1 || gh release create latest-apk --prerelease --title "آخر نسخة APK" --notes "نسخة تجريبية تُحدّث مع كل بناء ناجح"
-          gh release upload latest-apk SudanDesignStudio.apk --clobber
+          gh release upload latest-apk SudanDesignStudio.apk SudanDesignStudio-v$GITHUB_RUN_NUMBER.apk --clobber
