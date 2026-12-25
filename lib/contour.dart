@@ -36,7 +36,7 @@ class Contour {
 
 // ترجع null إذا كانت الصورة بلا شفافية، فيكون الالتفاف حول مربعها
 Contour? contourFromRgba(Uint8List rgba, int width, int height,
-    {int bands = 40}) {
+    {int bands = 64}) {
   var transparent = false;
   final rows = <(double, double)?>[];
   for (var b = 0; b < bands; b++) {

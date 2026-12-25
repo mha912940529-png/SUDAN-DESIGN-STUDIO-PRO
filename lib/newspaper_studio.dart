@@ -18,6 +18,8 @@ import 'ad_backgrounds.dart';
 import 'color_sheet.dart';
 import 'element_library.dart';
 import 'eyedropper.dart';
+import 'fade.dart';
+import 'wrap_icon.dart';
 import 'background_manager.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
@@ -757,31 +759,177 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     return all.length == 1 ? all : [];
   }
 
+  Widget _modeTile(
+          String label, Widget icon, bool selected, VoidCallback onTap) =>
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 74,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? _soft : null,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+                color: selected ? _blue : Colors.black12,
+                width: selected ? 2 : 1),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon,
+              const SizedBox(height: 4),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(fontSize: 10, color: _navy)),
+            ],
+          ),
+        ),
+      );
+
+  // نافذة سفلية دون تعتيم، ليظهر أثر التغيير على الصفحة مباشرة
+  Future<void> _liveSheet(
+      List<Widget> Function(void Function(VoidCallback) update) build) async {
+    _doc.checkpoint();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      barrierColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.45),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+            children: build((change) {
+              setState(change);
+              refresh(() {});
+            }),
+          ),
+        ),
+      ),
+    );
+    if (mounted) await _persist();
+  }
+
+  Widget _sheetSlider(String label, double value, double max,
+          ValueChanged<double> onChanged) =>
+      Row(
+        children: [
+          SizedBox(
+              width: 92,
+              child: Text(label, style: const TextStyle(fontSize: 12))),
+          Expanded(
+            child: Slider(
+                value: value.clamp(0, max).toDouble(),
+                max: max,
+                onChanged: onChanged),
+          ),
+        ],
+      );
+
   Future<void> _wrapMenu() async {
     final targets = _wrapTargets();
     if (targets.isEmpty) {
       _message('ضع صورة أو شكلاً فوق النص ثم حدده');
       return;
     }
-    final mode = await _menu('التفاف النص حول العنصر', [
-      for (final m in _wrapModes.entries)
-        if (m.key != 'tight' || targets.any((t) => t['type'] == 'image'))
-          (
-            _wrapOf(targets.first) == m.key
-                ? Icons.check_circle
-                : Icons.circle_outlined,
-            m.value,
-            m.key
+    await _liveSheet((update) => [
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final m in _wrapModes.entries)
+                if (m.key != 'tight' ||
+                    targets.any((t) => t['type'] == 'image'))
+                  _modeTile(
+                      m.value,
+                      WrapIcon(m.key),
+                      _wrapOf(targets.first) == m.key,
+                      () => update(() {
+                            for (final t in targets) {
+                              _setWrap(t, m.key);
+                            }
+                            if (_sel?['type'] == 'text') _sel!['wrap'] = true;
+                          })),
+            ],
           ),
-    ]);
-    if (mode == null) return;
-    _change(() {
-      for (final t in targets) {
-        _setWrap(t, mode);
-      }
-      if (_sel?['type'] == 'text') _sel!['wrap'] = true;
-    });
+          _sheetSlider(
+              'المسافة عن النص',
+              num_(targets.first, 'wrapGap', 4),
+              30,
+              (v) => update(() {
+                    for (final t in targets) {
+                      t['wrapGap'] = v;
+                    }
+                  })),
+        ]);
   }
+
+  // ───── التلاشي ─────
+
+  Future<void> _fadeSheet(Json e) => _liveSheet((update) {
+        final mode = fadeModeOf(e);
+        final tint = e['fadeColor'] as int?;
+        return [
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final m in fadeModes.entries)
+                _modeTile(
+                    m.value,
+                    FadeIcon(m.key),
+                    mode == m.key,
+                    () => update(() {
+                          e['fadeMode'] = m.key;
+                          e.remove('fadeAngle');
+                          if (m.key == 'none') {
+                            e['fade'] = 0.0;
+                          } else if (num_(e, 'fade') <= 0) {
+                            e['fade'] = 0.5;
+                          }
+                        })),
+            ],
+          ),
+          if (mode != 'none') ...[
+            _sheetSlider('مقدار التلاشي', num_(e, 'fade'), 1,
+                (v) => update(() => e['fade'] = v)),
+            _sheetSlider('النعومة', num_(e, 'fadeSoft', 1), 1,
+                (v) => update(() => e['fadeSoft'] = v)),
+            _sheetSlider('ما يبقى ظاهراً', num_(e, 'fadeMin'), 1,
+                (v) => update(() => e['fadeMin'] = v)),
+            const Text('يتلاشى إلى:'),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('فاضي (شفاف)'),
+                  selected: tint == null,
+                  onSelected: (_) => update(() => e.remove('fadeColor')),
+                ),
+                ChoiceChip(
+                  avatar: tint == null
+                      ? null
+                      : CircleAvatar(backgroundColor: Color(tint)),
+                  label: const Text('لون من اختياري'),
+                  selected: tint != null,
+                  onSelected: (_) async {
+                    final choice = await pickColors(context);
+                    final color = choice?.solid ?? choice?.colors.first;
+                    if (color != null) update(() => e['fadeColor'] = color);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ];
+      });
 
   Future<void> _eyedropper() async {
     final png = await _capture(1.5);
@@ -1802,6 +1950,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
+          _tool(Icons.gradient, 'تلاشي',
+              () => _needSelection(_fadeSheet, 'image')),
           _tool(Icons.collections_bookmark, 'عناصر PNG', _elements),
           _tool(Icons.crop, 'قص الصورة', _crop),
           _tool(Icons.auto_fix_high, 'إزالة الخلفية',
@@ -2257,9 +2407,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ];
 
   List<Widget> _fadeSection(Json e) => [
-        _slider(e, 'fade', 'تدرج واختفاء', 0, 1, 0),
-        if (num_(e, 'fade') > 0)
-          _slider(e, 'fadeAngle', 'اتجاه الاختفاء', 0, 360, 90),
+        _field('التلاشي', fadeModes[fadeModeOf(e)]!, () => _fadeSheet(e)),
       ];
 
   List<Widget> _wrapSection(Json e) {
@@ -2273,6 +2421,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           for (final m in _wrapModes.entries)
             if (m.key != 'tight' || e['type'] == 'image')
               ChoiceChip(
+                avatar: WrapIcon(m.key, size: 22),
+                showCheckmark: false,
                 label: Text(m.value),
                 selected: current == m.key,
                 onSelected: (_) => _change(() => _setWrap(e, m.key)),
@@ -2280,7 +2430,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ],
       ),
       if (current != 'none')
-        _slider(e, 'wrapGap', 'المسافة عن النص', 0, 30, 6),
+        _slider(e, 'wrapGap', 'المسافة عن النص', 0, 30, 4),
     ];
   }
 

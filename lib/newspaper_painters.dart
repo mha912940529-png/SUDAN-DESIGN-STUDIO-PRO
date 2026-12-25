@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'ad_backgrounds.dart';
 import 'color_sheet.dart';
 import 'contour.dart';
+import 'fade.dart';
+import 'kashida.dart';
 import 'font_manager.dart';
 import 'newspaper_model.dart';
 import 'shapes.dart';
@@ -44,7 +46,7 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
                 c.dx * sin(a) + c.dy * cos(a)),
         width: part.width * cos(a).abs() + part.height * sin(a).abs(),
         height: part.width * sin(a).abs() + part.height * cos(a).abs(),
-      ).inflate(num_(item, 'wrapGap', 6));
+      ).inflate(num_(item, 'wrapGap', 4));
       const far = 100000.0;
       if (mode == 'bands' || mode == 'right') {
         r = Rect.fromLTRB(-far, r.top, r.right, r.bottom);
@@ -225,19 +227,26 @@ Widget _gradient(Json e, Widget child) {
   );
 }
 
-// تدرج واختفاء: يذوب العنصر تدريجياً في اتجاه محدد
+// التلاشي: إلى شفافية أو إلى لون مختار
 Widget _fade(Json e, Widget child) {
-  final amount = num_(e, 'fade').clamp(0.0, 1.0).toDouble();
-  if (amount == 0) return child;
-  final (begin, end) = _direction(num_(e, 'fadeAngle', 90));
+  if (num_(e, 'fade') <= 0 || fadeModeOf(e) == 'none') return child;
+  // التصاميم القديمة كانت بزاوية
+  if (e['fadeMode'] == null && e['fadeAngle'] != null) {
+    final (begin, end) = _direction(num_(e, 'fadeAngle', 90));
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) => LinearGradient(
+        begin: begin,
+        end: end,
+        colors: const [Colors.black, Colors.black, Colors.transparent],
+        stops: [0, 1 - num_(e, 'fade').clamp(0.0, 1.0).toDouble(), 1],
+      ).createShader(rect),
+      child: child,
+    );
+  }
   return ShaderMask(
-    blendMode: BlendMode.dstIn,
-    shaderCallback: (rect) => LinearGradient(
-      begin: begin,
-      end: end,
-      colors: const [Colors.black, Colors.black, Colors.transparent],
-      stops: [0, 1 - amount, 1],
-    ).createShader(rect),
+    blendMode: e['fadeColor'] == null ? BlendMode.dstIn : BlendMode.srcATop,
+    shaderCallback: (rect) => fadeGradient(e, rect).createShader(rect),
     child: child,
   );
 }
@@ -418,10 +427,53 @@ class FlowPainter extends CustomPainter {
           if (taken == 0) continue;
 
           var between = space;
-          final justified =
-              align == 'justify' && i < words.length && taken > 1;
-          if (justified) between = space + (room - used) / (taken - 1);
-          final length = justified ? room : used;
+          final justified = align == 'justify' && i < words.length;
+          if (justified) {
+            // المسافة لا تتجاوز حداً، والباقي تملؤه الكشيدة
+            final widest = space * 2.4;
+            var missing = room - used - (widest - space) * (taken - 1);
+            if (!ltr && missing > 0) {
+              final unit = (TextPainter(
+                      text: TextSpan(text: tatweel, style: style),
+                      textDirection: TextDirection.rtl)
+                    ..layout())
+                  .width;
+              final open = [
+                for (var k = first; k < i; k++)
+                  if (kashidaSpot(tokens[k]) >= 0) k,
+              ];
+              final added = <int, int>{};
+              var turn = 0;
+              while (open.isNotEmpty &&
+                  unit > 0 &&
+                  missing >= unit &&
+                  turn < open.length * 6) {
+                final k = open[turn++ % open.length];
+                added[k] = (added[k] ?? 0) + 1;
+                missing -= unit;
+              }
+              for (final m in added.entries) {
+                final longer = TextPainter(
+                  text: TextSpan(
+                      text: stretchWord(tokens[m.key], m.value),
+                      style: style),
+                  textDirection: TextDirection.rtl,
+                )..layout();
+                // لا يتجاوز السطر مساحته
+                final grown = used + longer.width - words[m.key].width;
+                if (grown > room) continue;
+                used = grown;
+                words[m.key] = longer;
+              }
+            }
+            if (taken > 1) {
+              between = min(
+                  space + (room - used) / (taken - 1), space * 3.5);
+            }
+          }
+          final length = justified && taken > 1
+              ? used + (between - space) * (taken - 1)
+              : used;
           final start = align == 'center'
               ? s.$1 + (room - used) / 2
               : align == 'left'

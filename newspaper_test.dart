@@ -1,3 +1,6 @@
+import 'package:sudan_design_studio/wrap_icon.dart';
+import 'package:sudan_design_studio/fade.dart';
+import 'package:sudan_design_studio/kashida.dart';
 import 'package:sudan_design_studio/smart_cutout.dart';
 import 'package:sudan_design_studio/element_library.dart';
 import 'package:sudan_design_studio/eyedropper.dart';
@@ -1065,5 +1068,74 @@ void main() {
     expect([rgba[3], rgba[7], rgba[11]], [0, 128, 255]);
     expect(() => applyMask(rgba, [0.0, 0.1, 0.2]), throwsException);
     expect(() => applyMask(rgba, [1.0]), throwsException);
+  });
+
+  test('الكشيدة تمد الحروف المتصلة فقط', () {
+    expect(stretchWord('المدعي', 2), 'المدعـــي'.replaceFirst('ـــ', 'ــ'));
+    expect(kashidaSpot('دار'), -1);
+    expect(kashidaSpot('لا'), -1);
+    expect(stretchWord('١٢٣', 3), '١٢٣');
+  });
+
+  testWidgets('الأسطر الضيقة تملأ بالكشيدة دون فراغات واسعة', (tester) async {
+    final painter = FlowPainter(
+      text: List.filled(20, 'بيت').join(' '),
+      style: const TextStyle(fontSize: 10),
+      align: 'justify',
+      lineHeight: 15,
+      obstacles: const [],
+      showOverflow: false,
+    );
+    // كلمتان فقط في السطر مع فراغ كبير
+    final flow = painter.layout(const Size(95, 300));
+    final line = [
+      for (final w in flow.words)
+        if (w.$2.dy == 0) w
+    ]..sort((a, b) => a.$2.dx.compareTo(b.$2.dx));
+    expect(line.length, 2);
+    expect(line.first.$1.text!.toPlainText(), contains('ـ'));
+    final gap = line.last.$2.dx - (line.first.$2.dx + line.first.$1.width);
+    expect(gap, lessThanOrEqualTo(10 * 0.27 * 3.5 + 0.1));
+    expect(flow.placed, 20);
+  });
+
+  testWidgets('كل أنماط التلاشي والأيقونات ترسم', (tester) async {
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.rtl,
+      child: Wrap(children: [
+        for (final mode in fadeModes.keys) ...[
+          FadeIcon(mode),
+          SizedBox(
+              width: 80,
+              height: 40,
+              child: elementContent(
+                  textBox(0, 0, 80, 40, 'نص')
+                    ..['fade'] = 1.0
+                    ..['fadeSoft'] = 0.0
+                    ..['fadeMode'] = mode
+                    ..['fadeColor'] = mode == 'top' ? 0xFFFF0000 : null,
+                  const [])),
+        ],
+        for (final mode in ['square', 'tight', 'bands', 'right', 'left', 'none'])
+          WrapIcon(mode),
+      ]),
+    ));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('التلاشي من قسم الصور يحفظ الاختيار', (tester) async {
+    final doc = NewsDoc()
+      ..addAll([
+        box('image', 100, 100, 200, 200, {'path': 'x', 'fit': 'cover'})
+      ]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await open(tester, const Size(400, 840));
+    await tester.tap(find.byIcon(Icons.broken_image));
+    await tester.pumpAndSettle();
+    await tool(tester, 'الصور', 'تلاشي');
+    await tester.tap(find.text('من أسفل'));
+    await tester.pumpAndSettle();
+    expect(await draft(), contains('"fadeMode":"bottom"'));
+    expect(tester.takeException(), isNull);
   });
 }
