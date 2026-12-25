@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
+import 'element_library.dart';
 import 'color_studio.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
@@ -307,6 +308,15 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _addImage() async {
     final path = await BackgroundManager.fromGallery();
+    if (path == null) return;
+    final img = await decodeImageFromList(await File(path).readAsBytes());
+    if (!mounted) return;
+    _add('image', path, w: 300, h: 300 * img.height / img.width);
+    img.dispose();
+  }
+
+  Future<void> _addElement() async {
+    final path = await pickElement(context);
     if (path == null) return;
     final img = await decodeImageFromList(await File(path).readAsBytes());
     if (!mounted) return;
@@ -888,6 +898,7 @@ class _EditorScreenState extends State<EditorScreen> {
             'إضافة': [
               ToolItem(Icons.title, 'نص', _addText),
               ToolItem(Icons.image, 'صورة', _addImage),
+              ToolItem(Icons.collections_bookmark, 'عناصر PNG', _addElement),
               ToolItem(Icons.category, 'شكل', _addShape),
               ToolItem(Icons.crop_square, 'برواز', _addFrame),
               ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),

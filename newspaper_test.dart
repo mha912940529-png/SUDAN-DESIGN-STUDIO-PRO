@@ -1,3 +1,4 @@
+import 'package:sudan_design_studio/element_library.dart';
 import 'package:sudan_design_studio/eyedropper.dart';
 import 'package:sudan_design_studio/template_io.dart';
 import 'dart:io';
@@ -1004,5 +1005,14 @@ void main() {
     expect(colorAt(rgba, 2, 2, 0.9, 0.1), 0xFF00FF00);
     expect(colorAt(rgba, 2, 2, 0.1, 0.9), 0xFF0000FF);
     expect(colorAt(rgba, 2, 2, 1.5, 1.5), 0xFF090909);
+  });
+
+  testWidgets('مكتبة العناصر: فارغة برسالة واضحة', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: ElementLibrary()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('المكتبة فارغة'), findsOneWidget);
+    expect(await elementList(), isEmpty);
+    expect(tester.takeException(), isNull);
   });
 }

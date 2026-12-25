@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background_manager.dart';
 import 'color_studio.dart';
+import 'element_library.dart';
 import 'contour.dart';
 import 'photo_ops.dart';
 import 'photo_render.dart';
@@ -312,6 +313,11 @@ class _PhotoStudioState extends State<PhotoStudio> {
         if (path != null) _say('تم الحفظ');
       });
 
+  Future<void> _toLibrary() => _export((p) async {
+        await addElement(await pngOf(p));
+        _say('أضيفت إلى مكتبة العناصر');
+      });
+
   Future<void> _share() => _export((p) async {
         final path = await _store(await pngOf(p), 'png');
         await Share.shareXFiles([XFile(path, mimeType: 'image/png')]);
@@ -376,6 +382,20 @@ class _PhotoStudioState extends State<PhotoStudio> {
   }
 
   // ───── القص ─────
+
+  // أكبر بعد للإطار منسوباً للصورة هو الذي يحدد مقدار التكبير
+  double get _cropZoom =>
+      (1 / max(_crop.width, _crop.height)).clamp(1.0, 5.0).toDouble();
+
+  void _zoomCrop(double zoom) => setState(() {
+        final k = (1 / zoom) / max(_crop.width, _crop.height);
+        final w = _crop.width * k, h = _crop.height * k;
+        _crop = Rect.fromLTWH(
+            (_crop.center.dx - w / 2).clamp(0.0, 1 - w).toDouble(),
+            (_crop.center.dy - h / 2).clamp(0.0, 1 - h).toDouble(),
+            w,
+            h);
+      });
 
   void _setRatio(double? ratio) {
     final p = _base!;
@@ -673,6 +693,19 @@ class _PhotoStudioState extends State<PhotoStudio> {
               onPressed: () => _setRatio(null), child: const Text('إعادة ضبط')),
         ],
       ),
+      _slider('تكبير', _cropZoom, 1, 5, _zoomCrop,
+          text: '${_cropZoom.toStringAsFixed(1)}×'),
+      // معاينة الناتج بعد التكبير
+      if (_shown != null)
+        SizedBox(
+          height: 90,
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: _crop.width * p.w / (_crop.height * p.h),
+              child: CustomPaint(painter: CropResultPainter(_shown!, _crop)),
+            ),
+          ),
+        ),
       _apply('قص', () => _bake((p) => cropPixels(p, _crop))),
     ];
   }
@@ -1175,6 +1208,8 @@ class _PhotoStudioState extends State<PhotoStudio> {
                       ),
                     ),
                     _action(Icons.share, 'مشاركة', ready ? _share : null),
+                    _action(Icons.bookmark_add, 'للعناصر',
+                        ready ? _toLibrary : null),
                     PopupMenuButton<String>(
                       tooltip: 'حفظ في الهاتف',
                       enabled: ready,
@@ -1217,6 +1252,24 @@ class _PhotoStudioState extends State<PhotoStudio> {
       ),
     );
   }
+}
+
+class CropResultPainter extends CustomPainter {
+  CropResultPainter(this.image, this.crop);
+  final ui.Image image;
+  final Rect crop;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(crop.left * image.width, crop.top * image.height,
+          crop.width * image.width, crop.height * image.height),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.medium);
+
+  @override
+  bool shouldRepaint(CropResultPainter old) =>
+      old.crop != crop || old.image != image;
 }
 
 class CropPainter extends CustomPainter {

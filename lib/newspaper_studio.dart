@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
 import 'color_studio.dart';
+import 'element_library.dart';
 import 'eyedropper.dart';
 import 'background_manager.dart';
 import 'contour.dart';
@@ -375,6 +376,20 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         textBox(x, y + h + 2, w, 22, text,
             size: 11, bold: true, align: 'center'),
       box('image', x, y, w, h, {'path': path, 'fit': 'cover'}),
+    ]);
+  }
+
+  Future<void> _elements() async {
+    final path = await pickElement(context);
+    if (path == null || !mounted) return;
+    final image = await decodeImageFromList(await File(path).readAsBytes());
+    final w = _doc.w * 0.35;
+    final h = min(w * image.height / image.width, _doc.h * 0.6);
+    image.dispose();
+    if (!mounted) return;
+    _insert([
+      box('image', (_doc.w - w) / 2, (_doc.h - h) / 2, w, h,
+          {'path': path, 'fit': 'contain'}),
     ]);
   }
 
@@ -1663,6 +1678,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'images' => [
           _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
+          _tool(Icons.collections_bookmark, 'عناصر PNG', _elements),
           _tool(Icons.crop, 'قص الصورة', _crop),
           _tool(Icons.auto_fix_high, 'إزالة الخلفية',
               () => _needSelection(_removeWhite, 'image')),
