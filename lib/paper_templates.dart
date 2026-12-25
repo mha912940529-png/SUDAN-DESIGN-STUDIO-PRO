@@ -372,9 +372,6 @@ NewsDoc _newsCards() => _page((w, h) {
     });
 
 final paperTemplates = <PaperTemplate>[
-  PaperTemplate('حوار صحفي', 'حوارات وتحقيقات', _interview),
-  PaperTemplate('صفحة إحصائيات', 'إحصائيات', _statistics),
-  PaperTemplate('بطاقات أخبار', 'أخبار', _newsCards),
   PaperTemplate('الصفحة الأولى', 'أخبار', _front),
   PaperTemplate('صفحة داخلية بأربعة أعمدة', 'أخبار', _inner),
   PaperTemplate('صفحة إعلانات المحاكم', 'إعلانات', _court),
@@ -392,6 +389,9 @@ final paperTemplates = <PaperTemplate>[
   PaperTemplate('صفحة الرأي', 'حوارات وتحقيقات', _opinion),
   PaperTemplate('صفحة دولية', 'أخبار', _world),
   PaperTemplate('صفحة مجلة', 'مجلات', _magazinePage),
+  PaperTemplate('حوار صحفي', 'حوارات وتحقيقات', _interview),
+  PaperTemplate('صفحة إحصائيات', 'إحصائيات', _statistics),
+  PaperTemplate('بطاقات أخبار', 'أخبار', _newsCards),
 ];
 
 class PaperPreview extends StatelessWidget {
