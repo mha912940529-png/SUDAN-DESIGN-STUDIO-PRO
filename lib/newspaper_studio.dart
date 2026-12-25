@@ -16,7 +16,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_backgrounds.dart';
 import 'color_sheet.dart';
-import 'color_studio.dart';
 import 'element_library.dart';
 import 'eyedropper.dart';
 import 'background_manager.dart';
@@ -659,8 +658,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     }
     _change(() => e['locked'] = e['locked'] != true);
   }
-
-  Future<int?> _pickColor() => pickColorStudio(context);
 
   // picked: لون مأخوذ بالقطارة. blend: تفتح على الألوان المتراكبة
   Future<void> _colors({int? picked, bool blend = false}) async {
@@ -1343,12 +1340,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               key: _canvas,
               child: GestureDetector(
                 onTap: () => setState(() => _sel = null),
-                child: ColoredBox(
-                  color: _clear ? Colors.transparent : Color(_doc.background),
-                  gradient: _clear || _doc.backgroundBlend == null
-                      ? null
-                      : blendGradient(_doc.backgroundBlend!,
-                          (_doc.data['bgType'] ?? 'linear') as String),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color:
+                        _clear ? Colors.transparent : Color(_doc.background),
+                    gradient: _clear || _doc.backgroundBlend == null
+                        ? null
+                        : blendGradient(_doc.backgroundBlend!,
+                            (_doc.data['bgType'] ?? 'linear') as String),
+                  ),
                   child: Stack(
                     children: [
                       for (final e in _doc.items) _element(e as Json),
