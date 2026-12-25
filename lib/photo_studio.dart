@@ -17,6 +17,7 @@ import 'photo_ops.dart';
 import 'photo_render.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
+import 'smart_cutout.dart';
 import 'tools_data.dart';
 
 typedef Result = ({Uint8List bytes, int w, int h});
@@ -1069,6 +1070,11 @@ class _PhotoStudioState extends State<PhotoStudio> {
       ];
 
   List<Widget> _backgroundPanel() => [
+        _apply(
+            'إزالة الخلفية بالذكاء الاصطناعي',
+            () => _bake((p) async =>
+                decodePixels(await smartCutout(await pngOf(p))))),
+        const SizedBox(height: 6),
         _apply(
             'إزالة الخلفية البيضاء تلقائياً',
             () => _bake((p) async {

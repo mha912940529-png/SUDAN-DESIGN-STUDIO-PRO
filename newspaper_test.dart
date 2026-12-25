@@ -1,3 +1,4 @@
+import 'package:sudan_design_studio/smart_cutout.dart';
 import 'package:sudan_design_studio/element_library.dart';
 import 'package:sudan_design_studio/eyedropper.dart';
 import 'package:sudan_design_studio/template_io.dart';
@@ -1056,5 +1057,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(await draft(), contains('"columns":1'));
     expect(tester.takeException(), isNull);
+  });
+
+  test('قناع الإزالة الذكية يشفّف الخلفية ويبقي العنصر', () {
+    final rgba = Uint8List(12)..fillRange(0, 12, 255);
+    applyMask(rgba, [0.0, 0.5, 1.0]);
+    expect([rgba[3], rgba[7], rgba[11]], [0, 128, 255]);
+    expect(() => applyMask(rgba, [0.0, 0.1, 0.2]), throwsException);
+    expect(() => applyMask(rgba, [1.0]), throwsException);
   });
 }

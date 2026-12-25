@@ -33,6 +33,7 @@ import 'newspaper_painters.dart';
 import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
+import 'smart_cutout.dart';
 import 'tools_data.dart';
 
 const _bg = Color(0xFFF1F5FD);
@@ -1804,7 +1805,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.collections_bookmark, 'عناصر PNG', _elements),
           _tool(Icons.crop, 'قص الصورة', _crop),
           _tool(Icons.auto_fix_high, 'إزالة الخلفية',
-              () => _needSelection(_removeWhite, 'image')),
+              () => _needSelection(_removeBackground, 'image')),
         ],
       'shapes' => [
           _tool(Icons.crop_square, 'مستطيل', () => _addShape('rect')),
@@ -2295,6 +2296,32 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     }
   }
 
+  Future<void> _removeBackground(Json e) async {
+    final smart = await _menu('إزالة الخلفية', [
+      (Icons.auto_awesome, 'ذكية (أشخاص ومنتجات)', true),
+      (Icons.format_color_reset, 'خلفية بيضاء فقط', false),
+    ]);
+    if (smart == null || !mounted) return;
+    if (!smart) return _removeWhite(e);
+    _message('جاري إزالة الخلفية...');
+    try {
+      final png =
+          await smartCutout(await File(e['path'] as String).readAsBytes());
+      final path = await ProjectStorage.saveFile(
+          'images', 'cut_${DateTime.now().microsecondsSinceEpoch}.png', png);
+      if (!mounted) return;
+      _change(() {
+        e['original'] ??= e['path'];
+        e['path'] = path;
+        e['push'] = true;
+      });
+      _loadContours();
+      _message('أزيلت الخلفية');
+    } catch (error) {
+      if (mounted) _message('$error');
+    }
+  }
+
   Future<void> _removeWhite(Json e) async {
     _message('جاري إزالة الخلفية...');
     try {
@@ -2540,7 +2567,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (path != null) _change(() => e['path'] = path);
         }),
         _field('قص وفلاتر', 'فتح', _crop),
-        _field('الخلفية البيضاء', 'إزالة', () => _removeWhite(e)),
+        _field('الخلفية', 'إزالة', () => _removeBackground(e)),
         ..._wrapSection(e),
         _field(
             'العرض',
