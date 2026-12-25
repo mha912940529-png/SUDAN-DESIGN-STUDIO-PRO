@@ -192,7 +192,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 children: [
                   Icon(o.$1),
                   const SizedBox(width: 12),
-                  Text(o.$2),
+                  Flexible(child: Text(o.$2)),
                 ],
               ),
             ),
