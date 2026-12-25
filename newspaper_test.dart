@@ -1135,6 +1135,9 @@ void main() {
     await tool(tester, 'الصور', 'تلاشي');
     await tester.tap(find.text('من أسفل'));
     await tester.pumpAndSettle();
+    // يُحفظ التغيير عند إغلاق النافذة
+    await tester.tapAt(const Offset(200, 60));
+    await tester.pumpAndSettle();
     expect(await draft(), contains('"fadeMode":"bottom"'));
     expect(tester.takeException(), isNull);
   });
