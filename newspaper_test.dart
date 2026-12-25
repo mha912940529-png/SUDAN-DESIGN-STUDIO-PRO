@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:sudan_design_studio/wrap_icon.dart';
 import 'package:sudan_design_studio/fade.dart';
 import 'package:sudan_design_studio/kashida.dart';
@@ -1153,6 +1154,12 @@ void main() {
     final file = File('${folder.path}/a.png')
       ..writeAsBytesSync(img.encodePng(img.Image(width: 200, height: 100)));
     ({String path, int w, int h})? result;
+    // مجلد الحفظ في بيئة الاختبار
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (_) async => folder.path);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
@@ -1182,7 +1189,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(Icons.check));
     await settle();
-    expect(result, isNotNull);
+    final said = [
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        if ((t.data ?? '').startsWith('تعذر')) t.data,
+    ];
+    expect(result, isNotNull, reason: '$said');
     expect((result!.w, result!.h), (100, 100));
     expect(tester.takeException(), isNull);
   });
