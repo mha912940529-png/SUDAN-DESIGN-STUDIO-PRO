@@ -20,30 +20,50 @@ import 'shapes.dart';
 import 'smart_cutout.dart';
 import 'tools_data.dart';
 
-typedef Result = ({Uint8List bytes, int w, int h});
+const cropShapeNames = <String, String>{
+  'rect': 'مستطيل',
+  'rounded': 'دائري الحواف',
+  'circle': 'دائرة',
+  'triangle': 'مثلث',
+  'diamond': 'معين',
+  'pentagon': 'خماسي',
+  'hexagon': 'سداسي',
+  'octagon': 'ثماني',
+  'star': 'نجمة',
+  'star6': 'نجمة سداسية',
+  'star8': 'نجمة ثمانية',
+  'burst': 'انفجار',
+  'seal': 'ختم',
+  'heart': 'قلب',
+  'drop': 'قطرة',
+  'cloud': 'سحابة',
+  'flower': 'زهرة',
+  'shield': 'درع',
+  'arch': 'قوس',
+  'semicircle': 'نصف دائرة',
+  'parallelogram': 'متوازي',
+  'trapezoid': 'شبه منحرف',
+  'cut_corners': 'زوايا مقصوصة',
+  'bubble': 'فقاعة كلام',
+  'leaf': 'ورقة',
+  'crown': 'تاج',
+  'house': 'بيت',
+  'arrow': 'سهم',
+};
 
-// يقص المنطقة المحددة على شكل هندسي، وما خارج الشكل يصبح شفافاً
-Future<Result> cutToShape(Uint8List bytes, Rect crop, String shape) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  final source = (await codec.getNextFrame()).image;
-  final src = Rect.fromLTWH(crop.left * source.width, crop.top * source.height,
-      crop.width * source.width, crop.height * source.height);
-  final w = max(1, src.width.round());
-  final h = max(1, src.height.round());
-  final size = Size(w.toDouble(), h.toDouble());
-  final recorder = ui.PictureRecorder();
-  Canvas(recorder)
-    ..clipPath(shapePath(shape, size, size.shortestSide * 0.04))
-    ..drawImageRect(source, src, Offset.zero & size,
-        Paint()..filterQuality = FilterQuality.high);
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(w, h);
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  picture.dispose();
-  image.dispose();
-  source.dispose();
-  codec.dispose();
-  return (bytes: data!.buffer.asUint8List(), w: w, h: h);
+Path _cropOutline(String shape, Size size) =>
+    shapePath(shape, size, size.shortestSide * 0.04);
+
+// يقص المنطقة المحددة، وما خارج الشكل يصبح شفافاً
+Future<Pixels> cutPixels(Pixels p, Rect crop, String shape) async {
+  final cut = await cropPixels(p, crop);
+  if (shape == 'rect') return cut;
+  return paintPixels(cut, cut.w, cut.h, (canvas, image) {
+    canvas
+      ..clipPath(_cropOutline(
+          shape, Size(cut.w.toDouble(), cut.h.toDouble())))
+      ..drawImage(image, Offset.zero, Paint());
+  });
 }
 
 typedef _Step = ({Pixels base, Recipe recipe});
@@ -97,11 +117,13 @@ class PhotoStudio extends StatefulWidget {
     required this.path,
     required this.original,
     this.standalone = false,
+    this.tab = 'filters',
   });
   final String path;
   final String original;
   // من قسم تعديل الصور: علامة التأكيد تنقل إلى محرر التصميم
   final bool standalone;
+  final String tab; // القسم المفتوح أولاً
 
   @override
   State<PhotoStudio> createState() => _PhotoStudioState();
@@ -121,7 +143,9 @@ class _PhotoStudioState extends State<PhotoStudio> {
   bool _again = false;
   bool _compare = false;
 
-  String _cat = 'filters';
+  late String _cat = widget.tab;
+  String _shape = 'rect';
+  bool _maskTouched = false;
   String _adjust = 'brightness';
   String _effect = '';
   String _filterGroup = 'الكل';
@@ -189,6 +213,8 @@ class _PhotoStudioState extends State<PhotoStudio> {
     _small = shrink(base, 900);
     _crop = const Rect.fromLTWH(0, 0, 1, 1);
     _ratio = null;
+    _shape = 'rect';
+    _maskTouched = false;
     for (final t in _thumbs.values) {
       t.dispose();
     }
@@ -294,12 +320,27 @@ class _PhotoStudioState extends State<PhotoStudio> {
     if (_busy || _base == null) return;
     setState(() => _busy = true);
     try {
-      await job(await _full());
+      await job(await _pending(await _full()));
     } catch (e) {
       _say('تعذر: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  // ما عُدّل ولم يُضغط زر تثبيته يُطبق أيضاً عند «تم» والحفظ والمشاركة
+  Future<Pixels> _pending(Pixels p) async {
+    var out = p;
+    if (_scale != 1 || _dx != 0 || _dy != 0 || _turn != 0) {
+      out = await placePixels(out, _scale, _dx, _dy, _turn);
+    }
+    if (_straighten != 0) out = await turnPixels(out, degrees: _straighten);
+    if (_strokes.isNotEmpty) out = await drawPixels(out, List.of(_strokes));
+    if (_maskTouched) out = await maskPixels(out, _mask);
+    if (_crop != const Rect.fromLTWH(0, 0, 1, 1) || _shape != 'rect') {
+      out = await cutPixels(out, _crop, _shape);
+    }
+    return out;
   }
 
   Future<void> _save(String kind) => _export((p) async {
@@ -508,7 +549,10 @@ class _PhotoStudioState extends State<PhotoStudio> {
                       setState(() =>
                           _strokes.last.points.add(rel(d.localPosition)));
                     case 'mask':
-                      setState(() => _mask.center += rel(d.delta));
+                      setState(() {
+                        _maskTouched = true;
+                        _mask.center += rel(d.delta);
+                      });
                     case 'position':
                       setState(() {
                         _dx += d.delta.dx / size.width;
@@ -538,7 +582,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
   }
 
   CustomPainter? _overlay() => switch (_cat) {
-        'crop' => CropPainter(_crop),
+        'crop' => CropPainter(_crop, _shape),
         'mask' => MaskPainter(_mask),
         'draw' => StrokePainter(_strokes),
         _ => null,
@@ -659,6 +703,36 @@ class _PhotoStudioState extends State<PhotoStudio> {
     final w = (_crop.width * p.w).round(), h = (_crop.height * p.h).round();
     return [
       _scroll([
+        for (final e in cropShapeNames.entries)
+          InkWell(
+            onTap: () {
+              setState(() => _shape = e.key);
+              // الأشكال المتناظرة تبدأ بمربع حتى لا تتمطط
+              if (const ['circle', 'star', 'star6', 'star8', 'seal', 'burst',
+                      'heart', 'octagon', 'flower'].contains(e.key)) {
+                _setRatio(1);
+              }
+            },
+            child: SizedBox(
+              width: 58,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomPaint(
+                    size: const Size.square(30),
+                    painter: CropShapeIcon(e.key,
+                        _shape == e.key ? Colors.amber : Colors.blueGrey),
+                  ),
+                  Text(e.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 9)),
+                ],
+              ),
+            ),
+          ),
+      ], 52),
+      _scroll([
         for (final e in ratios.entries)
           _chip(e.key, _ratio == e.value, () => _setRatio(e.value)),
         _chip('نسبة مخصصة', false, () async {
@@ -703,11 +777,12 @@ class _PhotoStudioState extends State<PhotoStudio> {
           child: Center(
             child: AspectRatio(
               aspectRatio: _crop.width * p.w / (_crop.height * p.h),
-              child: CustomPaint(painter: CropResultPainter(_shown!, _crop)),
+              child: CustomPaint(
+                  painter: CropResultPainter(_shown!, _crop, _shape)),
             ),
           ),
         ),
-      _apply('قص', () => _bake((p) => cropPixels(p, _crop))),
+      _apply('قص الآن', () => _bake((p) => cutPixels(p, _crop, _shape))),
     ];
   }
 
@@ -778,11 +853,16 @@ class _PhotoStudioState extends State<PhotoStudio> {
         ),
       ];
 
+  void _touchMask(VoidCallback change) => setState(() {
+        _maskTouched = true;
+        change();
+      });
+
   List<Widget> _maskPanel() => [
         _scroll([
           for (final e in maskNames.entries)
             _chip(e.value, _mask.shape == e.key,
-                () => setState(() => _mask.shape = e.key)),
+                () => _touchMask(() => _mask.shape = e.key)),
           _chip('كل الأشكال', !maskNames.containsKey(_mask.shape), () async {
             final shape = await pickShape(context);
             if (shape == null || !mounted) return;
@@ -790,26 +870,29 @@ class _PhotoStudioState extends State<PhotoStudio> {
               _say('اختر شكلاً مغلقاً، الخطوط لا تصلح قناعاً');
               return;
             }
-            setState(() => _mask.shape = shape);
+            _touchMask(() => _mask.shape = shape);
           }),
         ]),
         _slider('الحجم', _mask.size * 100, 10, 150,
-            (v) => setState(() => _mask.size = v / 100)),
+            (v) => _touchMask(() => _mask.size = v / 100)),
         _slider('الدوران', _mask.angle, -180, 180,
-            (v) => setState(() => _mask.angle = v)),
+            (v) => _touchMask(() => _mask.angle = v)),
         _slider('نعومة الحواف', _mask.feather * 100, 0, 100,
-            (v) => setState(() => _mask.feather = v / 100)),
+            (v) => _touchMask(() => _mask.feather = v / 100)),
         _slider('الشفافية', _mask.opacity * 100, 10, 100,
-            (v) => setState(() => _mask.opacity = v / 100)),
+            (v) => _touchMask(() => _mask.opacity = v / 100)),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text('عكس القناع'),
             Switch(
                 value: _mask.invert,
-                onChanged: (v) => setState(() => _mask.invert = v)),
+                onChanged: (v) => _touchMask(() => _mask.invert = v)),
             TextButton(
-                onPressed: () => setState(() => _mask = MaskSpec()),
+                onPressed: () => setState(() {
+                      _mask = MaskSpec();
+                      _maskTouched = false;
+                    }),
                 child: const Text('إعادة ضبط')),
             _apply('تطبيق القناع', () => _bake((p) => maskPixels(p, _mask))),
           ],
@@ -1261,34 +1344,60 @@ class _PhotoStudioState extends State<PhotoStudio> {
 }
 
 class CropResultPainter extends CustomPainter {
-  CropResultPainter(this.image, this.crop);
+  CropResultPainter(this.image, this.crop, this.shape);
   final ui.Image image;
   final Rect crop;
+  final String shape;
 
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(crop.left * image.width, crop.top * image.height,
-          crop.width * image.width, crop.height * image.height),
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.medium);
+  void paint(Canvas canvas, Size size) {
+    if (shape != 'rect') canvas.clipPath(_cropOutline(shape, size));
+    canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(crop.left * image.width, crop.top * image.height,
+            crop.width * image.width, crop.height * image.height),
+        Offset.zero & size,
+        Paint()..filterQuality = FilterQuality.medium);
+  }
 
   @override
   bool shouldRepaint(CropResultPainter old) =>
-      old.crop != crop || old.image != image;
+      old.crop != crop || old.image != image || old.shape != shape;
+}
+
+class CropShapeIcon extends CustomPainter {
+  CropShapeIcon(this.shape, this.color);
+  final String shape;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    shape == 'rect'
+        ? canvas.drawRect(Offset.zero & size, paint)
+        : canvas.drawPath(_cropOutline(shape, size), paint);
+  }
+
+  @override
+  bool shouldRepaint(CropShapeIcon old) =>
+      old.shape != shape || old.color != color;
 }
 
 class CropPainter extends CustomPainter {
-  CropPainter(this.crop);
+  CropPainter(this.crop, this.shape);
   final Rect crop;
+  final String shape;
 
   @override
   void paint(Canvas canvas, Size size) {
     final r = Rect.fromLTRB(crop.left * size.width, crop.top * size.height,
         crop.right * size.width, crop.bottom * size.height);
+    final outline = shape == 'rect'
+        ? (Path()..addRect(r))
+        : _cropOutline(shape, r.size).shift(r.topLeft);
     canvas.drawPath(
       Path.combine(PathOperation.difference,
-          Path()..addRect(Offset.zero & size), Path()..addRect(r)),
+          Path()..addRect(Offset.zero & size), outline),
       Paint()..color = Colors.black54,
     );
     final line = Paint()
@@ -1296,6 +1405,7 @@ class CropPainter extends CustomPainter {
       ..strokeWidth = 2
       ..color = Colors.white;
     canvas.drawRect(r, line);
+    if (shape != 'rect') canvas.drawPath(outline, line);
     // خطوط الأثلاث
     line
       ..strokeWidth = 0.7
@@ -1311,7 +1421,8 @@ class CropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CropPainter old) => old.crop != crop;
+  bool shouldRepaint(CropPainter old) =>
+      old.crop != crop || old.shape != shape;
 }
 
 class MaskPainter extends CustomPainter {

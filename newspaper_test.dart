@@ -545,9 +545,11 @@ void main() {
       final source = img.Image(width: 100, height: 100);
       img.fill(source, color: img.ColorRgb8(200, 0, 0));
       for (final shape in ['circle', 'triangle', 'star', 'heart']) {
-        final result = await cutToShape(
-            img.encodePng(source), const Rect.fromLTWH(0, 0, 1, 1), shape);
-        final out = img.decodePng(result.bytes)!;
+        final result = await cutPixels(
+            await decodePixels(img.encodePng(source)),
+            const Rect.fromLTWH(0, 0, 1, 1),
+            shape);
+        final out = img.decodePng(await pngOf(result))!;
         expect(out.getPixel(0, 0).a, 0, reason: shape);
         expect(out.getPixel(50, 55).a, 255, reason: shape);
       }
@@ -1139,6 +1141,49 @@ void main() {
     await tester.tapAt(const Offset(200, 60));
     await tester.pumpAndSettle();
     expect(await draft(), contains('"fadeMode":"bottom"'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('علامة «تم» تطبق القص حتى دون ضغط «قص الآن»', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final folder = Directory.systemTemp.createTempSync('crop');
+    final file = File('${folder.path}/a.png')
+      ..writeAsBytesSync(img.encodePng(img.Image(width: 200, height: 100)));
+    ({String path, int w, int h})? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => result = await Navigator.push(
+            context,
+            MaterialPageRoute<({String path, int w, int h})>(
+              builder: (_) =>
+                  PhotoStudio(path: file.path, original: file.path, tab: 'crop'),
+            ),
+          ),
+          child: const Text('افتح'),
+        ),
+      ),
+    ));
+    // ترميز الصور يحتاج وقتاً حقيقياً
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.tap(find.text('افتح'));
+    await settle();
+    await tester.tap(find.text('1:1'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.check));
+    await settle();
+    expect(result, isNotNull);
+    expect((result!.w, result!.h), (100, 100));
     expect(tester.takeException(), isNull);
   });
 }

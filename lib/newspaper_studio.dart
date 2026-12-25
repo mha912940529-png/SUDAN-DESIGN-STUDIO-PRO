@@ -429,6 +429,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         builder: (_) => PhotoStudio(
           path: e['path'] as String,
           original: (e['original'] ?? e['path']) as String,
+          tab: 'crop',
         ),
       ),
     );
@@ -438,6 +439,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       e['path'] = result.path;
       e['h'] = num_(e, 'w') * result.h / result.w;
     });
+    _loadContours();
   }
 
   Future<void> _addShape(String shape) async {
