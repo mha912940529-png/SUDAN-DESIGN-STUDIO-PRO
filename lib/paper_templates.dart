@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'color_sheet.dart';
 import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
+import 'press_content.dart';
+import 'press_templates.dart';
 
 // قوالب صفحات جاهزة تفتح في محرر الصحف، والنصوص فيها مؤقتة للاستبدال
 class PaperTemplate {
-  PaperTemplate(this.name, this.category, this._create);
-  final String name, category;
+  PaperTemplate(this.name, this.category, this._create,
+      {this.region = 'عامة'});
+  final String name, category, region;
   final NewsDoc Function() _create;
 
   late final NewsDoc preview = _create();
@@ -393,6 +396,9 @@ final paperTemplates = <PaperTemplate>[
   PaperTemplate('حوار صحفي', 'حوارات وتحقيقات', _interview),
   PaperTemplate('صفحة إحصائيات', 'إحصائيات', _statistics),
   PaperTemplate('بطاقات أخبار', 'أخبار', _newsCards),
+  for (final p in pressPages)
+    PaperTemplate(p.name, p.category, () => buildPressPage(p),
+        region: p.region),
 ];
 
 class PaperPreview extends StatelessWidget {

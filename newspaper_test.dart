@@ -568,8 +568,8 @@ void main() {
   });
 
   test('قوالب الصحف: كل العناصر داخل الصفحة', () {
-    expect(paperTemplates.length, 20);
-    expect(paperTemplates.map((t) => t.name).toSet().length, 20);
+    expect(paperTemplates.length, 42);
+    expect(paperTemplates.map((t) => t.name).toSet().length, 42);
     for (final t in paperTemplates) {
       final doc = NewsDoc()..load(t.create());
       expect(doc.items, isNotEmpty, reason: t.name);

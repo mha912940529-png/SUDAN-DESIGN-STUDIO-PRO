@@ -10,6 +10,8 @@ import 'fade.dart';
 import 'kashida.dart';
 import 'font_manager.dart';
 import 'newspaper_model.dart';
+import 'quote_marks.dart';
+import 'scenes.dart';
 import 'shadow.dart';
 import 'shapes.dart';
 
@@ -21,7 +23,7 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
     final item = raw as Json;
     final type = item['type'];
     if (type == 'text' || type == 'frame') continue;
-    if ((item['push'] ?? type == 'image') != true) continue;
+    if ((item['push'] ?? (type == 'image' || type == 'scene')) != true) continue;
     // القلب في اتجاه واحد يعكس زاوية الدوران
     final flipX = item['flipX'] == true, flipY = item['flipY'] == true;
     final a = num_(item, 'angle') * pi / 180 * (flipX != flipY ? -1 : 1);
@@ -164,6 +166,13 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
         errorBuilder: (_, __, ___) =>
             const Icon(Icons.broken_image, color: Colors.grey),
       );
+    case 'scene':
+      return CustomPaint(
+        painter: ScenePainter((e['scene'] ?? 'city') as String,
+            ((e['seed'] ?? 0) as num).toInt()),
+      );
+    case 'quote':
+      return _gradient(e, CustomPaint(painter: QuotePainter.of(e)));
     case 'backdrop':
       return CustomPaint(
         painter: AdBackdropPainter((e['design'] ?? 0) as int, color,
@@ -342,7 +351,9 @@ class FlowPainter extends CustomPainter {
     final result = <String>[];
     for (final word in paragraph.split(' ')) {
       if (word.isEmpty) continue;
-      if (result.isNotEmpty &&
+      // في النص اللاتيني كل كلمة وحدها حتى يلتف السطر
+      if (!ltr &&
+          result.isNotEmpty &&
           latin.hasMatch(word) &&
           latin.hasMatch(result.last)) {
         result.last = '${result.last} $word';

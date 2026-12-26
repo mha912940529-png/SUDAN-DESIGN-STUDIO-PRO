@@ -35,6 +35,7 @@ import 'newspaper_info.dart';
 import 'newspaper_layout.dart';
 import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
+import 'quote_marks.dart';
 import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
@@ -410,6 +411,134 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     ]);
   }
 
+  // صورة مكان أخرى بنفس الموضع والمقاس
+  Future<void> _replaceImage() async {
+    final e = _sel;
+    if (e == null || (e['type'] != 'image' && e['type'] != 'scene')) {
+      _message('حدد صورة أولاً');
+      return;
+    }
+    final path = await BackgroundManager.fromGallery();
+    if (path == null || !mounted) return;
+    _change(() => e
+      ..['type'] = 'image'
+      ..['path'] = path
+      ..['fit'] = 'cover'
+      ..remove('scene')
+      ..remove('seed'));
+  }
+
+  // ───── علامات الاقتباس ─────
+
+  Future<void> _quotes() async {
+    final choice = await pickQuote(context);
+    if (choice == null || !mounted) return;
+    final d = choice.design;
+    final w = _doc.w *
+        switch (d.kind) {
+          QuoteKind.frame => 0.7,
+          QuoteKind.ornament => 0.3,
+          _ => 0.18,
+        };
+    final e = quoteElement(
+        d, choice.color, (_doc.w - w) / 2, (_doc.h - w / d.aspect) / 2, w);
+    if (d.kind == QuoteKind.frame) e['quoteMode'] = 'pair';
+    _insert([e]);
+  }
+
+  Future<void> _quoteSheet(Json e) =>
+      _liveSheet('علامة الاقتباس', (update) {
+        void nudge(double dx, double dy) => update(() {
+              e['x'] = num_(e, 'x') + dx;
+              e['y'] = num_(e, 'y') + dy;
+            });
+        Widget arrow(IconData icon, String tip, double dx, double dy) =>
+            IconButton(
+                tooltip: tip,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(icon, textDirection: TextDirection.ltr),
+                onPressed: () => nudge(dx, dy));
+        final aspect = num_(e, 'w') / num_(e, 'h');
+        return [
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            children: [
+              for (final m in quoteModes.entries)
+                ChoiceChip(
+                  label: Text(m.value),
+                  selected: (e['quoteMode'] ?? 'open') == m.key,
+                  onSelected: (_) => update(() => e['quoteMode'] = m.key),
+                ),
+            ],
+          ),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final c in quoteColors)
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: InkWell(
+                      key: ValueKey('mark-color-$c'),
+                      onTap: () => update(() {
+                        e['color'] = c;
+                        e['gradient'] = false;
+                      }),
+                      child: Container(
+                        width: 30,
+                        decoration: BoxDecoration(
+                          color: Color(c),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              width: e['color'] == c ? 3 : 1,
+                              color: e['color'] == c ? _blue : Colors.black26),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          _sheetSlider('الحجم', num_(e, 'w').clamp(20.0, _doc.w), _doc.w,
+              (v) => update(() {
+                    final w = max(20.0, v);
+                    e['w'] = w;
+                    e['h'] = w / aspect;
+                  })),
+          _sheetSlider('الشفافية', 1 - num_(e, 'opacity', 1), 0.95,
+              (v) => update(() => e['opacity'] = 1 - v)),
+          _sheetSlider('التدوير', (num_(e, 'angle') % 360), 360,
+              (v) => update(() => e['angle'] = v)),
+          _sheetSlider('المسافات', num_(e, 'gap', 0.2), 1,
+              (v) => update(() => e['gap'] = v)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            textDirection: TextDirection.ltr,
+            children: [
+              const Text('الموضع'),
+              arrow(Icons.arrow_back, 'تحريك لليسار', -3, 0),
+              arrow(Icons.arrow_upward, 'تحريك لأعلى', 0, -3),
+              arrow(Icons.arrow_downward, 'تحريك لأسفل', 0, 3),
+              arrow(Icons.arrow_forward, 'تحريك لليمين', 3, 0),
+            ],
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.save_alt),
+            label: const Text('حفظ PNG شفاف في عناصري'),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              await addElement(await renderQuote(e));
+              navigator.pop();
+              messenger.showSnackBar(const SnackBar(
+                  content: Text('حُفظت العلامة في مكتبة العناصر: عناصري')));
+            },
+          ),
+        ];
+      });
+
   // ───── الزخارف ─────
 
   Future<void> _pageBorder() async {
@@ -784,7 +913,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   Future<void> _colors({int? picked, bool blend = false}) async {
     final e = _sel;
     final target = await _menu('ألوان وخلفيات', [
-      if (e != null && e['type'] != 'image')
+      if (e != null && e['type'] != 'image' && e['type'] != 'scene')
         (Icons.palette, 'لون العنصر', 'color'),
       if (e != null && e['type'] == 'text')
         (Icons.format_color_fill, 'خلفية النص', 'bg'),
@@ -838,10 +967,20 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     'none': 'بدون التفاف',
   };
 
-  static const _wrappable = ['image', 'shape', 'backdrop', 'draw'];
+  static const _wrappable = [
+    'image',
+    'scene',
+    'quote',
+    'shape',
+    'backdrop',
+    'draw'
+  ];
 
   static String _wrapOf(Json e) {
-    if ((e['push'] ?? e['type'] == 'image') != true) return 'none';
+    if ((e['push'] ?? (e['type'] == 'image' || e['type'] == 'scene')) !=
+        true) {
+      return 'none';
+    }
     final mode = e['wrapMode'] as String?;
     if (mode != null) return mode;
     return e['type'] == 'image' && e['tight'] != false ? 'tight' : 'square';
@@ -2078,6 +2217,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.view_column, 'أعمدة', _columns),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.newspaper, 'قوالب نصية', _titles),
+          _tool(Icons.format_quote, 'علامات الاقتباس', _quotes),
+          if (_sel?['type'] == 'quote')
+            _tool(Icons.format_quote_outlined, 'خيارات الاقتباس',
+                () => _quoteSheet(_sel!)),
           _tool(Icons.badge, 'الترويسة', _editInfo),
           _tool(Icons.auto_awesome_mosaic, 'توزيع الأخبار', _planNews),
           _tool(Icons.campaign, 'مساعد المانشيت',
@@ -2102,6 +2245,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'images' => [
           _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
+          _tool(Icons.swap_horiz, 'استبدال الصورة', _replaceImage),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.gradient, 'تلاشي',
               () => _needSelection(_fadeSheet, 'image')),
@@ -2119,6 +2263,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ],
       'decor' => [
           _tool(Icons.filter_frames, 'إطارات', _frames),
+          _tool(Icons.format_quote, 'علامات الاقتباس', _quotes),
           _tool(Icons.border_outer, 'إطار الصفحة', _pageBorder),
           _tool(Icons.rounded_corner, 'زوايا زخرفية', _corners),
           _tool(Icons.horizontal_rule, 'فواصل', () => _elements('فواصل')),
@@ -2236,6 +2381,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.crop, 'قص الصورة', _crop),
           _tool(Icons.filter_drama, 'ظل',
               () => _needSelection(_shadowSheet)),
+          if (_sel?['type'] == 'quote')
+            _tool(Icons.format_quote, 'خيارات الاقتباس',
+                () => _quoteSheet(_sel!)),
           _tool(Icons.tune, 'كل الخصائص', () => _showTab('general')),
         ],
       'view' => [
@@ -2921,6 +3069,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ),
         ..._fadeSection(e),
         if (e['type'] == 'image' ||
+            e['type'] == 'scene' ||
+            e['type'] == 'quote' ||
             e['type'] == 'shape' ||
             e['type'] == 'backdrop')
           ..._wrapSection(e),
@@ -2930,7 +3080,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _heading('اللون الثاني'),
           _swatches(e, 'color2'),
         ],
+        if (e['type'] == 'quote') ...[
+          _heading('لون العلامة'),
+          _swatches(e, 'color'),
+          _field('خيارات الاقتباس', 'فتح', () => _quoteSheet(e)),
+        ],
         if (e['type'] != 'text' &&
+            e['type'] != 'quote' &&
+            e['type'] != 'scene' &&
             e['type'] != 'image' &&
             e['type'] != 'backdrop') ...[
           _heading('اللون'),
@@ -3102,6 +3259,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'frame': 'إطار',
       'draw': 'رسم',
       'backdrop': 'خلفية',
+      'scene': 'صورة توضيحية',
+      'quote': 'علامة اقتباس',
     };
     return [
       for (final item in _doc.items.reversed)

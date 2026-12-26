@@ -39,6 +39,13 @@ jobs:
           test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           pip install -q pyyaml
           python3 ci/run.py
+      - name: Upload previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: previews
+          path: build/previews
+          if-no-files-found: ignore
       - name: Show signing certificate
         run: |
           S=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)

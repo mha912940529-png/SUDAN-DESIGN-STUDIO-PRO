@@ -300,6 +300,7 @@ class _PaperGalleryState extends State<PaperGallery> {
   String _filter = 'all';
   String _query = '';
   String _category = 'كل الأقسام';
+  String _region = 'كل الدول';
   List<String> _recent = [];
   // تُبنى معاينات قوالب المستخدم مرة واحدة
   final _mine = <String, NewsDoc>{};
@@ -412,6 +413,7 @@ class _PaperGalleryState extends State<PaperGallery> {
   @override
   Widget build(BuildContext context) {
     final categoryOf = {for (final t in paperTemplates) t.name: t.category};
+    final regionOf = {for (final t in paperTemplates) t.name: t.region};
     // (الاسم، المعاينة، المحتوى، هل هو من قوالبي)
     final all = <(String, NewsDoc Function(), String Function(), bool)>[
       for (final e in _mine.entries)
@@ -424,6 +426,8 @@ class _PaperGalleryState extends State<PaperGallery> {
         if (t.$1.contains(_query) &&
             (_category == 'كل الأقسام' ||
                 (!t.$4 && categoryOf[t.$1] == _category)) &&
+            (_region == 'كل الدول' ||
+                (!t.$4 && regionOf[t.$1] == _region)) &&
             (_filter == 'all' ||
                 (_filter == 'recent' && _recent.contains(t.$1)) ||
                 (_filter == 'mine' && t.$4) ||
@@ -467,6 +471,20 @@ class _PaperGalleryState extends State<PaperGallery> {
                 ),
             ],
           ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final r in const ['كل الدول', 'سودانية', 'عربية', 'أجنبية'])
+                ChoiceChip(
+                  label: Text(r),
+                  visualDensity: VisualDensity.compact,
+                  selected: _region == r,
+                  onSelected: (_) => setState(() => _region = r),
+                ),
+            ],
+          ),
           SizedBox(
             height: 44,
             child: ListView(
@@ -489,7 +507,9 @@ class _PaperGalleryState extends State<PaperGallery> {
             Padding(
               padding: const EdgeInsets.all(30),
               child: Text(
-                  _query.isNotEmpty || _category != 'كل الأقسام'
+                  _query.isNotEmpty ||
+                          _category != 'كل الأقسام' ||
+                          _region != 'كل الدول'
                       ? 'لا يوجد قالب يطابق البحث'
                       : _filter == 'recent'
                       ? 'القوالب التي تستخدمها تظهر هنا'
