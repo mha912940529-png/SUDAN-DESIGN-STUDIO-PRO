@@ -69,11 +69,11 @@ const _frameNames = [
   'خطوط بمعينات',
 ];
 const _metals = [
-  ('ذهبية', 0xFFD4AF37),
-  ('فضية', 0xFFB4BCC6),
-  ('برونزية', 0xFFB0703A),
-  ('معدنية زرقاء', 0xFF2F6FB3),
-  ('سوداء لامعة', 0xFF3A3A44),
+  ('ذهبية مجسمة', 0xFFD4AF37),
+  ('فضية مصقولة', 0xFFB4BCC6),
+  ('برونزية محفورة', 0xFFB0703A),
+  ('زرقاء لامعة', 0xFF2F6FB3),
+  ('سوداء بظل طويل', 0xFF3A3A44),
 ];
 
 final quoteDesigns = () {
@@ -284,7 +284,8 @@ void _finish(Canvas canvas, Path path, int finish, Color color) {
   }
 }
 
-void _metal(Canvas canvas, Path path, Color color) {
+// خمس خامات: مجسمة، مصقولة، محفورة، لامعة، بظل طويل
+void _metal(Canvas canvas, Path path, Color color, int material) {
   final b = path.getBounds();
   final depth = max(2.0, b.shortestSide * 0.09);
   // ظل ناعم ثم جسم العلامة طبقة فوق طبقة
@@ -294,8 +295,11 @@ void _metal(Canvas canvas, Path path, Color color) {
         ..color = Colors.black26
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, depth * 0.6));
   final side = Paint()..color = _shade(color, -0.55);
-  for (var i = 8; i >= 1; i--) {
-    canvas.drawPath(path.shift(Offset(depth * i / 8, depth * i / 8)), side);
+  final layers = material == 4 ? 28 : 8;
+  final reach = material == 4 ? depth * 3 : depth;
+  for (var i = layers; i >= 1; i--) {
+    final step = reach * i / layers;
+    canvas.drawPath(path.shift(Offset(step, step)), side);
   }
   canvas.drawPath(
       path,
@@ -319,6 +323,40 @@ void _metal(Canvas canvas, Path path, Color color) {
         ..color = _shade(color, 0.6)
         ..style = PaintingStyle.stroke
         ..strokeWidth = max(0.6, depth * 0.18));
+  if (material == 0 || material == 4) return;
+  canvas
+    ..save()
+    ..clipPath(path);
+  switch (material) {
+    case 1: // خطوط صقل مائلة
+      final stripe = Paint()
+        ..color = Colors.white.withValues(alpha: 0.4)
+        ..strokeWidth = max(1.0, depth * 0.3);
+      for (var x = b.left - b.height; x < b.right; x += depth * 0.9) {
+        canvas.drawLine(
+            Offset(x, b.bottom), Offset(x + b.height, b.top), stripe);
+      }
+    case 2: // حفر داخلي مزدوج
+      canvas
+        ..drawPath(
+            path,
+            Paint()
+              ..color = _shade(color, -0.45)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = depth * 1.7)
+        ..drawPath(
+            path,
+            Paint()
+              ..color = _shade(color, 0.6)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = depth * 0.8);
+    default: // لمعة زجاجية في النصف العلوي
+      canvas.drawOval(
+          Rect.fromLTWH(b.left - b.width * 0.2, b.top - b.height * 0.55,
+              b.width * 1.4, b.height),
+          Paint()..color = Colors.white.withValues(alpha: 0.45));
+  }
+  canvas.restore();
 }
 
 // يرسم التصميم كاملاً بفتحته المختارة
@@ -364,7 +402,8 @@ void _single(Canvas canvas, Rect area, QuoteDesign d, Color color, double gap,
           canvas,
           _fit(_mark(QuoteKind.curly, d.style, gap, open),
               area.deflate(side * 0.14)),
-          color);
+          color,
+          d.variant);
     case QuoteKind.ornament:
       _ornament(canvas, area, d, color, gap, open);
     case QuoteKind.frame:

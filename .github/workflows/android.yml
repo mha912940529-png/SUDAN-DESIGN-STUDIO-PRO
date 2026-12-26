@@ -39,13 +39,18 @@ jobs:
           test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           pip install -q pyyaml
           python3 ci/run.py
-      - name: Upload previews
+      # صور معاينة القوالب في فرع مستقل لمراجعتها
+      - name: Publish previews
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: previews
-          path: build/previews
-          if-no-files-found: ignore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -d build/previews || exit 0
+          cd build/previews
+          git init -q
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm previews
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/previews
       - name: Show signing certificate
         run: |
           S=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
