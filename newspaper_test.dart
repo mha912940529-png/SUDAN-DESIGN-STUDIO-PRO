@@ -185,6 +185,9 @@ void main() {
     await tester.tap(find.byTooltip('الخصائص'));
     await tester.pumpAndSettle();
     expect(find.text('خصائص الصفحة'), findsOneWidget);
+    // سهم الرجوع يغلق الخصائص ويعيد الأقسام
+    await tester.tap(find.byTooltip('رجوع للأقسام'));
+    await tester.pumpAndSettle();
     await addText(tester, 'طولي');
     expect(await draft(), contains('طولي'));
     expect(tester.takeException(), isNull);
