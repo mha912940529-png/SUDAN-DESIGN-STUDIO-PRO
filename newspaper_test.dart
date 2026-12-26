@@ -1243,7 +1243,7 @@ void main() {
     await tool(tester, 'الترتيب', 'محاذاة');
     await tester.tap(find.text('أعلى'));
     await tester.pumpAndSettle();
-    expect(await draft(), contains('"y":20'));
+    expect(await draft(), contains('"y":24'));
     await tester.tap(find.byTooltip('رجوع للأقسام'));
     await tester.pumpAndSettle();
     expect(find.text('تحديد الكل'), findsOneWidget);

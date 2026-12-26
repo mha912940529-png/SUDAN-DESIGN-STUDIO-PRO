@@ -2660,12 +2660,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           ),
           child: Row(
             children: [
-              Text(label,
-                  style: const TextStyle(
-                      fontSize: 12,
-                      color: _navy,
-                      fontWeight: FontWeight.w700)),
-              const Spacer(),
+              Expanded(
+                child: Text(label,
+                    maxLines: 2,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: _navy,
+                        fontWeight: FontWeight.w700)),
+              ),
               Flexible(
                 child: Text(value,
                     maxLines: 1,

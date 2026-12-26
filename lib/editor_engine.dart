@@ -324,16 +324,6 @@ class _EditorScreenState extends State<EditorScreen> {
     img.dispose();
   }
 
-  void _cropSelected() {
-    final layer = _selected;
-    if (layer == null || layer.data['type'] != 'image') {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('حدد صورة أولاً')));
-      return;
-    }
-    _editImage(layer, tab: 'crop');
-  }
-
   Future<void> _editImage(Layer layer, {String tab = 'filters'}) async {
     final result = await Navigator.push(
       context,
@@ -910,7 +900,6 @@ class _EditorScreenState extends State<EditorScreen> {
               ToolItem(Icons.title, 'نص', _addText),
               ToolItem(Icons.image, 'صورة', _addImage),
               ToolItem(Icons.collections_bookmark, 'عناصر PNG', _addElement),
-              ToolItem(Icons.crop, 'قص الصورة', _cropSelected),
               ToolItem(Icons.category, 'شكل', _addShape),
               ToolItem(Icons.crop_square, 'برواز', _addFrame),
               ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),
@@ -923,8 +912,10 @@ class _EditorScreenState extends State<EditorScreen> {
               ToolItem(Icons.palette, 'لون', s == null ? null : _color),
             ],
             'العنصر': [
-              ToolItem(Icons.crop, 'تعديل الصورة',
+              ToolItem(Icons.photo_filter, 'تعديل الصورة',
                   s?.type != 'image' ? null : () => _editImage(s!)),
+              ToolItem(Icons.crop, 'قص الصورة',
+                  s?.type != 'image' ? null : () => _editImage(s!, tab: 'crop')),
               ToolItem(Icons.tune, 'ضبط', s == null ? null : _adjust),
               ToolItem(Icons.color_lens, 'لون العنصر',
                   s == null ? null : _color),
