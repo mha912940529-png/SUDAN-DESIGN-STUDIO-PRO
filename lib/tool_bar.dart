@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'settings/store.dart';
 
 const _tile = Color(0xFF1D2540);
 const _active = Color(0xFF1E6BFF);
@@ -40,16 +41,19 @@ class ToolTile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(item.icon, size: 22, color: color),
+                Icon(item.icon,
+                    size: 22 * AppSettings.instance.iconScale, color: color),
                 const SizedBox(height: 3),
-                Text(item.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 10,
-                        height: 1.2,
-                        color: off ? Colors.white30 : Colors.white)),
+                Flexible(
+                  child: Text(item.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 10,
+                          height: 1.2,
+                          color: off ? Colors.white30 : Colors.white)),
+                ),
               ],
             ),
           ),

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'settings/store.dart';
 
 // قطع الواجهة المدمجة: أيقونة صغيرة باسمها، ونافذة أوامر على شكل شبكة أيقونات
 
 const _blue = Color(0xFF0F52D9);
-const _navy = Color(0xFF0B2A6F);
-const _soft = Color(0xFFEAF0FD);
+Color get _navy => Pal.navy;
+Color get _soft => Pal.soft;
 
 class IconTile extends StatelessWidget {
   const IconTile({
@@ -39,7 +40,7 @@ class IconTile extends StatelessWidget {
               children: [
                 IconTheme(
                   data: IconThemeData(
-                      size: 20, color: active ? Colors.white : color),
+                      size: 20 * AppSettings.instance.iconScale, color: active ? Colors.white : color),
                   child: icon,
                 ),
                 const SizedBox(height: 2),
@@ -80,7 +81,7 @@ class BackHeader extends StatelessWidget {
               onPressed: onBack,
             ),
             Text(title,
-                style: const TextStyle(
+                style: TextStyle(
                     color: _navy, fontSize: 13, fontWeight: FontWeight.w800)),
           ],
         ),
@@ -94,7 +95,7 @@ Future<T?> showIconMenu<T>(
       context: context,
       isScrollControlled: true,
       barrierColor: Colors.black12,
-      backgroundColor: Colors.white,
+      backgroundColor: Pal.surface,
       builder: (ctx) => SafeArea(
         child: ConstrainedBox(
           constraints:

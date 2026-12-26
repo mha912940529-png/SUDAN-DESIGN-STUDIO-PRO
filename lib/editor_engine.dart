@@ -23,6 +23,7 @@ import 'project_storage.dart';
 import 'shapes.dart';
 import 'tool_bar.dart';
 import 'tools_data.dart';
+import 'settings/theme.dart';
 
 class Layer {
   Layer(this.data);
@@ -840,7 +841,12 @@ class _EditorScreenState extends State<EditorScreen> {
         }
         navigator.pop();
       },
-      child: Scaffold(
+      child: Theme(
+        data: appTheme(Brightness.dark).copyWith(
+            scaffoldBackgroundColor: const Color(0xFF0E1116),
+            appBarTheme:
+                const AppBarTheme(backgroundColor: Color(0xFF151A22))),
+        child: Scaffold(
         appBar: AppBar(
           actions: [
             _action(Icons.undo, 'تراجع',
@@ -864,7 +870,7 @@ class _EditorScreenState extends State<EditorScreen> {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: FittedBox(
+                child: DesignSurface(child: FittedBox(
                   child: CustomPaint(
                     painter: CheckerPainter(),
                     child: RepaintBoundary(
@@ -889,7 +895,7 @@ class _EditorScreenState extends State<EditorScreen> {
                       ),
                     ),
                   ),
-                ),
+                )),
               ),
             ),
           ),
@@ -926,6 +932,7 @@ class _EditorScreenState extends State<EditorScreen> {
             ],
           }),
         ),
+      )
       ),
     );
   }

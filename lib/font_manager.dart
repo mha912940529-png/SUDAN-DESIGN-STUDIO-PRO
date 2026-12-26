@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'settings/store.dart';
 
 class FontManager {
   static const builtIn = [
@@ -58,6 +59,9 @@ class FontManager {
   }
 
   static Future<void> fromUrl(String url) async {
+    if (!AppSettings.instance.network) {
+      throw Exception('الإنترنت معطل من إعدادات البيانات');
+    }
     final uri = Uri.parse(url.trim());
     final res = await http.get(uri).timeout(const Duration(seconds: 30));
     if (res.statusCode != 200) throw Exception('فشل التحميل ${res.statusCode}');

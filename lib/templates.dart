@@ -7,6 +7,7 @@ import 'editor_engine.dart';
 import 'font_manager.dart';
 import 'shapes.dart';
 import 'tools_data.dart';
+import 'settings/theme.dart';
 
 const businessCard = CanvasSize('بطاقة أعمال', 600, 340);
 
@@ -521,7 +522,10 @@ class TemplatePreview extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      DesignSurface(child: _page(context));
+
+  Widget _page(BuildContext context) {
     return FittedBox(
       child: SizedBox(
         width: project.w,

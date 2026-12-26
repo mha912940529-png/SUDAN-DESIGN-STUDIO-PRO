@@ -11,12 +11,14 @@ import 'newspaper_model.dart';
 import 'newspaper_studio.dart';
 import 'paper_templates.dart';
 import 'template_io.dart';
+import 'settings/store.dart';
+import 'settings/theme.dart';
 
 // معرض القوالب: غلاف يقلب بالإصبع، ورفوف ككشك الصحف، ومعاينة بملء الشاشة
 
 const _blue = Color(0xFF0F52D9);
-const _navy = Color(0xFF0B2A6F);
-const _bg = Color(0xFFF1F5FD);
+Color get _navy => Pal.navy;
+Color get _bg => Pal.page;
 const _night = Color(0xFF0D1220);
 const _own = 'paper_tpl_';
 const _allCategories = 'كل الأقسام';
@@ -350,7 +352,8 @@ class _PaperGalleryState extends State<PaperGallery> {
               const SizedBox(height: 8),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white, foregroundColor: _navy),
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF0B2A6F)),
                 icon: const Icon(Icons.visibility, size: 18),
                 label: const Text('شاهد القالب'),
                 onPressed: () => _open(list, page.round()),
@@ -381,7 +384,7 @@ class _PaperGalleryState extends State<PaperGallery> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(title,
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: _navy,
                           fontSize: 16,
                           fontWeight: FontWeight.bold)),
@@ -532,7 +535,7 @@ class _PaperGalleryState extends State<PaperGallery> {
         margin: const EdgeInsets.fromLTRB(12, 6, 12, 2),
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(20)),
+            color: Pal.surface, borderRadius: BorderRadius.circular(20)),
         child: Row(
           children: [
             for (final r in [_allRegions, 'سودانية', 'عربية', 'أجنبية'])
@@ -573,13 +576,15 @@ class _PaperGalleryState extends State<PaperGallery> {
                 ? 'احفظ قالبك من المحرر: المزيد ثم «حفظ كقالب»'
                 : 'اضغط النجمة على أي قالب لإضافته هنا';
     return Theme(
-      data: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: _blue),
-          useMaterial3: true),
+      data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
       child: Scaffold(
-        backgroundColor: _bg,
+        backgroundColor: AppSettings.instance.background == 'default'
+          ? _bg
+          : Colors.transparent,
         appBar: AppBar(
-          backgroundColor: _bg,
+          backgroundColor: AppSettings.instance.background == 'default'
+          ? _bg
+          : Colors.transparent,
           foregroundColor: _navy,
           title: Text('قوالب الصحف والمجلات (${all.length})',
               style: const TextStyle(fontSize: 16)),
@@ -604,7 +609,7 @@ class _PaperGalleryState extends State<PaperGallery> {
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: Pal.surface,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide.none)),

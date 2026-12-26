@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'font_manager.dart';
+import 'settings/store.dart';
 
 // بطاقة الأقسام بشكل الواجهة الرئيسية. u هو معامل القياس: العرض ÷ 941
 class HomeCard extends StatelessWidget {
@@ -26,6 +27,7 @@ class HomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      enableFeedback: false,
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(8 * u),
@@ -44,7 +46,8 @@ class HomeCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: content, size: 58 * u),
+            Icon(icon,
+                color: content, size: 58 * u * AppSettings.instance.iconScale),
             Expanded(
               child: Center(
                 child: FittedBox(
@@ -52,7 +55,7 @@ class HomeCard extends StatelessWidget {
                   child: Text(label,
                       textAlign: TextAlign.center,
                       style: FontManager.style(
-                          'Cairo',
+                          AppSettings.instance.font,
                           TextStyle(
                               fontSize: 22 * u,
                               color: content,

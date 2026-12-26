@@ -11,22 +11,21 @@ import 'newspaper_model.dart';
 import 'newspaper_studio.dart';
 import 'paper_templates.dart';
 import 'template_gallery.dart';
+import 'settings/store.dart';
+import 'settings/theme.dart';
 
 export 'template_gallery.dart' show PaperGallery;
 
 // واجهة قسم الصحيفة والمجلات
 
 const _blue = Color(0xFF0F52D9);
-const _navy = Color(0xFF0B2A6F);
-const _bg = Color(0xFFF1F5FD);
+Color get _navy => Pal.navy;
+Color get _bg => Pal.page;
 const _docs = 'paper_doc_';
 const _times = 'paper_time_';
 
 Widget _light(Widget child) => Theme(
-      data: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _blue),
-        useMaterial3: true,
-      ),
+      data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
       child: child,
     );
 
@@ -228,10 +227,12 @@ class _NewspaperHubState extends State<NewspaperHub> {
     final projects = _projects;
     return _light(Builder(
       builder: (context) => Scaffold(
-        backgroundColor: _bg,
+        backgroundColor: AppSettings.instance.background == 'default'
+          ? _bg
+          : Colors.transparent,
         appBar: AppBar(
           title: const Text('الصحيفة والمجلات'),
-          backgroundColor: Colors.white,
+          backgroundColor: Pal.surface,
           foregroundColor: _navy,
         ),
         body: LayoutBuilder(
@@ -242,7 +243,7 @@ class _NewspaperHubState extends State<NewspaperHub> {
               children: [
                 ..._sections(u),
             const SizedBox(height: 14),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text('مشاريعي المحفوظة',
                   style: TextStyle(
@@ -258,7 +259,7 @@ class _NewspaperHubState extends State<NewspaperHub> {
               ),
             for (final name in projects)
               Card(
-                color: Colors.white,
+                color: Pal.surface,
                 margin:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: ListTile(
@@ -415,7 +416,7 @@ class _IssueFormState extends State<IssueForm> {
           decoration: InputDecoration(
               labelText: label,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Pal.surface,
               border: const OutlineInputBorder()),
         ),
       );
@@ -424,7 +425,9 @@ class _IssueFormState extends State<IssueForm> {
   Widget build(BuildContext context) {
     final kind = widget.magazine ? 'المجلة' : 'الصحيفة';
     return _light(Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AppSettings.instance.background == 'default'
+          ? _bg
+          : Colors.transparent,
       appBar: AppBar(title: Text('بيانات $kind')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(12),
@@ -456,7 +459,7 @@ class _IssueFormState extends State<IssueForm> {
             const SizedBox(height: 8),
             for (final f in _fields.entries) _field(f.key, f.value),
             ListTile(
-              tileColor: Colors.white,
+              tileColor: Pal.surface,
               leading: const Icon(Icons.calendar_month),
               title: Text(gregorianDate(_date)),
               subtitle: const Text('اضغط لتغيير التاريخ'),

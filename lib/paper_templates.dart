@@ -5,6 +5,7 @@ import 'newspaper_model.dart';
 import 'newspaper_painters.dart';
 import 'press_content.dart';
 import 'press_templates.dart';
+import 'settings/theme.dart';
 
 // قوالب صفحات جاهزة تفتح في محرر الصحف، والنصوص فيها مؤقتة للاستبدال
 class PaperTemplate {
@@ -408,7 +409,10 @@ class PaperPreview extends StatelessWidget {
   final NewsDoc doc;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      DesignSurface(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final items = doc.items;
     return FittedBox(
       child: Container(

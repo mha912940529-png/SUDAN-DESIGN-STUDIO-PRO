@@ -12,10 +12,11 @@ import 'project_storage.dart';
 import 'shapes.dart';
 import 'templates.dart';
 import 'tools_data.dart';
+import 'settings/store.dart';
 
-const _purple = Color(0xFF4B1FD1);
-const _ink = Color(0xFF1B1446);
-const _soft = Color(0xFFF1EDFF);
+_purple = Color(0xFF4B1FD1);
+Color get _ink => Pal.text;
+Color get _soft => Pal.softPurple;
 
 TextStyle _text(double size,
         [Color color = _ink, FontWeight weight = FontWeight.w700]) =>
@@ -239,7 +240,7 @@ class FavoriteButton extends StatelessWidget {
           onTap: () => store.toggle(id),
           child: CircleAvatar(
             radius: 13,
-            backgroundColor: Colors.white,
+            backgroundColor: Pal.surface,
             child: Icon(on ? Icons.favorite : Icons.favorite_border,
                 size: 17, color: on ? Colors.pink : Colors.black45),
           ),
@@ -273,7 +274,7 @@ Widget _tile(
       margin: const EdgeInsets.only(bottom: 3),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Pal.surface,
         borderRadius: BorderRadius.circular(14),
         boxShadow: const [
           BoxShadow(
@@ -611,7 +612,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: Pal.surface,
             prefixIcon: const Icon(Icons.search),
             hintText: 'ابحث بالاسم أو النوع...',
             border:

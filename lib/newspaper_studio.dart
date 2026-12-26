@@ -42,12 +42,14 @@ import 'project_storage.dart';
 import 'shapes.dart';
 import 'smart_cutout.dart';
 import 'tools_data.dart';
+import 'settings/store.dart';
+import 'settings/theme.dart';
 
-const _bg = Color(0xFFF1F5FD);
-const _panel = Color(0xFFFFFFFF);
+Color get _bg => Pal.page;
+Color get _panel => Pal.surface;
 const _blue = Color(0xFF0F52D9);
-const _soft = Color(0xFFEDF2FD);
-const _navy = Color(0xFF0B2A6F);
+Color get _soft => Pal.soft;
+Color get _navy => Pal.navy;
 
 Uint8List _toJpg((Uint8List, int) job) =>
     img.encodeJpg(img.decodePng(job.$1)!, quality: job.$2);
@@ -1041,7 +1043,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               Text(label,
                   textAlign: TextAlign.center,
                   maxLines: 2,
-                  style: const TextStyle(fontSize: 10, color: _navy)),
+                  style: TextStyle(fontSize: 10, color: _navy)),
             ],
           ),
         ),
@@ -1054,7 +1056,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Pal.surface,
       barrierColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) => ConstrainedBox(
@@ -1087,7 +1089,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             SizedBox(
                 width: 88,
                 child: Text(label,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11,
                         color: _navy,
                         fontWeight: FontWeight.w700))),
@@ -1983,7 +1985,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             top: 16,
             width: w,
             height: h,
-            child: RepaintBoundary(
+            child: DesignSurface(child: RepaintBoundary(
               key: _canvas,
               child: GestureDetector(
                 onTap: () => setState(() => _sel = null),
@@ -2010,7 +2012,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   ),
                 ),
               ),
-            ),
+            )),
           ),
           Positioned(
             left: 16,
@@ -2643,7 +2645,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           nav(Icons.chevron_right, 'السابقة', _doc.page - 1),
           Text('${_doc.page + 1} / ${_doc.pages.length}',
               textDirection: TextDirection.ltr,
-              style: const TextStyle(
+              style: TextStyle(
                   color: _navy, fontSize: 15, fontWeight: FontWeight.w800)),
           nav(Icons.chevron_left, 'التالية', _doc.page + 1),
           const Spacer(),
@@ -2941,7 +2943,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Pal.surface,
             border: Border.all(color: const Color(0xFFDDE5F6)),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -2987,7 +2989,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               Expanded(
                 child: Text(label,
                     maxLines: 2,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         color: _navy,
                         fontWeight: FontWeight.w700)),
@@ -3648,10 +3650,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                       },
                     );
     return Theme(
-      data: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _blue),
-        useMaterial3: true,
-      ),
+      data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
       child: Scaffold(
         backgroundColor: _bg,
         resizeToAvoidBottomInset: false,

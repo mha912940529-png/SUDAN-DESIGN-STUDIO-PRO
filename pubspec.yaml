@@ -23,6 +23,10 @@ dependencies:
   http: ^1.2.2
   file_picker: ^8.1.4
   share_plus: ^10.1.0
+  package_info_plus: ^8.1.0
+  app_settings: ^5.1.1
+  url_launcher: ^6.3.1
+  archive: any
   google_mlkit_subject_segmentation: '>=0.0.1 <0.1.0'
 
 dev_dependencies:

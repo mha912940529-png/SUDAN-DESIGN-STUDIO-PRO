@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'project_storage.dart';
 import 'tools_data.dart';
+import 'settings/store.dart';
 
 class BackgroundManager {
   static String _name() => '${DateTime.now().microsecondsSinceEpoch}.img';
@@ -26,6 +27,9 @@ class BackgroundManager {
   }
 
   static Future<String> fromUrl(String url) async {
+    if (!AppSettings.instance.network) {
+      throw Exception('الإنترنت معطل من إعدادات البيانات');
+    }
     final res = await http
         .get(Uri.parse(url.trim()))
         .timeout(const Duration(seconds: 30));

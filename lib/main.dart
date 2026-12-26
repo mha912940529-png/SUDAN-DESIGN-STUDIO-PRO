@@ -1,9 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'background_manager.dart';
 import 'editor_engine.dart';
@@ -15,6 +15,8 @@ import 'newspaper_studio.dart';
 import 'photo_studio.dart';
 import 'paper_templates.dart';
 import 'project_storage.dart';
+import 'settings/store.dart';
+import 'settings/theme.dart';
 import 'settings_screen.dart';
 import 'templates.dart';
 import 'tools_data.dart';
@@ -22,27 +24,49 @@ import 'tools_data.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
+    await AppSettings.instance.load();
     await FontManager.init();
   } catch (e) {
-    debugPrint('Font load failed: $e');
+    debugPrint('Startup load failed: $e');
   }
   runApp(const StudioApp());
 }
 
-ThemeData _theme(Brightness brightness) {
-  final dark = brightness == Brightness.dark;
-  final base = ThemeData(
-    brightness: brightness,
-    colorSchemeSeed: const Color(0xFF6C5CE7),
-    scaffoldBackgroundColor: dark ? const Color(0xFF0E1116) : Colors.white,
-    appBarTheme: AppBarTheme(
-        backgroundColor: dark ? const Color(0xFF151A22) : Colors.white),
-  );
-  return base.copyWith(textTheme: GoogleFonts.cairoTextTheme(base.textTheme));
+class StudioApp extends StatefulWidget {
+  const StudioApp({super.key});
+
+  @override
+  State<StudioApp> createState() => _StudioAppState();
 }
 
-class StudioApp extends StatelessWidget {
-  const StudioApp({super.key});
+class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
+  final _settings = AppSettings.instance;
+  Timer? _clock;
+  late bool _dark = _settings.isDark();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _settings.addListener(_update);
+    // وضع «حسب الوقت» يتبدل والتطبيق مفتوح
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_settings.isDark() != _dark) _update();
+    });
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    _settings.removeListener(_update);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _update();
+
+  void _update() => setState(() => _dark = _settings.isDark());
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +76,13 @@ class StudioApp extends StatelessWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: _theme(Brightness.dark),
-      home: Theme(data: _theme(Brightness.light), child: const HomeScreen()),
+      theme: appTheme(_dark ? Brightness.dark : Brightness.light),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(_settings.textScale)),
+        child: TouchFeedback(child: child!),
+      ),
+      home: const HomeScreen(),
     );
   }
 }
@@ -97,13 +126,15 @@ const _types = <DesignType>[
       [Color(0xFFBF953F), Color(0xFFE6C868)], CanvasSize('شهادة', 850, 600)),
 ];
 
-const _purple = Color(0xFF4B1FD1);
-const _ink = Color(0xFF1B1446);
+Color get _purple => Color(Pal.dark ? 0xFF9C85F5 : 0xFF4B1FD1);
 
 TextStyle _font(double size,
-        [Color color = _ink, FontWeight weight = FontWeight.w800]) =>
-    FontManager.style('Cairo',
-        TextStyle(fontSize: size, color: color, fontWeight: weight, height: 1.3));
+        [Color? color, FontWeight weight = FontWeight.w800]) =>
+    appFont(TextStyle(
+        fontSize: size,
+        color: color ?? Pal.text,
+        fontWeight: weight,
+        height: 1.3));
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -199,7 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _choice(BuildContext ctx, IconData icon, String label, String value) {
     return Expanded(
       child: Material(
-        color: const Color(0xFFF3F3F6),
+        color: Pal.soft,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: () => Navigator.pop(ctx, value),
@@ -291,7 +322,7 @@ class _HomeScreenState extends State<HomeScreen> {
           prefixIcon: const Icon(Icons.search),
           hintText: hint,
           filled: true,
-          fillColor: Colors.white,
+          fillColor: Pal.surface,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: const BorderSide(color: Color(0xFFE0D7FF)),
@@ -307,11 +338,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _header(List<Widget> children) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFD3C4FF), Color(0xFFC9F1F3), Colors.white],
+          colors: Pal.dark
+              ? [const Color(0xFF2B2350), const Color(0xFF15343A), Pal.surface]
+              : const [Color(0xFFD3C4FF), Color(0xFFC9F1F3), Colors.white],
         ),
       ),
       child: Column(children: children),
@@ -552,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
       margin: EdgeInsets.symmetric(horizontal: 34 * u, vertical: 10 * u),
       padding: EdgeInsets.symmetric(horizontal: 8 * u),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Pal.surface,
         borderRadius: BorderRadius.circular(40 * u),
         boxShadow: const [BoxShadow(color: Color(0x33512DA8), blurRadius: 12)],
       ),
@@ -568,12 +601,12 @@ class _HomeScreenState extends State<HomeScreen> {
             child: TextFormField(
               initialValue: _query,
               onChanged: (v) => setState(() => _query = v.trim()),
-              style: _font(25 * u, _ink, FontWeight.w600),
+              style: _font(25 * u, null, FontWeight.w600),
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
                 hintText: 'ابحث في القوالب والتصميمات...',
-                hintStyle: _font(25 * u, Colors.black45, FontWeight.w600),
+                hintStyle: _font(25 * u, Pal.muted, FontWeight.w600),
               ),
             ),
           ),
@@ -581,7 +614,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: _filter,
             child: CircleAvatar(
               radius: 33 * u,
-              backgroundColor: const Color(0xFFE9E2FF),
+              backgroundColor: Pal.softPurple,
               child: Icon(Icons.tune, color: _purple, size: 38 * u),
             ),
           ),
@@ -883,7 +916,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 padding: EdgeInsets.all(8 * u),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Pal.surface,
                   borderRadius: BorderRadius.circular(20 * u),
                 ),
                 child: _thumb(p),
@@ -908,8 +941,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, box) {
         // كل المقاسات منسوبة لعرض التصميم المرجعي
         final u = min(box.maxWidth, 600.0) / 941;
-        return MediaQuery.withNoTextScaling(
-          child: Center(
+        return Center(
             child: SizedBox(
               width: 941 * u,
               child: ListView(
@@ -921,8 +953,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-          ),
-        );
+          );
       },
     );
   }
@@ -1007,7 +1038,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Container(
           margin: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFFE9E2FF) : null,
+            color: active ? Pal.softPurple : null,
             borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
@@ -1024,7 +1055,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _bottomBar() {
     return Material(
-      color: Colors.white,
+      color: Pal.surface,
       elevation: 12,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       child: SafeArea(
@@ -1071,7 +1102,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F1FF),
+      backgroundColor: AppSettings.instance.background == 'default'
+          ? Pal.homePage
+          : Colors.transparent,
       body: SafeArea(
         top: _tab != 0,
         bottom: false,

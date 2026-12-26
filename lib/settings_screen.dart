@@ -1,47 +1,25 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'background_manager.dart';
-import 'font_manager.dart';
+import 'profile_screen.dart';
+import 'settings/about.dart';
+import 'settings/advanced.dart';
+import 'settings/appearance.dart';
+import 'settings/general.dart';
+import 'settings/language.dart';
+import 'settings/strings.dart';
+import 'settings/support.dart';
+import 'settings/widgets.dart';
 
-const appVersion = '1.0.0';
+export 'profile_screen.dart';
 
-// بروفايل اختياري محفوظ في الهاتف فقط
-class Profile {
-  const Profile({this.name = '', this.email = '', this.photo});
-  final String name;
-  final String email;
-  final String? photo;
-
-  bool get isEmpty => name.isEmpty;
-
-  static bool validEmail(String value) =>
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
-
-  static Future<Profile> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    return Profile(
-      name: prefs.getString('profile_name') ?? '',
-      email: prefs.getString('profile_email') ?? '',
-      photo: prefs.getString('profile_photo'),
-    );
-  }
-
-  Future<void> save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('profile_name', name);
-    await prefs.setString('profile_email', email);
-    if (photo != null) await prefs.setString('profile_photo', photo!);
-  }
-
-  static Future<void> clear() async {
-    final prefs = await SharedPreferences.getInstance();
-    for (final key in ['profile_name', 'profile_email', 'profile_photo']) {
-      await prefs.remove(key);
-    }
-  }
+class _Group {
+  const _Group(this.icon, this.title, this.description, this.page);
+  final IconData icon;
+  final String title;
+  final String description;
+  final Widget Function() page;
 }
 
 class SettingsScreen extends StatefulWidget {
@@ -55,6 +33,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Profile _profile = const Profile();
+  String _query = '';
 
   @override
   void initState() {
@@ -67,166 +46,148 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _profile = profile);
   }
 
-  Future<void> _edit() async {
+  Future<void> _open(Widget page) async {
     await Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-            builder: (_) => ProfileScreen(profile: _profile)));
+        context, MaterialPageRoute<void>(builder: (_) => page));
     await _reload();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  List<_Group> get _groups => [
+        _Group(
+            Icons.palette_outlined,
+            'المظهر والتخصيص',
+            'الوضع والخلفية والخط والأيقونات',
+            () => AppearancePage(onBanner: widget.onBanner)),
+        _Group(Icons.language, 'اللغة والمنطقة', 'لغة الواجهة واتجاهها',
+            () => const LanguagePage()),
+        _Group(Icons.tune, 'إعدادات التطبيق العامة',
+            'الأصوات والأذونات والملفات والخصوصية', () => const GeneralPage()),
+        _Group(Icons.forum_outlined, 'الشكاوى والاقتراحات',
+            'أبلغ عن مشكلة أو اطلب ميزة', () => const ComplaintsPage()),
+        _Group(Icons.help_outline, 'المساعدة والدعم',
+            'الأسئلة والدليل وسياسة الخصوصية', () => const HelpPage()),
+        _Group(Icons.construction_outlined, 'الأدوات المتقدمة',
+            'النسخ الاحتياطي والتخزين والتشخيص', () => const AdvancedPage()),
+        _Group(Icons.info_outline, 'معلومات التطبيق',
+            'الإصدار والتحديثات وما الجديد', () => const AboutPage()),
+      ];
+
+  // كل إعداد وكلمات البحث عنه والصفحة التي تحتويه
+  static const _index = <(String, String)>[
+    ('الملف الشخصي', 'profile'),
+    ('الاسم والصورة والبريد', 'profile'),
+    ('الوضع الداكن والفاتح', 'المظهر والتخصيص'),
+    ('خلفية التطبيق', 'المظهر والتخصيص'),
+    ('حجم الخط', 'المظهر والتخصيص'),
+    ('نوع الخط', 'المظهر والتخصيص'),
+    ('حجم الأيقونات', 'المظهر والتخصيص'),
+    ('كثافة الواجهة والمسافات', 'المظهر والتخصيص'),
+    ('صورة الإعلان في الرئيسية', 'المظهر والتخصيص'),
+    ('اللغة', 'اللغة والمنطقة'),
+    ('صوت اللمس', 'إعدادات التطبيق العامة'),
+    ('اهتزاز اللمس', 'إعدادات التطبيق العامة'),
+    ('الإشعارات', 'إعدادات التطبيق العامة'),
+    ('أذونات التطبيق', 'إعدادات التطبيق العامة'),
+    ('الخصوصية', 'إعدادات التطبيق العامة'),
+    ('الأمان', 'إعدادات التطبيق العامة'),
+    ('مسح الملفات المؤقتة', 'الأدوات المتقدمة'),
+    ('إنشاء نسخة احتياطية', 'الأدوات المتقدمة'),
+    ('استعادة نسخة احتياطية', 'الأدوات المتقدمة'),
+    ('تصدير الإعدادات', 'الأدوات المتقدمة'),
+    ('استيراد الإعدادات', 'الأدوات المتقدمة'),
+    ('إعادة ضبط الإعدادات', 'الأدوات المتقدمة'),
+    ('تشخيص المشكلات', 'الأدوات المتقدمة'),
+    ('إرسال شكوى', 'الشكاوى والاقتراحات'),
+    ('إرسال اقتراح', 'الشكاوى والاقتراحات'),
+    ('الأسئلة الشائعة', 'المساعدة والدعم'),
+    ('سياسة الخصوصية', 'المساعدة والدعم'),
+    ('شروط الاستخدام', 'المساعدة والدعم'),
+    ('التحقق من التحديثات', 'معلومات التطبيق'),
+    ('رقم الإصدار', 'معلومات التطبيق'),
+  ];
+
+  void _openTarget(String target) {
+    if (target == 'profile') {
+      _open(ProfileScreen(profile: _profile));
+    } else {
+      _open(_groups.firstWhere((g) => g.title == target).page());
+    }
+  }
+
+  List<Widget> _results(String query) {
+    final q = query.toLowerCase();
+    final found = [
+      for (final e in _index)
+        if (e.$1.contains(query) || e.$1.tr.toLowerCase().contains(q)) e,
+    ];
+    return [
+      if (found.isEmpty) Note('لا يوجد إعداد بهذا الاسم'.tr),
+      for (final e in found)
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.tune),
+            title: Text(e.$1.tr),
+            subtitle: Text(
+                (e.$2 == 'profile' ? 'الملف الشخصي' : e.$2).tr),
+            onTap: () => _openTarget(e.$2),
+          ),
+        ),
+    ];
+  }
+
+  Widget _profileCard(BuildContext context) {
     final p = _profile;
-    return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(12),
-              leading: CircleAvatar(
-                radius: 26,
-                backgroundImage:
-                    p.photo == null ? null : FileImage(File(p.photo!)),
-                child: p.photo == null ? const Icon(Icons.person) : null,
-              ),
-              title: Text(p.isEmpty ? 'إنشاء بروفايل (اختياري)' : p.name),
-              subtitle: Text(p.isEmpty ? 'اسمك وبريدك وصورتك' : p.email),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: _edit,
+    return Card(
+      child: ListTile(
+        key: const ValueKey('profile-card'),
+        contentPadding: const EdgeInsets.all(14),
+        leading: CircleAvatar(
+          radius: 28,
+          backgroundImage: p.photo == null ? null : FileImage(File(p.photo!)),
+          child: p.photo == null ? const Icon(Icons.person_outline) : null,
+        ),
+        title: Text(p.isEmpty ? 'إنشاء ملف شخصي (اختياري)'.tr : p.name,
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text(p.isEmpty ? 'الاسم والصورة والبريد'.tr : p.email),
+        trailing: const Icon(Icons.edit_outlined),
+        onTap: () => _open(ProfileScreen(profile: p)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SettingsPage(
+        title: 'الإعدادات',
+        builder: (context) => [
+          Appear(0, _profileCard(context)),
+          TextField(
+            key: const ValueKey('settings-search'),
+            onChanged: (v) => setState(() => _query = v.trim()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'ابحث في الإعدادات'.tr,
             ),
           ),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.font_download),
-                  title: const Text('الخطوط'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                          builder: (_) => const FontsScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.image),
-                  title: const Text('صورة الإعلان في الرئيسية'),
-                  onTap: widget.onBanner,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text('معلومات التطبيق'),
-                  onTap: () => showAboutDialog(
-                    context: context,
-                    applicationName: 'استوديو التصميم والنشر',
-                    applicationVersion: appVersion,
-                    children: const [
-                      Text('تطبيق للصحف والبوسترات والكروت والشعارات '
-                          'ومنشورات السوشيال ميديا والمطبوعات.'),
-                    ],
+          const SizedBox(height: 14),
+          if (_query.isNotEmpty)
+            ..._results(_query)
+          else
+            for (final (i, g) in _groups.indexed)
+              Appear(
+                i + 1,
+                Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 4),
+                    leading: Icon(g.icon),
+                    title: Text(g.title.tr,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(g.description.tr),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                    onTap: () => _open(g.page()),
                   ),
                 ),
-              ],
-            ),
-          ),
+              ),
         ],
-      ),
-    );
-  }
-}
-
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.profile});
-  final Profile profile;
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  late final _name = TextEditingController(text: widget.profile.name);
-  late final _email = TextEditingController(text: widget.profile.email);
-  late String? _photo = widget.profile.photo;
-  final _form = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _email.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pick() async {
-    final path = await BackgroundManager.fromGallery();
-    if (path != null && mounted) setState(() => _photo = path);
-  }
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    await Profile(
-            name: _name.text.trim(), email: _email.text.trim(), photo: _photo)
-        .save();
-    if (mounted) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('البروفايل')),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Center(
-              child: InkWell(
-                onTap: _pick,
-                child: CircleAvatar(
-                  radius: 46,
-                  backgroundImage:
-                      _photo == null ? null : FileImage(File(_photo!)),
-                  child: _photo == null
-                      ? const Icon(Icons.add_a_photo, size: 30)
-                      : null,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'اسم المستخدم'),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null,
-            ),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textDirection: TextDirection.ltr,
-              decoration:
-                  const InputDecoration(labelText: 'البريد (اختياري)'),
-              validator: (v) {
-                final value = (v ?? '').trim();
-                return value.isEmpty || Profile.validEmail(value)
-                    ? null
-                    : 'البريد غير صحيح';
-              },
-            ),
-            const SizedBox(height: 12),
-            const Text('بياناتك تُحفظ في هذا الهاتف فقط ولا تُرسل لأي جهة.'),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _save, child: const Text('حفظ')),
-            if (!widget.profile.isEmpty)
-              TextButton(
-                onPressed: () async {
-                  await Profile.clear();
-                  if (context.mounted) Navigator.pop(context);
-                },
-                child: const Text('حذف البروفايل'),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+      );
 }
