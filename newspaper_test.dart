@@ -686,11 +686,18 @@ void main() {
           textDirection: TextDirection.rtl, child: PaperGallery()),
     ));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 9; i++) {
-      await tester.drag(find.byType(GridView), const Offset(0, -500));
+    for (var i = 0;
+        i < 40 && find.text('صفحة مجلة').evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(GridView), const Offset(0, -300));
       await tester.pumpAndSettle();
     }
     expect(find.text('صفحة مجلة'), findsOneWidget);
+    // حتى آخر القوالب
+    for (var i = 0; i < 24; i++) {
+      await tester.drag(find.byType(GridView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
   });
 

@@ -79,7 +79,8 @@ void main() {
     for (final kind in QuoteKind.values) {
       expect(quoteDesigns.where((d) => d.kind == kind).length, 20);
     }
-    final seen = <String>{};
+    final seen = <String, String>{};
+    final same = <String>[];
     for (final d in quoteDesigns) {
       final e = quoteElement(d, 0xFF0000FF, 0, 0, 120);
       if (d.kind == QuoteKind.frame) e['quoteMode'] = 'pair';
@@ -90,14 +91,16 @@ void main() {
       }
       expect(painted, greaterThan(20), reason: d.name);
       expect(clear, greaterThan(png.width * png.height ~/ 10), reason: d.name);
-      seen.add(png.getBytes().join(','));
+      final pixels = png.getBytes().join(',');
+      if (seen.containsKey(pixels)) same.add('${seen[pixels]} = ${d.name}');
+      seen[pixels] = d.name;
       // لون آخر يغير الصورة
       final red = await renderQuote({...e, 'color': 0xFFFF0000}, 120);
       expect(img.decodePng(red)!.getBytes(), isNot(png.getBytes()),
           reason: d.name);
     }
     // لا يتكرر تصميمان
-    expect(seen.length, 120);
+    expect(same, isEmpty);
   });
 
   test('معاينة علامات الاقتباس', () async {
