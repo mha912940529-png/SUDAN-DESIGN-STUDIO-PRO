@@ -31,10 +31,17 @@ Future<void> loadFonts() async {
           Future.value(ByteData.sublistView(icons.readAsBytesSync())));
     await loader.load();
   }
-  for (final family in ['Amiri', 'Cairo', 'Rubik']) {
+  for (final family in [
+    'Amiri',
+    'Cairo',
+    'Rubik',
+    'Aref Ruqaa',
+    'Lalezar'
+  ]) {
     final loader = FontLoader(family);
-    for (var i = 0; File('assets/fonts/$family$i.ttf').existsSync(); i++) {
-      final bytes = File('assets/fonts/$family$i.ttf').readAsBytesSync();
+    final file = family.replaceAll(' ', '');
+    for (var i = 0; File('assets/fonts/$file$i.ttf').existsSync(); i++) {
+      final bytes = File('assets/fonts/$file$i.ttf').readAsBytesSync();
       loader.addFont(Future.value(ByteData.sublistView(bytes)));
     }
     await loader.load();

@@ -117,17 +117,21 @@ class _Star extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xCC0D1220),
-        shape: const CircleBorder(),
-        child: IconButton(
-          tooltip: 'المفضلة $name',
-          visualDensity: VisualDensity.compact,
-          iconSize: 18,
-          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-          padding: EdgeInsets.zero,
-          icon: Icon(on ? Icons.star : Icons.star_border, color: Colors.amber),
-          onPressed: onTap,
+  Widget build(BuildContext context) => Tooltip(
+        message: 'المفضلة $name',
+        child: Material(
+          color: on ? const Color(0xE60D1220) : const Color(0x990D1220),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 28,
+              height: 28,
+              child: Icon(on ? Icons.star : Icons.star_border,
+                  size: 17, color: Colors.amber),
+            ),
+          ),
         ),
       );
 }

@@ -35,9 +35,11 @@ Json _columns(double x, double y, double w, double h, int count) =>
       ..['columns'] = count
       ..['rule'] = true;
 
-List<Json> _photo(double x, double y, double w, double h) => [
-      shapeBox('rect', x, y, w, h, 0xFFD9D9D9),
-      _title(x, y + h / 2 - 14, w, 'ضع صورتك هنا', 14, color: 0xFF555555),
+// رسمة توضيحية مكان الصورة، تُستبدل من: الصور ثم «استبدال الصورة»
+List<Json> _photo(double x, double y, double w, double h,
+        [String scene = 'city', int seed = 0]) =>
+    [
+      box('scene', x, y, w, h, {'scene': scene, 'seed': seed}),
     ];
 
 List<Json> _bar(double y, double w, String text, int color) => [
@@ -52,7 +54,7 @@ NewsDoc _front() {
     _title(_m, _m, w, 'اسم الصحيفة', 44, color: _red, font: 'Aref Ruqaa'),
     ..._bar(108, w, 'اليوم والتاريخ  •  العدد (1)', 0xFF007A3D),
     _title(_m, 146, w, 'المانشيت الرئيسي للعدد', 32),
-    ..._photo(_m, 212, w, 230),
+    ..._photo(_m, 212, w, 230, 'parliament'),
     _columns(_m, 454, w, doc.h - 454 - _m, 3),
   ]);
   return doc;
@@ -102,7 +104,7 @@ NewsDoc _sports() {
   doc.addAll([
     ..._bar(_m, w, 'الرياضة', 0xFF007A3D),
     _title(_m, 64, w, 'فوز مثير في المباراة', 34, color: 0xFF007A3D),
-    ..._photo(_m, 134, w, 300),
+    ..._photo(_m, 134, w, 300, 'football'),
     _title(_m, 444, w, 'تفاصيل اللقاء ونجوم المباراة', 18),
     _columns(_m, 482, w, doc.h - 482 - _m, 2),
   ]);
@@ -133,7 +135,7 @@ NewsDoc _magazine() {
   doc.data['bg'] = 0xFF14213D;
   doc.addAll([
     _title(_m, 34, w, 'المجلة', 72, color: 0xFFFCA311, font: 'Lalezar'),
-    ..._photo(_m + 40, 180, w - 80, 400),
+    ..._photo(_m + 40, 180, w - 80, 400, 'portrait', 1),
     _title(_m, 610, w, 'موضوع الغلاف الرئيسي', 30, color: _white),
     shapeBox('line', _m + 100, 674, w - 200, 14, 0xFFFCA311, thickness: 3),
     _title(_m, 702, w, 'حوار خاص  •  تحقيقات  •  منوعات', 16,
@@ -171,7 +173,7 @@ NewsDoc _politics() => _page((w, h) {
       return [
         ..._bar(_m, w, 'الشؤون السياسية', 0xFF0B2A6F),
         _title(_m, 62, w, 'العنوان السياسي الرئيسي', 28),
-        ..._photo(_m, 122, half, 260),
+        ..._photo(_m, 122, half, 260, 'conference'),
         _columns(_m + half + 12, 122, half, 260, 1),
         shapeBox('line', _m, 392, w, 12, _red, thickness: 2),
         ..._story(_m, 414, half, h - 414 - _m, 'تصريحات', _red),
@@ -192,15 +194,14 @@ NewsDoc _economy() => _page((w, h) {
               '${names[i]}\nاكتب السعر',
               size: 12, bold: true, align: 'center'),
         ],
-        ..._photo(_m, 196, w, 200),
+        ..._photo(_m, 196, w, 200, 'sea'),
         _columns(_m, 408, w, h - 408 - _m, 3),
       ];
     });
 
 NewsDoc _society() => _page((w, h) => [
       ..._bar(_m, w, 'المجتمع', 0xFF6A1FD0),
-      shapeBox('circle', _m, 70, 180, 180, 0xFFD9D9D9),
-      _title(_m, 146, 180, 'ضع صورتك هنا', 12, color: 0xFF555555),
+      ..._photo(_m, 70, 180, 180, 'market'),
       _title(_m + 195, 100, w - 195, 'قصة من المجتمع', 30, color: 0xFF6A1FD0),
       _text(_m + 195, 164, w - 195, 80, 'اكتب مقدمة قصيرة للقصة هنا.',
           size: 14, bold: true),
@@ -217,7 +218,7 @@ NewsDoc _culture() => _page((w, h) {
       return [
         _title(_m, _m, w, 'الثقافة والأدب', 30, color: brown, font: 'Amiri'),
         shapeBox('double_line', _m, 84, w, 12, brown),
-        ..._photo(_m, 108, 230, 340),
+        ..._photo(_m, 108, 230, 340, 'books'),
         _title(_m + 242, 112, w - 242, 'قراءة في كتاب', 22, color: brown),
         _columns(_m + 242, 160, w - 242, 288, 1),
         shapeBox('rect', _m, 462, w, 76, 0xFFF3E9DC),
@@ -243,7 +244,7 @@ NewsDoc _breaking() => _page((w, h) => [
       shapeBox('rect', _m, _m, w, 110, _red),
       _title(_m, _m + 2, w, 'عاجل', 58, color: _white),
       _title(_m, 150, w, 'اكتب الخبر العاجل هنا', 32),
-      ..._photo(_m, 222, w, 300),
+      ..._photo(_m, 222, w, 300, 'city'),
       _text(_m, 534, w, 60, 'اكتب ملخص الخبر في سطرين.',
           size: 16, bold: true, align: 'center'),
       _columns(_m, 604, w, h - 604 - _m, 2),
@@ -270,7 +271,7 @@ NewsDoc _report() => _page((w, h) => [
       shapeBox('rect', _m, _m, 110, 30, _red),
       _title(_m, _m + 2, 110, 'تحقيق', 15, color: _white),
       _title(_m, 64, w, 'عنوان التحقيق الصحفي', 32),
-      ..._photo(_m, 132, w, 280),
+      ..._photo(_m, 132, w, 280, 'oldtown'),
       _text(_m, 422, w, 24, 'تحقيق: اسم الصحفي', size: 11, bold: true),
       _text(_m, 450, w, 56, 'اكتب مقدمة التحقيق التي تلخص القضية.',
           size: 15, bold: true, align: 'justify'),
@@ -282,8 +283,8 @@ NewsDoc _opinion() => _page((w, h) {
       return [
         ..._bar(_m, w, 'الرأي', 0xFF0F7C8C),
         for (var i = 0; i < 3; i++) ...[
-          shapeBox('circle', _m + w - 70, 70 + i * (row + 12), 70, 70,
-              0xFFD9D9D9),
+          ..._photo(
+              _m + w - 70, 70 + i * (row + 12), 70, 70, 'portrait', i),
           _text(_m + w - 90, 144 + i * (row + 12), 90, 24, 'اسم الكاتب',
               size: 11, bold: true, align: 'center'),
           _title(_m, 70 + i * (row + 12), w - 100, 'عنوان المقال', 18),
@@ -301,7 +302,7 @@ NewsDoc _world() => _page((w, h) {
       return [
         ..._bar(_m, w, 'أخبار العالم', 0xFF0B2A6F),
         _title(_m + side + 12, 64, main, 'الحدث الدولي الأبرز', 24),
-        ..._photo(_m + side + 12, 116, main, 240),
+        ..._photo(_m + side + 12, 116, main, 240, 'nile'),
         _columns(_m + side + 12, 368, main, h - 368 - _m, 2),
         shapeBox('rect', _m, 64, side, h - 64 - _m, 0xFFEDF2FD),
         for (var i = 0; i < 5; i++) ...[
@@ -316,7 +317,7 @@ NewsDoc _world() => _page((w, h) {
 NewsDoc _magazinePage() => _page((w, h) => [
       _text(_m, _m, w, 20, 'ملف العدد', bold: true, color: _red),
       _title(_m, 46, w, 'عنوان موضوع المجلة', 36, font: 'Lalezar'),
-      ..._photo(_m, 120, w, 330),
+      ..._photo(_m, 120, w, 330, 'mountains'),
       _columns(_m, 462, w, 150, 2),
       shapeBox('line', _m + 80, 622, w - 160, 12, _red, thickness: 3),
       _text(_m + 40, 640, w - 80, 56, '«اكتب عبارة بارزة من الموضوع»',
@@ -328,7 +329,7 @@ NewsDoc _magazinePage() => _page((w, h) => [
 NewsDoc _interview() => _page((w, h) => [
       ..._bar(_m, w, 'حوار العدد', 0xFF0F7C8C),
       _title(_m, 62, w, '«أبرز ما قاله الضيف»', 28),
-      ..._photo(_m, 122, 220, 280),
+      ..._photo(_m, 122, 220, 280, 'portrait', 2),
       _title(_m + 232, 126, w - 232, 'اسم الضيف', 20, color: 0xFF0F7C8C),
       _text(_m + 232, 170, w - 232, 40, 'اكتب صفة الضيف', bold: true),
       _text(_m + 232, 220, w - 232, 180, 'اكتب مقدمة الحوار.',
@@ -367,7 +368,8 @@ NewsDoc _newsCards() => _page((w, h) {
         for (var i = 0; i < 4; i++) ...[
           shapeBox('rect', _m, 70 + i * (row + 10), w, row, _black,
               filled: false, thickness: 1),
-          ..._photo(_m + w - 168, 78 + i * (row + 10), 160, row - 16),
+          ..._photo(_m + w - 168, 78 + i * (row + 10), 160, row - 16,
+              const ['parliament', 'football', 'market', 'school'][i]),
           _title(_m + 8, 78 + i * (row + 10), w - 184, 'عنوان الخبر', 18),
           _text(_m + 12, 114 + i * (row + 10), w - 192, row - 52,
               'اكتب ملخص الخبر هنا.', align: 'justify'),
