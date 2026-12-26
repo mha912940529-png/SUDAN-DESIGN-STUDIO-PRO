@@ -7,7 +7,8 @@ import '../font_manager.dart';
 import 'store.dart';
 
 // نظام الألوان والخطوط المركزي لكل صفحات التطبيق
-ThemeData appTheme(Brightness brightness, {Color seed = const Color(0xFF6C5CE7)}) {
+ThemeData appTheme(Brightness brightness,
+    {Color seed = const Color(0xFF6C5CE7), ColorScheme? scheme}) {
   final s = AppSettings.instance;
   final dark = brightness == Brightness.dark;
   final solid = Color(dark ? 0xFF111317 : 0xFFFFFFFF);
@@ -15,7 +16,7 @@ ThemeData appTheme(Brightness brightness, {Color seed = const Color(0xFF6C5CE7)}
   final custom = s.background != 'default';
   final base = ThemeData(
     brightness: brightness,
-    colorScheme:
+    colorScheme: scheme ??
         ColorScheme.fromSeed(seedColor: seed, brightness: brightness),
     useMaterial3: true,
   );

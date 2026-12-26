@@ -19,9 +19,9 @@ ThemeData monoTheme(Brightness brightness) {
     error: ink,
     onError: paper,
   );
-  final base = appTheme(brightness, seed: const Color(0xFF777777));
+  // تُمرر الألوان من البداية حتى لا يبقى أي لون مشتق من نظام آخر
+  final base = appTheme(brightness, scheme: scheme);
   return base.copyWith(
-    colorScheme: scheme,
     splashFactory: InkRipple.splashFactory,
     dividerColor: scheme.outlineVariant,
     cardTheme: CardTheme(

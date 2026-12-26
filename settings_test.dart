@@ -24,6 +24,7 @@ import 'package:sudan_design_studio/settings/store.dart';
 import 'package:sudan_design_studio/settings/strings.dart';
 import 'package:sudan_design_studio/settings/support.dart';
 import 'package:sudan_design_studio/settings/theme.dart';
+import 'package:sudan_design_studio/settings/widgets.dart';
 import 'package:sudan_design_studio/settings_screen.dart';
 
 final settings = AppSettings.instance;
@@ -443,6 +444,21 @@ void main() {
       }
     }
     await settings.reset();
+  });
+
+  test('ألوان مركز الإعدادات أبيض وأسود ورمادي فقط', () {
+    for (final brightness in Brightness.values) {
+      final theme = monoTheme(brightness);
+      final c = theme.colorScheme;
+      for (final color in [
+        c.primary, c.secondaryContainer, c.surface, c.surfaceContainerLow,
+        c.outline, c.error, theme.canvasColor, theme.cardColor,
+      ]) {
+        expect([color.r, color.g, color.b].reduce(max) -
+            [color.r, color.g, color.b].reduce(min), lessThan(0.01),
+            reason: '$brightness $color');
+      }
+    }
   });
 
   testWidgets('صور معاينة مركز الإعدادات', (tester) async {
