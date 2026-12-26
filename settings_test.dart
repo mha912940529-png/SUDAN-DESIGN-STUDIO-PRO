@@ -194,6 +194,13 @@ void main() {
     expect(Updates.newest('{"assets":[]}'), isNull);
   });
 
+  test('رسالة الشكوى تذهب إلى بريد الدعم', () {
+    final link = mailLink('SDS-1', 'عنوان & شرح');
+    expect(link.scheme, 'mailto');
+    expect(link.path, 'bal964203706@gmail.com');
+    expect(link.queryParameters, {'subject': 'SDS-1', 'body': 'عنوان & شرح'});
+  });
+
   test('الإنترنت المعطل يمنع التحقق من التحديثات', () async {
     await settings.set('network', false);
     await expectLater(Updates.check(), throwsA(isA<SocketException>()));
@@ -373,6 +380,8 @@ void main() {
     await settings.set('network', false);
     await show(tester, const AboutPage());
     expect(find.text('1.0.7'), findsOneWidget);
+    expect(find.text('Moatasim'), findsOneWidget);
+    expect(find.text('bal964203706@gmail.com'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
     await press(tester, 'التحقق من التحديثات');
     expect(find.text('الإنترنت معطل من إعدادات البيانات'), findsOneWidget);

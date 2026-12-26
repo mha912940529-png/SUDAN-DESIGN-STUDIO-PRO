@@ -1,9 +1,8 @@
 // بيانات ثابتة عن المشروع. رقم الإصدار والبناء يُقرآن من التطبيق نفسه
 const appName = 'استوديو التصميم والنشر';
 const repoUrl = 'https://github.com/mha912940529-png/SUDAN-DESIGN-STUDIO-PRO';
-// اكتب هنا اسم المطور وبريد الدعم عند تحديدهما
-const developerName = '';
-const supportEmail = '';
+const developerName = 'Moatasim';
+const supportEmail = 'bal964203706@gmail.com';
 // يُمرر أثناء البناء
 const buildDate = String.fromEnvironment('BUILD_DATE');
 

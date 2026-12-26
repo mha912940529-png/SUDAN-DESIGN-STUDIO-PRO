@@ -28,16 +28,40 @@ String ticketText(Ticket t) => [
       '${'نوع الطلب'.tr}: ${ticketTypes[t.type]!.$2.tr}',
       '${'العنوان'.tr}: ${t.title}',
       if (t.rating > 0) '${'التقييم'.tr}: ${t.rating}/5',
+      '${'بريد الدعم'.tr}: $supportEmail',
       '',
       t.body,
     ].join('\n');
 
-// يفتح قائمة المشاركة ليختار المستخدم كيف يرسل الطلب
+// رسالة بريد جاهزة إلى الدعم
+Uri mailLink(String subject, String body) => Uri(
+      scheme: 'mailto',
+      path: supportEmail,
+      query: 'subject=${Uri.encodeComponent(subject)}'
+          '&body=${Uri.encodeComponent(body)}',
+    );
+
+// بدون مرفقات يفتح البريد مباشرة، ومع المرفقات قائمة المشاركة
 Future<bool> shareTicket(Ticket t) async {
   final files = [
     for (final path in [t.image, t.file])
       if (path.isNotEmpty && await File(path).exists()) XFile(path),
   ];
+  if (files.isEmpty) {
+    var opened = false;
+    try {
+      opened = await launchUrl(mailLink(t.number, ticketText(t)),
+          mode: LaunchMode.externalApplication);
+    } catch (e) {
+      // لا يوجد تطبيق بريد: ننتقل إلى المشاركة
+      opened = false;
+    }
+    if (opened) {
+      t.shared = true;
+      await t.save();
+      return true;
+    }
+  }
   final result = files.isEmpty
       ? await Share.share(ticketText(t), subject: t.number)
       : await Share.shareXFiles(files, text: ticketText(t), subject: t.number);
@@ -424,14 +448,8 @@ class HelpPage extends StatelessWidget {
                 onTap: () =>
                     openPage(context, const TicketForm(type: 'technical'))),
             Item(Icons.support_agent, 'التواصل مع الدعم'.tr,
-                subtitle: supportEmail.isEmpty
-                    ? 'صفحة المشكلات للمشروع على GitHub'.tr
-                    : supportEmail,
-                onTap: () => openLink(
-                    context,
-                    supportEmail.isEmpty
-                        ? '$repoUrl/issues'
-                        : 'mailto:$supportEmail')),
+                subtitle: supportEmail,
+                onTap: () => openLink(context, 'mailto:$supportEmail')),
           ]),
           Heading('القانونية'.tr),
           Box([

@@ -83,8 +83,10 @@ class _AboutPageState extends State<AboutPage> {
               Item(Icons.event_outlined, 'تاريخ آخر تحديث'.tr,
                   subtitle: buildDate.isEmpty ? 'غير متوفر'.tr : buildDate),
               Item(Icons.person_outline, 'اسم المطور'.tr,
-                  subtitle:
-                      developerName.isEmpty ? 'لم يحدد بعد'.tr : developerName),
+                  subtitle: developerName),
+              Item(Icons.mail_outline, 'بريد الدعم'.tr,
+                  subtitle: supportEmail,
+                  onTap: () => openLink(context, 'mailto:$supportEmail')),
             ]),
             FilledButton.icon(
               onPressed: _checking ? null : _check,

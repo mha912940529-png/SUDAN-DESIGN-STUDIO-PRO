@@ -2,6 +2,8 @@ import 'store.dart';
 
 // نظام الترجمة المركزي: النص العربي هو المفتاح
 const englishStrings = <String, String>{
+  'بريد الدعم':
+      'Support email',
   'استوديو التصميم والنشر':
       'Design & Publishing Studio',
   'مركز إعدادات جديد: المظهر والخلفيات والخطوط واللغة والشكاوى والنسخ الاحتياطي':
