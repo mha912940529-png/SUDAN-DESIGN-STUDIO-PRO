@@ -103,7 +103,7 @@ workflows:
       - name: Run tests
         script: |
           mkdir -p test
-          cp newspaper_test.dart press_test.dart test/
+          cp newspaper_test.dart press_test.dart transform_test.dart test/
           flutter test -r expanded 2>&1 | tee test_report.txt || true
       - name: Build APK
         script: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${GITHUB_RUN_NUMBER:-1} --build-name=1.0.${GITHUB_RUN_NUMBER:-1}

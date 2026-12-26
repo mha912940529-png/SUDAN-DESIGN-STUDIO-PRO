@@ -420,7 +420,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     }
     final path = await BackgroundManager.fromGallery();
     if (path == null || !mounted) return;
-    _change(() => e
+    _change(() => forgetSize(e)
       ..['type'] = 'image'
       ..['path'] = path
       ..['fit'] = 'cover'
@@ -709,6 +709,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       e['original'] ??= e['path'];
       e['path'] = result.path;
       e['h'] = num_(e, 'w') * result.h / result.w;
+      forgetSize(e);
     });
     _loadContours();
   }
@@ -1223,6 +1224,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     _pinchCenter = (p[0] + p[1]) / 2;
     setState(() {
       _pinching = true;
+      final resizing = _resizing, start = _resizeStart;
+      if (resizing != null && start != null) {
+        for (final k in ['x', 'y', 'w', 'h', 'size']) {
+          if (start[k] != null) resizing[k] = start[k];
+        }
+        _resizing = _resizeStart = null;
+      }
       // العنصر الذي تحرك بالإصبع الأول يرجع مكانه
       for (final m in _dragFrom.entries) {
         m.key
@@ -1643,44 +1651,176 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     setState(() => e['angle'] = (angle - snap).abs() < 4 ? snap : angle);
   }
 
+  // حالة العنصر وموضع الإصبع عند بدء سحب مقبض
+  Json? _resizing, _resizeStart;
+  Offset _resizeFrom = Offset.zero;
+
+  Offset _onPage(Offset global) =>
+      (_canvas.currentContext!.findRenderObject()! as RenderBox)
+          .globalToLocal(global);
+
+  void _resizeDown(Json e, Offset global) {
+    _resizeStart = Map<String, dynamic>.of(e);
+    _resizeFrom = _onPage(global);
+  }
+
+  void _resizeBegin(Json e) {
+    _doc.checkpoint();
+    beginTransform(e);
+    setState(() => _resizing = e);
+  }
+
+  void _resizeMove(Json e, int sx, int sy, Offset global) {
+    final start = _resizeStart;
+    if (start == null || _pinching) return;
+    final d = _onPage(global) - _resizeFrom;
+    // المسافة بإحداثيات العنصر المدور
+    final a = -num_(start, 'angle') * pi / 180;
+    setState(() => transformElement(
+        e,
+        start,
+        sx,
+        sy,
+        Offset(d.dx * cos(a) - d.dy * sin(a),
+            d.dx * sin(a) + d.dy * cos(a))));
+  }
+
+  void _resizeEnd() {
+    setState(() => _resizing = _resizeStart = null);
+    _persist();
+  }
+
+  void _toggleRatio(Json e) => _change(
+      () => e['lockRatio'] = e['lockRatio'] != true);
+
+  // ───── لوحة الحجم ─────
+
+  Future<void> _sizeSheet(Json e) => _liveSheet('الحجم', (update) {
+        Widget side(String key, String label) => OutlinedButton(
+              key: ValueKey('size-$key'),
+              onPressed: () async {
+                final v = await _ask(label, num_(e, key).round().toString());
+                final n = double.tryParse(v ?? '');
+                if (n == null || !n.isFinite || !mounted) return;
+                update(() => setSide(e,
+                    width: key == 'w' ? n : null,
+                    height: key == 'h' ? n : null));
+              },
+              child: Text('$label: ${num_(e, key).round()}'),
+            );
+        return [
+          SwitchListTile(
+            dense: true,
+            title: const Text('قفل تناسب الأبعاد'),
+            subtitle: Text(e['lockRatio'] == true
+                ? 'العرض والارتفاع يتغيران معاً'
+                : 'تحجيم حر: كل بعد وحده'),
+            value: e['lockRatio'] == true,
+            onChanged: (v) => update(() => e['lockRatio'] = v),
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              side('w', 'العرض'),
+              side('h', 'الارتفاع'),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: const Text('الحجم الأصلي'),
+                onPressed: () => update(() => resetSize(e)),
+              ),
+            ],
+          ),
+          _sheetSlider('التدوير', num_(e, 'angle') % 360, 360,
+              (v) => update(() => e['angle'] = v)),
+        ];
+      });
+
   Widget _overlay(Json e) {
     return ValueListenableBuilder<Matrix4>(
       valueListenable: _zoom,
       builder: (context, _, __) {
         final hs = (24 / _viewScale).clamp(10.0, 70.0).toDouble();
-        final pad = hs * 1.8;
+        final pad = hs * 3;
         final w = max(1.0, num_(e, 'w'));
         final h = max(1.0, num_(e, 'h'));
         final locked = e['locked'] == true;
-        final text = e['type'] == 'text';
+        final ratio = e['lockRatio'] == true;
         double snap(double v) => _grid ? (v / 10).round() * 10.0 : v;
+        // العنصر الصغير: تتباعد المقابض حوله حتى لا تتراكب
+        final ex = max(0.0, (hs * 3 - w) / 2);
+        final ey = max(0.0, (hs * 3 - h) / 2);
+        // الأوامر فوق العنصر، وقرب أعلى الصفحة تنزل تحته
+        final barY =
+            num_(e, 'y') - ey < hs * 2.4 ? h + ey + hs * 1.7 : -ey - hs * 1.7;
 
-        Widget handle(double cx, double cy, IconData icon, Color color,
+        Widget dot(double cx, double cy, Widget child, {double area = 1.3}) =>
+            Positioned(
+              left: pad + cx - hs * area / 2,
+              top: pad + cy - hs * area / 2,
+              width: hs * area,
+              height: hs * area,
+              child: child,
+            );
+
+        Widget round(Color color, IconData icon, double size) => Center(
+              child: Container(
+                width: size,
+                height: size,
+                decoration:
+                    BoxDecoration(color: color, shape: BoxShape.circle),
+                child: Icon(icon, size: size * 0.65, color: Colors.white),
+              ),
+            );
+
+        Widget button(String key, double cx, IconData icon, Color color,
                 {VoidCallback? onTap,
                 void Function(DragUpdateDetails)? onDrag}) =>
-            Positioned(
-              left: pad + cx - hs / 2,
-              top: pad + cy - hs / 2,
-              width: hs,
-              height: hs,
-              child: GestureDetector(
+            dot(
+              cx,
+              barY,
+              GestureDetector(
+                key: ValueKey(key),
                 behavior: HitTestBehavior.opaque,
                 onTap: onTap,
                 onPanStart: onDrag == null ? null : (_) => _doc.checkpoint(),
                 onPanUpdate: onDrag,
                 onPanEnd: onDrag == null ? null : (_) => _persist(),
-                child: DecoratedBox(
-                  decoration:
-                      BoxDecoration(color: color, shape: BoxShape.circle),
-                  child: Icon(icon, size: hs * 0.65, color: Colors.white),
-                ),
+                child: round(color, icon, hs),
               ),
             );
 
-        void Function(DragUpdateDetails) resize(int sx, int sy,
-                {bool scaleText = false}) =>
-            (d) => setState(() =>
-                resizeElement(e, sx, sy, d.delta, scaleText: scaleText));
+        // مقبض تحجيم: sx و sy اتجاهه
+        Widget size(int sx, int sy) {
+          final corner = sx != 0 && sy != 0;
+          return dot(
+            w / 2 + sx * (w / 2 + ex),
+            h / 2 + sy * (h / 2 + ey),
+            GestureDetector(
+              key: ValueKey('handle-$sx-$sy'),
+              behavior: HitTestBehavior.opaque,
+              onPanDown: (d) => _resizeDown(e, d.globalPosition),
+              onPanStart: (_) => _resizeBegin(e),
+              onPanUpdate: (d) => _resizeMove(e, sx, sy, d.globalPosition),
+              onPanEnd: (_) => _resizeEnd(),
+              onPanCancel: () => _resizeStart = null,
+              child: Center(
+                child: Container(
+                  width: corner || sy == 0 ? hs * 0.55 : hs * 0.9,
+                  height: corner || sx == 0 ? hs * 0.55 : hs * 0.9,
+                  decoration: BoxDecoration(
+                    color: corner ? _blue : Colors.white,
+                    borderRadius: BorderRadius.circular(hs * 0.3),
+                    border: Border.all(
+                        color: corner ? Colors.white : _blue,
+                        width: hs * 0.08),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
 
         return Stack(
           clipBehavior: Clip.none,
@@ -1710,26 +1850,56 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                       ),
                     ),
                     if (!locked) ...[
-                      handle(0, 0, Icons.close, Colors.red,
+                      for (final (sx, sy) in const [
+                        (-1, 0),
+                        (1, 0),
+                        (0, -1),
+                        (0, 1),
+                        (-1, -1),
+                        (1, -1),
+                        (-1, 1),
+                        (1, 1),
+                      ])
+                        size(sx, sy),
+                      button('el-delete', w / 2 - hs * 1.6, Icons.close,
+                          Colors.red,
                           onTap: () => _delete(e)),
-                      // قرب أعلى الصفحة ينزل مقبض التدوير تحت العنصر
-                      handle(
-                          w / 2,
-                          num_(e, 'y') < hs * 1.5 ? h + hs * 1.2 : -hs * 1.2,
-                          Icons.rotate_right,
+                      button('el-rotate', w / 2, Icons.rotate_right,
                           Colors.green,
                           onDrag: (d) => _rotateTo(e, d.globalPosition)),
-                      handle(0, h / 2, Icons.swap_horiz, _blue,
-                          onDrag: resize(-1, 0)),
-                      handle(w, h / 2, Icons.swap_horiz, _blue,
-                          onDrag: resize(1, 0)),
-                      handle(w / 2, h, Icons.swap_vert, _blue,
-                          onDrag: resize(0, 1)),
-                      handle(w, h, Icons.open_in_full, const Color(0xFF7B2FF7),
-                          onDrag: text
-                              ? resize(1, 1, scaleText: true)
-                              : resize(1, 1)),
+                      button(
+                          'el-ratio',
+                          w / 2 + hs * 1.6,
+                          ratio ? Icons.link : Icons.link_off,
+                          ratio ? const Color(0xFF7B2FF7) : Colors.blueGrey,
+                          onTap: () => _toggleRatio(e)),
                     ],
+                    // الأبعاد أثناء السحب
+                    if (identical(_resizing, e))
+                      Positioned(
+                        left: pad + w / 2 - hs * 3,
+                        top: pad + h / 2 - hs * 0.6,
+                        width: hs * 6,
+                        height: hs * 1.2,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                color: const Color(0xDD101828),
+                                borderRadius: BorderRadius.circular(hs * 0.3)),
+                            child: Padding(
+                              padding: EdgeInsets.all(hs * 0.15),
+                              child: FittedBox(
+                                child: Text(
+                                  '${w.round()} × ${h.round()}',
+                                  key: const ValueKey('size-badge'),
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -2326,6 +2496,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               () => _showTab('layers')),
         ],
       'item' => [
+          _tool(Icons.aspect_ratio, 'الحجم',
+              () => _needSelection(_sizeSheet)),
           _tool(Icons.opacity, 'شفافية',
               () => _needSelection((_) => _opacity())),
           _tool(
@@ -2838,7 +3010,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           final limited = key == 'w' || key == 'h'
               ? n.clamp(5, 3000).toDouble()
               : n.clamp(-2000, 3000).toDouble();
-          _change(() => e[key] = limited);
+          _change(() {
+            if (key == 'w') {
+              setSide(e, width: limited);
+            } else if (key == 'h') {
+              setSide(e, height: limited);
+            } else {
+              e[key] = limited;
+            }
+          });
         },
       );
 
@@ -3051,6 +3231,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         _number(e, 'y', 'Y'),
         _number(e, 'w', 'العرض'),
         _number(e, 'h', 'الارتفاع'),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            _toggle(e, 'lockRatio', Icons.link, 'قفل التناسب'),
+            _icon(Icons.restart_alt, 'الحجم الأصلي',
+                () => _change(() => resetSize(e))),
+          ],
+        ),
         _slider(e, 'angle', 'التدوير', -180, 360, 0),
         _slider(e, 'opacity', 'الشفافية', 0.05, 1, 1),
         _slider(e, 'border', 'سمك الحدود', 0, 12, 0),
@@ -3239,7 +3428,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         _heading('الصورة'),
         _field('استبدال', 'من المعرض', () async {
           final path = await BackgroundManager.fromGallery();
-          if (path != null) _change(() => e['path'] = path);
+          if (path != null) {
+            _change(() => forgetSize(e)..['path'] = path);
+          }
         }),
         _field('قص وفلاتر', 'فتح', _crop),
         _field('الخلفية', 'إزالة', () => _removeBackground(e)),

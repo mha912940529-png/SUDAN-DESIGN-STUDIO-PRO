@@ -34,7 +34,15 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
     final contour = type == 'image' && item['tight'] != false
         ? contourCache[item['path']]
         : null;
-    var parts = contour?.rects(Size(w, h), contain: item['fit'] == 'contain') ??
+    // الصورة الممدودة: شكلها يُحسب بمقاسها الأساسي ثم يمتد
+    final base = (item['base'] as List?)?.cast<num>();
+    final bw = base?[0].toDouble() ?? w;
+    final bh = base?[1].toDouble() ?? h;
+    var parts = contour
+            ?.rects(Size(bw, bh), contain: item['fit'] == 'contain')
+            .map((r) => Rect.fromLTRB(r.left * w / bw, r.top * h / bh,
+                r.right * w / bw, r.bottom * h / bh))
+            .toList() ??
         [Offset.zero & Size(w, h)];
     // أعلى وأسفل أو جهة واحدة: العنصر يحجز الأسطر التي يقطعها
     final mode = item['wrapMode'];
@@ -115,6 +123,17 @@ int fittedWords(Json e, List<dynamic> items) => _flowOf(e, items, _styleOf(e))
         max(1.0, num_(e, 'h') - num_(e, 'pad') * 2)))
     .placed;
 
+// يمد المحتوى مع المربع دون أن يقص منه شيئاً
+Widget _stretched(Json e, Widget child) {
+  final base = (e['base'] as List?)?.cast<num>();
+  if (base == null) return child;
+  return FittedBox(
+    fit: BoxFit.fill,
+    child: SizedBox(
+        width: base[0].toDouble(), height: base[1].toDouble(), child: child),
+  );
+}
+
 Widget _inner(Json e, List<dynamic> items, bool selected) {
   final color = Color(e['color'] as int);
   switch (e['type']) {
@@ -160,19 +179,28 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
         ),
       );
     case 'image':
-      return Image.file(
-        File(e['path'] as String),
-        fit: e['fit'] == 'contain' ? BoxFit.contain : BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            const Icon(Icons.broken_image, color: Colors.grey),
+      return _stretched(
+        e,
+        Image.file(
+          File(e['path'] as String),
+          fit: e['fit'] == 'contain' ? BoxFit.contain : BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, __, ___) =>
+              const Icon(Icons.broken_image, color: Colors.grey),
+        ),
       );
     case 'scene':
-      return CustomPaint(
-        painter: ScenePainter((e['scene'] ?? 'city') as String,
-            ((e['seed'] ?? 0) as num).toInt()),
+      return _stretched(
+        e,
+        CustomPaint(
+          size: Size.infinite,
+          painter: ScenePainter((e['scene'] ?? 'city') as String,
+              ((e['seed'] ?? 0) as num).toInt()),
+        ),
       );
     case 'quote':
-      return _gradient(e, CustomPaint(painter: QuotePainter.of(e)));
+      return _stretched(e,
+          _gradient(e, CustomPaint(size: Size.infinite, painter: QuotePainter.of(e))));
     case 'backdrop':
       return CustomPaint(
         painter: AdBackdropPainter((e['design'] ?? 0) as int, color,
