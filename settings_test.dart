@@ -1,13 +1,18 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart';
+import 'package:sudan_design_studio/newspaper_hub.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/settings/about.dart';
 import 'package:sudan_design_studio/settings/advanced.dart';
@@ -18,6 +23,7 @@ import 'package:sudan_design_studio/settings/services.dart';
 import 'package:sudan_design_studio/settings/store.dart';
 import 'package:sudan_design_studio/settings/strings.dart';
 import 'package:sudan_design_studio/settings/support.dart';
+import 'package:sudan_design_studio/settings/theme.dart';
 import 'package:sudan_design_studio/settings_screen.dart';
 
 final settings = AppSettings.instance;
@@ -62,6 +68,54 @@ Future<void> press(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text(text).first);
   await tester.pumpAndSettle();
+}
+
+Future<void> loadFonts() async {
+  Future<void> font(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final path in files) {
+      final file = File(path);
+      if (file.existsSync()) {
+        loader.addFont(Future.value(
+            ByteData.sublistView(file.readAsBytesSync())));
+      }
+    }
+    await loader.load();
+  }
+
+  await font('Cairo', ['assets/fonts/Cairo0.ttf']);
+  await font('Roboto', ['assets/fonts/Cairo0.ttf']);
+  await font('MaterialIcons', [
+    '${Platform.environment['FLUTTER_ROOT']}'
+        '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+  ]);
+}
+
+// صورة معاينة للصفحة كما تظهر في التطبيق
+Future<void> preview(WidgetTester tester, String name, Widget page) async {
+  final key = GlobalKey();
+  await tester.pumpWidget(RepaintBoundary(
+    key: key,
+    child: MaterialApp(
+      key: ValueKey(name),
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: appTheme(settings.isDark() ? Brightness.dark : Brightness.light),
+      home: page,
+    ),
+  ));
+  await tester.pumpAndSettle();
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('build/previews/$name.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(data!.buffer.asUint8List());
+  });
 }
 
 void main() {
@@ -389,5 +443,26 @@ void main() {
       }
     }
     await settings.reset();
+  });
+
+  testWidgets('صور معاينة مركز الإعدادات', (tester) async {
+    await loadFonts();
+    phone(tester, const Size(360, 780));
+    await LibraryStore.instance.load();
+    Widget home() => SettingsScreen(onBanner: () async {});
+    await preview(tester, 'settings-light', home());
+    await preview(tester, 'appearance-light', const AppearancePage());
+    await settings.set('themeMode', 'dark');
+    await preview(tester, 'settings-dark', home());
+    await preview(tester, 'home-dark', const HomeScreen());
+    await preview(tester, 'hub-dark', const NewspaperHub());
+    await settings.set('background', 'waves');
+    await preview(tester, 'settings-dark-waves', home());
+    await settings.set('background', 'default');
+    await settings.set('themeMode', 'light');
+    await preview(tester, 'home-light', const HomeScreen());
+    await settings.set('language', 'en');
+    await preview(tester, 'settings-english', home());
+    expect(tester.takeException(), isNull);
   });
 }
