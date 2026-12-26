@@ -1797,11 +1797,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           return dot(
             w / 2 + sx * (w / 2 + ex),
             h / 2 + sy * (h / 2 + ey),
-            GestureDetector(
+            _FineDrag(child: GestureDetector(
               key: ValueKey('handle-$sx-$sy'),
               behavior: HitTestBehavior.opaque,
               onPanDown: (d) => _resizeDown(e, d.globalPosition),
-              onPanStart: (_) => _resizeBegin(e),
+              onPanStart: (d) {
+                _resizeBegin(e);
+                _resizeMove(e, sx, sy, d.globalPosition);
+              },
               onPanUpdate: (d) => _resizeMove(e, sx, sy, d.globalPosition),
               onPanEnd: (_) => _resizeEnd(),
               onPanCancel: () => _resizeStart = null,
@@ -1818,7 +1821,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   ),
                 ),
               ),
-            ),
+            )),
           );
         }
 
@@ -3711,5 +3714,18 @@ class _Head extends StatelessWidget {
             ),
           ],
         ),
+      );
+}
+
+// المقبض يستجيب لأصغر حركة: مهلة السحب المعتادة تضيع الضبط الدقيق
+class _FineDrag extends StatelessWidget {
+  const _FineDrag({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            gestureSettings: const DeviceGestureSettings(touchSlop: 3)),
+        child: Builder(builder: (context) => child),
       );
 }

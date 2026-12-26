@@ -159,6 +159,11 @@ void main() {
     expect(w, greaterThan(220));
     expect([x, y, h], [150, 250, 120]);
 
+    // سحبة صغيرة جداً تكفي للضبط الدقيق
+    final before = w;
+    (x, y, w, h) = await drag('handle-1-0', const Offset(10, 0));
+    expect(w, greaterThan(before));
+
     final wide = w;
     (x, y, w, h) = await drag('handle-0-1', const Offset(25, 30));
     expect(h, greaterThan(140));
