@@ -14,14 +14,15 @@ import 'templates.dart';
 import 'tools_data.dart';
 import 'settings/store.dart';
 
-_purple = Color(0xFF4B1FD1);
+const _purple = Color(0xFF4B1FD1);
 Color get _ink => Pal.text;
 Color get _soft => Pal.softPurple;
 
 TextStyle _text(double size,
-        [Color color = _ink, FontWeight weight = FontWeight.w700]) =>
+        [Color? color, FontWeight weight = FontWeight.w700]) =>
     FontManager.style(
-        'Cairo', TextStyle(fontSize: size, color: color, fontWeight: weight));
+        'Cairo',
+        TextStyle(fontSize: size, color: color ?? _ink, fontWeight: weight));
 
 // ───── الأقسام الثمانية ─────
 
