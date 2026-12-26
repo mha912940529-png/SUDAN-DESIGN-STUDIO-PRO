@@ -686,6 +686,8 @@ void main() {
           textDirection: TextDirection.rtl, child: PaperGallery()),
     ));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('عرض شبكي'));
+    await tester.pumpAndSettle();
     for (var i = 0;
         i < 40 && find.text('صفحة مجلة').evaluate().isEmpty;
         i++) {

@@ -18,6 +18,19 @@ import 'package:sudan_design_studio/quote_marks.dart';
 
 Future<void> loadFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final textFont = FontLoader('Roboto');
+  textFont.addFont(Future.value(ByteData.sublistView(
+      File('assets/fonts/Cairo0.ttf').readAsBytesSync())));
+  await textFont.load();
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final icons = File(
+      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (icons.existsSync()) {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(
+          Future.value(ByteData.sublistView(icons.readAsBytesSync())));
+    await loader.load();
+  }
   for (final family in ['Amiri', 'Cairo', 'Rubik']) {
     final loader = FontLoader(family);
     for (var i = 0; File('assets/fonts/$family$i.ttf').existsSync(); i++) {
@@ -189,6 +202,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(await draft(), contains('"color":4278190080'));
     expect(await draft(), contains('"quoteMode":"pair"'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الغلاف والرفوف والمعاينة بملء الشاشة', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Directionality(
+            textDirection: TextDirection.rtl, child: PaperGallery()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> shot(String name) => tester.runAsync(() async {
+          final image = await (key.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage();
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          save(name, data!.buffer.asUint8List());
+        });
+    await shot('gallery_home');
+    expect(find.text('شاهد القالب'), findsOneWidget);
+
+    await tester.drag(find.text('شاهد القالب'), const Offset(0, -330));
+    await tester.pumpAndSettle();
+    expect(find.text('صحف سودانية'), findsOneWidget);
+    await shot('gallery_shelves');
+    await tester.drag(find.text('صحف سودانية'), const Offset(0, 330));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('شاهد القالب'));
+    await tester.pumpAndSettle();
+    expect(find.text('استخدام'), findsOneWidget);
+    await shot('gallery_viewer');
+    await tester.tap(find.byTooltip('تفضيل'));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('paper_favorites'), hasLength(1));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('عرض شبكي'));
+    await tester.pumpAndSettle();
+    await shot('gallery_grid');
     expect(tester.takeException(), isNull);
   });
 
