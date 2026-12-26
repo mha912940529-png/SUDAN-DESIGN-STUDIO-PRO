@@ -39,6 +39,8 @@ Future<void> openWith(WidgetTester tester, Json e) async {
   await tester.pumpAndSettle();
   // تحديد العنصر بالضغط على وسطه
   await tester.tapAt(tester.getCenter(onPage));
+  // النقرة المفردة تنتظر انتهاء مهلة النقرتين
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
 }
 
