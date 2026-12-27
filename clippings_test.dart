@@ -1,0 +1,302 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudan_design_studio/clippings/catalog.dart';
+import 'package:sudan_design_studio/clippings/library.dart';
+import 'package:sudan_design_studio/clippings/painter.dart';
+import 'package:sudan_design_studio/library.dart';
+import 'package:sudan_design_studio/main.dart';
+import 'package:sudan_design_studio/newspaper_hub.dart';
+import 'package:sudan_design_studio/newspaper_model.dart';
+import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/settings/store.dart';
+import 'package:sudan_design_studio/showcase/banner.dart';
+
+const categories = [
+  'قصاصات الأخبار',
+  'قصاصات المقالات',
+  'العناوين الرئيسية',
+  'ترويسات الصحف',
+  'أعمدة الصحف',
+  'قصاصات المجلات',
+  'قصاصات الصور الصحفية',
+  'قصاصات الورق الممزق',
+  'قصاصات الورق المطوي',
+  'قصاصات الجرائد القديمة',
+  'قصاصات الإعلانات الصحفية',
+  'قصاصات الاقتباسات والتصريحات',
+  'قصاصات الصفحات والأرقام والتواريخ',
+  'قصاصات متعددة الطبقات',
+  'القصاصات الرياضية',
+];
+
+void phone(WidgetTester tester, [Size size = const Size(400, 840)]) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> show(WidgetTester tester, Widget home) async {
+  await tester.pumpWidget(MaterialApp(
+    home: Directionality(textDirection: TextDirection.rtl, child: home),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<List<Map<String, dynamic>>> onPage() async {
+  final draft =
+      (await SharedPreferences.getInstance()).getString('paper_draft')!;
+  final pages = (jsonDecode(draft) as Map)['pages'] as List;
+  return (pages.first as List).cast<Map<String, dynamic>>();
+}
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<int> alphaAt(Uint8List png, double fx, double fy) async {
+  final codec = await ui.instantiateImageCodec(png);
+  final image = (await codec.getNextFrame()).image;
+  final data = (await image.toByteData())!;
+  final x = (fx * (image.width - 1)).round();
+  final y = (fy * (image.height - 1)).round();
+  return data.getUint8((y * image.width + x) * 4 + 3);
+}
+
+Future<void> loadFonts() async {
+  final families = {
+    for (final d in clipDesigns) d.look.font,
+    'Cairo',
+  };
+  for (final family in families) {
+    final loader = FontLoader(family);
+    var found = false;
+    for (var i = 0; i < 6; i++) {
+      final file = File('assets/fonts/${family.replaceAll(' ', '')}$i.ttf');
+      if (!file.existsSync()) continue;
+      found = true;
+      loader
+          .addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    }
+    if (found) await loader.load();
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HomeShowcase.autoPlay = false;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.instance.load();
+  });
+
+  test('15 تصنيفاً × 40 = 600 قالب دون تكرار', () {
+    expect(clipCategories.map((c) => c.name), categories);
+    expect(clipDesigns.length, 600);
+    final seen = <String>{};
+    for (final d in clipDesigns) {
+      final look = d.look;
+      seen.add([
+        for (final b in d.blocks)
+          '${b.kind} ${b.x} ${b.y} ${b.w} ${b.h} ${b.columns}',
+        for (var i = 0; i < d.blocks.length; i++) d.sample(i),
+        look.edge, look.paper, look.accent, look.font, look.fold,
+        look.layers, look.age, look.tape, d.aspect,
+      ].join('|'));
+      for (final b in d.blocks) {
+        expect(b.x >= 0 && b.y >= 0, isTrue, reason: d.name);
+        expect(b.x + b.w, lessThanOrEqualTo(1.001), reason: d.name);
+        expect(b.y + b.h, lessThanOrEqualTo(1.001), reason: d.name);
+      }
+    }
+    expect(seen.length, 600);
+  });
+
+  test('كل القوالب ترسم دون خطأ', () {
+    for (final d in clipDesigns) {
+      final recorder = ui.PictureRecorder();
+      ClippingPainter(clippingElement(d.id, 0, 0, 300))
+          .paint(Canvas(recorder), Size(300, 300 * d.aspect));
+      recorder.endRecording().dispose();
+    }
+  });
+
+  test('PNG شفاف: الأطراف فارغة والورقة معتمة، والصورة تظهر', () async {
+    final plain = await renderClipping(clippingElement(0, 0, 0, 300), 400);
+    expect(await alphaAt(plain, 0, 0), 0);
+    expect(await alphaAt(plain, 0.5, 0.5), 255);
+
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawRect(const Rect.fromLTWH(0, 0, 20, 20),
+        Paint()..color = const Color(0xFF00FF00));
+    final image = await recorder.endRecording().toImage(20, 20);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('${Directory.systemTemp.path}/clip_photo.png')
+      ..writeAsBytesSync(bytes!.buffer.asUint8List());
+    final d = clipDesigns.firstWhere((d) => d.hasPhoto && !d.look.age);
+    final e = clippingElement(d.id, 0, 0, 300)..['photo'] = file.path;
+    final png = await renderClipping(e, 600);
+    final codec = await ui.instantiateImageCodec(png);
+    final out = (await codec.getNextFrame()).image;
+    final pixels = (await out.toByteData())!;
+    var green = 0;
+    for (var i = 0; i < pixels.lengthInBytes; i += 4) {
+      if (pixels.getUint8(i) < 40 &&
+          pixels.getUint8(i + 1) > 200 &&
+          pixels.getUint8(i + 2) < 40) {
+        green++;
+      }
+    }
+    expect(green, greaterThan(out.width * out.height ~/ 25));
+  });
+
+  testWidgets('المكتبة: التصنيفات كلها تفتح بأربعين قالباً', (tester) async {
+    phone(tester);
+    await show(tester, const ClippingsLibrary());
+    for (var i = 0; i < clipCategories.length; i++) {
+      final chip = find.widgetWithText(ChoiceChip, categories[i]);
+      await tester.scrollUntilVisible(chip, 120,
+          scrollable: find
+              .descendant(
+                  of: find.byKey(const ValueKey('clip-categories')),
+                  matching: find.byType(Scrollable))
+              .first);
+      await tap(tester, chip);
+      expect(find.text('40 قالباً'), findsOneWidget);
+      expect(find.byKey(ValueKey('clip-${i * 40}')), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: categories[i]);
+    }
+  });
+
+  testWidgets('المحرر: إضافة قصاصة وتعديلها وحفظها في الصفحة',
+      (tester) async {
+    phone(tester);
+    await show(tester, const NewspaperStudio());
+    await tap(tester, find.text('النصوص'));
+    await tap(tester, find.text('قصاصات صحفية'));
+    await tap(tester, find.byKey(const ValueKey('clip-0')));
+    var items = await onPage();
+    expect(items.single['type'], 'clipping');
+    expect(items.single['design'], 0);
+
+    await tap(tester, find.text('تعديل القصاصة'));
+    final title = clipDesigns[0].blocks.indexWhere((b) => b.kind == 'H');
+    await tester.enterText(
+        find.byKey(ValueKey('clip-text-$title')), 'عنوان من اختياري');
+    await tap(tester, find.byKey(const ValueKey('clip-color-4279461434')));
+    await tap(tester, find.byKey(const ValueKey('clip-save')));
+    items = await onPage();
+    expect((items.single['texts'] as Map)['$title'], 'عنوان من اختياري');
+    expect(items.single['color'], 4279461434);
+
+    // التراجع يعيد النص الأصلي
+    await tap(tester, find.text('تراجع'));
+    items = await onPage();
+    expect(items.single['texts'], isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('القصاصة تتحرك وتدور مثل بقية العناصر', (tester) async {
+    phone(tester);
+    final doc = NewsDoc()..addAll([clippingElement(5, 120, 200, 300)]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await show(tester, const NewspaperStudio());
+    final clip = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is ClippingPainter);
+    await tester.drag(clip, const Offset(40, 30));
+    await tester.pumpAndSettle();
+    var items = await onPage();
+    expect(num_(items.single, 'x'), greaterThan(120));
+    final handle = find.byIcon(Icons.rotate_right);
+    expect(handle, findsOneWidget);
+    await tester.drag(handle, const Offset(60, 40));
+    await tester.pumpAndSettle();
+    items = await onPage();
+    expect(num_(items.single, 'angle'), isNot(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('قسم الصحف: البطاقة تفتح المكتبة وتضيف في المحرر',
+      (tester) async {
+    phone(tester);
+    await show(tester, const NewspaperHub());
+    await tap(tester, find.text('قصاصات صحفية جاهزة'));
+    expect(find.byType(ClippingsLibrary), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('clip-1')));
+    await tap(tester, find.text('في صفحة جديدة فارغة'));
+    expect(find.byType(NewspaperStudio), findsOneWidget);
+    final items = await onPage();
+    expect(items.single['design'], 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الرئيسية: لا بطاقات مكررة ولا قسم قصاصات مستقل',
+      (tester) async {
+    phone(tester);
+    await LibraryStore.instance.load();
+    await tester.pumpWidget(const StudioApp());
+    await tester.pumpAndSettle();
+    for (final gone in ['صحف\nومجلات', 'تعديل\nالصور', 'بوسترات']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    for (final kept in [
+      'تصميم\nستوري',
+      'مشروع جديد\nابدأ من الصفر',
+      'السوشيال ميديا',
+      'الكروت',
+      'الشعارات',
+      'الكتب\nوالمطبوعات',
+      'الصحف والمجلات',
+      'البوسترات',
+      'المنشورات',
+      'تعديل الصور',
+    ]) {
+      expect(find.text(kept), findsOneWidget, reason: kept);
+    }
+    expect(find.textContaining('قصاصات'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('صور معاينة القصاصات', (tester) async {
+    Directory('build/previews/clips').createSync(recursive: true);
+    await tester.runAsync(() async {
+      await loadFonts();
+      for (var c = 0; c < clipCategories.length; c++) {
+        const cell = 240.0;
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        const sheet = Size(cell * 8, cell * 1.25 * 5);
+        canvas.drawRect(
+            Offset.zero & sheet, Paint()..color = const Color(0xFF777F94));
+        for (var n = 0; n < 40; n++) {
+          final d = clipDesigns[c * 40 + n];
+          var w = cell - 12;
+          if (w * d.aspect > cell * 1.25 - 12) w = (cell * 1.25 - 12) / d.aspect;
+          canvas.save();
+          canvas.translate(
+              (n % 8) * cell + (cell - w) / 2, (n ~/ 8) * cell * 1.25 + 6);
+          ClippingPainter(clippingElement(d.id, 0, 0, w))
+              .paint(canvas, Size(w, w * d.aspect));
+          canvas.restore();
+        }
+        final image = await recorder
+            .endRecording()
+            .toImage(sheet.width.round(), sheet.height.round());
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('build/previews/clips/${'$c'.padLeft(2, '0')}.png')
+            .writeAsBytesSync(data!.buffer.asUint8List());
+        image.dispose();
+      }
+    });
+    expect(tester.takeException(), isNull);
+  });
+}

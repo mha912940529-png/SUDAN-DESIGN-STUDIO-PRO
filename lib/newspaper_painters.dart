@@ -9,6 +9,7 @@ import 'contour.dart';
 import 'fade.dart';
 import 'kashida.dart';
 import 'font_manager.dart';
+import 'clippings/painter.dart';
 import 'newspaper_model.dart';
 import 'quote_marks.dart';
 import 'scenes.dart';
@@ -198,6 +199,9 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
               ((e['seed'] ?? 0) as num).toInt()),
         ),
       );
+    case 'clipping':
+      return _stretched(
+          e, CustomPaint(size: Size.infinite, painter: ClippingPainter(e)));
     case 'quote':
       return _stretched(e,
           _gradient(e, CustomPaint(size: Size.infinite, painter: QuotePainter.of(e))));

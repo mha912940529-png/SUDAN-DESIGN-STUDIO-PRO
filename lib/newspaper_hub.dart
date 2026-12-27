@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background_manager.dart';
+import 'clippings/library.dart';
 import 'home_card.dart';
 import 'newspaper_info.dart';
 import 'newspaper_model.dart';
@@ -62,6 +63,35 @@ class _NewspaperHubState extends State<NewspaperHub> {
     if (doc != null && mounted) {
       await _go(NewspaperStudio(template: doc.encode()));
     }
+  }
+
+  // مكتبة القصاصات: تضاف القصاصة في محرر الصحف نفسه
+  Future<void> _clippings() async {
+    final design = await pickClipping(context);
+    if (design == null || !mounted) return;
+    final blank = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.history),
+            title: const Text('أضفها إلى آخر عمل'),
+            onTap: () => Navigator.pop(ctx, false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.note_add),
+            title: const Text('في صفحة جديدة فارغة'),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+    if (blank == null || !mounted) return;
+    await _go(NewspaperStudio(
+        template: blank ? NewsDoc().encode() : null, clipping: design));
   }
 
   // المشاريع المحفوظة، الأحدث أولاً
@@ -207,6 +237,13 @@ class _NewspaperHubState extends State<NewspaperHub> {
           1,
           item('القوالب الجاهزة', Icons.dashboard, 0xFF5BD35B, 0xFF1E9E3A,
               () => _go(const PaperGallery()))
+        ),
+      ]),
+      _row(u, 150, [
+        (
+          1,
+          item('قصاصات صحفية جاهزة', Icons.content_cut, 0xFFC75A0A,
+              0xFF7A1630, _clippings)
         ),
       ]),
     ];

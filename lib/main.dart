@@ -702,20 +702,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return _row(u, 190, [
       (
         100,
-        small('بوسترات', Icons.image, 0xFFBFDEFF, 0xFF0D47A1,
-            () => _start(context, _type('بوستر')))
-      ),
-      (
-        100,
-        small('صحف\nومجلات', Icons.newspaper, 0xFFFFDDB8, 0xFF9A4A00,
-            () => _go(const NewspaperHub()))
-      ),
-      (
-        100,
-        small('تعديل\nالصور', Icons.photo, 0xFFC8EFD0, 0xFF1B5E20, _fromPhoto)
-      ),
-      (
-        100,
         small('تصميم\nستوري', Icons.play_circle_fill, 0xFFF8C8EF, 0xFF880E6F,
             () => _start(context, _type('قصة')))
       ),

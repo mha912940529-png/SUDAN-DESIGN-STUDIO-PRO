@@ -25,6 +25,8 @@ import 'shadow.dart';
 import 'stock_elements.dart';
 import 'wrap_icon.dart';
 import 'background_manager.dart';
+import 'clippings/library.dart';
+import 'clippings/painter.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'export_sheet.dart';
@@ -55,7 +57,9 @@ Uint8List _toJpg((Uint8List, int) job) =>
     img.encodeJpg(img.decodePng(job.$1)!, quality: job.$2);
 
 class NewspaperStudio extends StatefulWidget {
-  const NewspaperStudio({super.key, this.template, this.name});
+  const NewspaperStudio({super.key, this.template, this.name, this.clipping});
+  // قصاصة اختيرت من واجهة القسم وتضاف للصفحة عند الفتح
+  final int? clipping;
   // اسم المشروع المحفوظ عند فتحه من واجهة القسم
   final String? name;
   // مشروع قالب جاهز يفتح بدل المسودة
@@ -146,7 +150,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     } catch (e) {
       debugPrint('Draft load failed: $e');
     }
-    if (mounted) setState(() => _ready = true);
+    if (!mounted) return;
+    setState(() => _ready = true);
+    final clipping = widget.clipping;
+    if (clipping != null) _insertClipping(clipping);
   }
 
   Future<void> _persist() async {
@@ -429,6 +436,33 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ..['fit'] = 'cover'
       ..remove('scene')
       ..remove('seed'));
+  }
+
+  // ───── القصاصات الصحفية ─────
+
+  void _insertClipping(int design) {
+    final d = clippingElement(design, 0, 0, _doc.w * 0.6);
+    // القصاصة الطويلة تُصغَّر لتدخل في الصفحة
+    final k = min(1.0, _doc.h * 0.75 / num_(d, 'h'));
+    d['w'] = num_(d, 'w') * k;
+    d['h'] = num_(d, 'h') * k;
+    d['x'] = (_doc.w - num_(d, 'w')) / 2;
+    d['y'] = (_doc.h - num_(d, 'h')) / 2;
+    _insert([d]);
+  }
+
+  Future<void> _clippings() async {
+    final design = await pickClipping(context);
+    if (design != null && mounted) _insertClipping(design);
+  }
+
+  Future<void> _editClipping(Json e) async {
+    final next = await Navigator.push<Json>(
+        context, MaterialPageRoute(builder: (_) => ClippingEditor(e)));
+    if (next == null || !mounted) return;
+    _change(() => e
+      ..clear()
+      ..addAll(next));
   }
 
   // ───── علامات الاقتباس ─────
@@ -975,6 +1009,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     'image',
     'scene',
     'quote',
+    'clipping',
     'shape',
     'backdrop',
     'draw'
@@ -1350,6 +1385,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       final e = item as Json;
       if (e['type'] == 'image') {
         await precacheImage(FileImage(File(e['path'] as String)), context);
+      } else if (e['type'] == 'clipping' && e['photo'] != null) {
+        await ClipPhotos.instance.load(e['photo'] as String);
       }
     }
     await WidgetsBinding.instance.endOfFrame;
@@ -1591,6 +1628,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         onDoubleTap: () {
           if (e['type'] == 'text') {
             _editText(e);
+          } else if (e['type'] == 'clipping') {
+            select();
+            _editClipping(e);
           } else {
             select();
             _showTab(e['type'] == 'image' ? 'image' : 'general');
@@ -2393,6 +2433,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.view_column, 'أعمدة', _columns),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.newspaper, 'قوالب نصية', _titles),
+          _tool(Icons.content_cut, 'قصاصات صحفية', _clippings),
+          if (_sel?['type'] == 'clipping')
+            _tool(Icons.edit_note, 'تعديل القصاصة',
+                () => _editClipping(_sel!)),
           _tool(Icons.format_quote, 'علامات الاقتباس', _quotes),
           if (_sel?['type'] == 'quote')
             _tool(Icons.format_quote_outlined, 'خيارات الاقتباس',
@@ -2438,6 +2482,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.interests, 'كل الأشكال', _shapes),
         ],
       'decor' => [
+          _tool(Icons.content_cut, 'قصاصات صحفية', _clippings),
+          if (_sel?['type'] == 'clipping')
+            _tool(Icons.edit_note, 'تعديل القصاصة',
+                () => _editClipping(_sel!)),
           _tool(Icons.filter_frames, 'إطارات', _frames),
           _tool(Icons.format_quote, 'علامات الاقتباس', _quotes),
           _tool(Icons.border_outer, 'إطار الصفحة', _pageBorder),
@@ -2562,6 +2610,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (_sel?['type'] == 'quote')
             _tool(Icons.format_quote, 'خيارات الاقتباس',
                 () => _quoteSheet(_sel!)),
+          if (_sel?['type'] == 'clipping')
+            _tool(Icons.edit_note, 'تعديل القصاصة',
+                () => _editClipping(_sel!)),
           _tool(Icons.tune, 'كل الخصائص', () => _showTab('general')),
         ],
       'view' => [
@@ -3266,6 +3317,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         if (e['type'] == 'image' ||
             e['type'] == 'scene' ||
             e['type'] == 'quote' ||
+            e['type'] == 'clipping' ||
             e['type'] == 'shape' ||
             e['type'] == 'backdrop')
           ..._wrapSection(e),
@@ -3275,6 +3327,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _heading('اللون الثاني'),
           _swatches(e, 'color2'),
         ],
+        if (e['type'] == 'clipping')
+          _field('تعديل القصاصة', 'فتح', () => _editClipping(e)),
         if (e['type'] == 'quote') ...[
           _heading('لون العلامة'),
           _swatches(e, 'color'),
@@ -3282,6 +3336,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ],
         if (e['type'] != 'text' &&
             e['type'] != 'quote' &&
+            e['type'] != 'clipping' &&
             e['type'] != 'scene' &&
             e['type'] != 'image' &&
             e['type'] != 'backdrop') ...[
@@ -3458,6 +3513,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'backdrop': 'خلفية',
       'scene': 'صورة توضيحية',
       'quote': 'علامة اقتباس',
+      'clipping': 'قصاصة صحفية',
     };
     return [
       for (final item in _doc.items.reversed)
