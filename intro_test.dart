@@ -200,13 +200,13 @@ void main() {
     phone(tester, stageSize);
     final key = GlobalKey();
     Directory('build/previews/intro').createSync(recursive: true);
-    for (var frame = 0; frame <= 6800 ~/ 100; frame++) {
+    for (var frame = 0; frame <= 6800 * 30 ~/ 1000; frame++) {
       await tester.pumpWidget(Directionality(
         textDirection: TextDirection.ltr,
         child: RepaintBoundary(
           key: key,
           child: ColoredBox(
-              color: Colors.black, child: IntroStage(frame * 100.0)),
+              color: Colors.black, child: IntroStage(frame * 1000 / 30)),
         ),
       ));
       final boundary =
