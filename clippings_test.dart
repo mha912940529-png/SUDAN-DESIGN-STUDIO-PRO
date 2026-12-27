@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/clippings/catalog.dart';
 import 'package:sudan_design_studio/clippings/library.dart';
 import 'package:sudan_design_studio/clippings/painter.dart';
+import 'package:sudan_design_studio/home_card.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart';
 import 'package:sudan_design_studio/newspaper_hub.dart';
@@ -192,6 +193,9 @@ void main() {
     final title = clipDesigns[0].blocks.indexWhere((b) => b.kind == 'H');
     await tester.enterText(
         find.byKey(ValueKey('clip-text-$title')), 'عنوان من اختياري');
+    // نغلق لوحة الكتابة حتى لا تعيد الشاشة إلى حقل النص
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tap(tester, find.byKey(const ValueKey('clip-color-4279461434')));
     await tap(tester, find.byKey(const ValueKey('clip-save')));
     items = await onPage();
@@ -212,14 +216,22 @@ void main() {
     await show(tester, const NewspaperStudio());
     final clip = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is ClippingPainter);
-    await tester.drag(clip, const Offset(40, 30));
-    await tester.pumpAndSettle();
+    Future<void> swipe(Finder on, Offset by) async {
+      final finger = await tester.startGesture(tester.getCenter(on));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(by / 10);
+        await tester.pump();
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
+    await swipe(clip, const Offset(100, 80));
     var items = await onPage();
     expect(num_(items.single, 'x'), greaterThan(120));
     final handle = find.byIcon(Icons.rotate_right);
     expect(handle, findsOneWidget);
-    await tester.drag(handle, const Offset(60, 40));
-    await tester.pumpAndSettle();
+    await swipe(handle, const Offset(80, 60));
     items = await onPage();
     expect(num_(items.single, 'angle'), isNot(0));
     expect(tester.takeException(), isNull);
@@ -260,7 +272,8 @@ void main() {
       'المنشورات',
       'تعديل الصور',
     ]) {
-      expect(find.text(kept), findsOneWidget, reason: kept);
+      expect(find.widgetWithText(HomeCard, kept), findsOneWidget,
+          reason: kept);
     }
     expect(find.textContaining('قصاصات'), findsNothing);
     await tester.pumpWidget(const SizedBox());
