@@ -28,6 +28,8 @@ class AppSettings extends ChangeNotifier {
     'haptics': true,
     'sounds': true,
     'network': true,
+    'intro': true,
+    'introSound': true,
   };
 
   final Map<String, Object> _values = {...defaults};
@@ -46,6 +48,8 @@ class AppSettings extends ChangeNotifier {
   bool get haptics => _values['haptics'] as bool;
   bool get sounds => _values['sounds'] as bool;
   bool get network => _values['network'] as bool;
+  bool get intro => _values['intro'] as bool;
+  bool get introSound => _values['introSound'] as bool;
 
   Map<String, Object> get values => Map.unmodifiable(_values);
 

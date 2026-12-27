@@ -20,6 +20,27 @@ workflows:
           perl -0pi -e 's|</application>|    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment"/>\n    </application>|' $M
           perl -pi -e 's|minSdk(Version)?\s*=?\s*flutter\.minSdkVersion|minSdk = 24|' android/app/build.gradle*
           grep -q "minSdk = 24" android/app/build.gradle*
+          # شاشة البداية سوداء حتى لا يومض بياض قبل الافتتاحية
+          R=android/app/src/main/res
+          for f in $R/drawable*/launch_background.xml; do
+            printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
+              '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">' \
+              '    <item android:drawable="@android:color/black"/>' \
+              '</layer-list>' > "$f"
+          done
+          perl -pi -e 's|\?android:colorBackground|\@android:color/black|' $R/values*/styles.xml
+          for d in values-v31 values-night-v31; do
+            mkdir -p $R/$d
+            printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' \
+              '    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">' \
+              '        <item name="android:windowBackground">@drawable/launch_background</item>' \
+              '        <item name="android:windowSplashScreenBackground">@android:color/black</item>' \
+              '        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>' \
+              '    </style>' \
+              '    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">' \
+              '        <item name="android:windowBackground">@android:color/black</item>' \
+              '    </style>' '</resources>' > $R/$d/styles.xml
+          done
           # ضغط مكتبات النظام حتى يبقى ملف التنزيل صغيراً
           printf '\nandroid { packagingOptions { jniLibs { useLegacyPackaging = true } } }\n' >> android/app/build.gradle
       - name: Change home title
@@ -103,7 +124,7 @@ workflows:
       - name: Run tests
         script: |
           mkdir -p test
-          cp newspaper_test.dart press_test.dart transform_test.dart settings_test.dart test/
+          cp newspaper_test.dart press_test.dart transform_test.dart settings_test.dart intro_test.dart test/
           flutter test -r expanded 2>&1 | tee test_report.txt || true
       - name: Build APK
         script: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${GITHUB_RUN_NUMBER:-1} --build-name=1.0.${GITHUB_RUN_NUMBER:-1} --dart-define=BUILD_DATE=$(date +%F)

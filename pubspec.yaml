@@ -27,6 +27,7 @@ dependencies:
   app_settings: ^5.1.1
   url_launcher: ^6.3.1
   archive: any
+  audioplayers: ^6.1.0
   google_mlkit_subject_segmentation: '>=0.0.1 <0.1.0'
 
 dev_dependencies:
@@ -38,3 +39,4 @@ flutter:
   uses-material-design: true
   assets:
     - home_banner.jpg
+    - assets/sounds/intro.wav

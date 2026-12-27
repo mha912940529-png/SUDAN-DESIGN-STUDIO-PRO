@@ -34,6 +34,16 @@ class GeneralPage extends StatelessWidget {
               Toggle(Icons.vibration, 'اهتزاز اللمس'.tr, 'haptics',
                   value: s.haptics),
             ]),
+            Heading('الافتتاحية'.tr),
+            Box([
+              Toggle(Icons.movie_outlined, 'عرض الافتتاحية عند التشغيل'.tr,
+                  'intro',
+                  value: s.intro),
+              Toggle(Icons.music_note_outlined, 'صوت الافتتاحية'.tr,
+                  'introSound',
+                  value: s.introSound,
+                  subtitle: 'يتبع وضع الصامت في الهاتف'.tr),
+            ]),
             Heading('الإشعارات والأذونات'.tr),
             Box([
               Item(Icons.notifications_none, 'الإشعارات'.tr,

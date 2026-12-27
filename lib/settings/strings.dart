@@ -2,6 +2,14 @@ import 'store.dart';
 
 // نظام الترجمة المركزي: النص العربي هو المفتاح
 const englishStrings = <String, String>{
+  'الافتتاحية':
+      'Intro',
+  'عرض الافتتاحية عند التشغيل':
+      'Show the intro at startup',
+  'صوت الافتتاحية':
+      'Intro sound',
+  'يتبع وضع الصامت في الهاتف':
+      'Follows the phone silent mode',
   'بريد الدعم':
       'Support email',
   'استوديو التصميم والنشر':

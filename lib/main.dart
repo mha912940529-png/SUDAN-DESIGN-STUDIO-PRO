@@ -9,6 +9,7 @@ import 'background_manager.dart';
 import 'editor_engine.dart';
 import 'font_manager.dart';
 import 'home_card.dart';
+import 'intro/intro_screen.dart';
 import 'library.dart';
 import 'newspaper_hub.dart';
 import 'newspaper_studio.dart';
@@ -29,11 +30,13 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('Startup load failed: $e');
   }
-  runApp(const StudioApp());
+  runApp(const StudioApp(intro: true));
 }
 
 class StudioApp extends StatefulWidget {
-  const StudioApp({super.key});
+  const StudioApp({super.key, this.intro = false});
+  // الافتتاحية تظهر مرة واحدة عند تشغيل التطبيق
+  final bool intro;
 
   @override
   State<StudioApp> createState() => _StudioAppState();
@@ -82,7 +85,9 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
             .copyWith(textScaler: TextScaler.linear(_settings.textScale)),
         child: TouchFeedback(child: child!),
       ),
-      home: const HomeScreen(),
+      home: widget.intro && _settings.intro
+          ? IntroScreen(next: () => const HomeScreen())
+          : const HomeScreen(),
     );
   }
 }
