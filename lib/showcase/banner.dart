@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
 import '../intro/art.dart';
@@ -100,9 +101,26 @@ class HomeShowcaseState extends State<HomeShowcase>
     _resume();
   }
 
-  void _hold() {
+  PointerDownEvent? _down;
+
+  void _hold(PointerDownEvent event) {
     _fingers++;
+    _down = event;
     _clock.stop();
+  }
+
+  // اللمسة تُفحص هنا لأن القائمة تحجب الضغط عن محتواها أثناء الانتقال
+  void _tap(PointerUpEvent event) {
+    final down = _down;
+    _release();
+    if (down == null || down.pointer != event.pointer) return;
+    _down = null;
+    if ((event.position - down.position).distance > kTouchSlop ||
+        event.timeStamp - down.timeStamp > const Duration(milliseconds: 400)) {
+      return;
+    }
+    final page = (_pages.page ?? _page.toDouble()).round();
+    widget.onOpen(showScenes[page % showScenes.length].section);
   }
 
   void _release() {
@@ -126,8 +144,8 @@ class HomeShowcaseState extends State<HomeShowcase>
             fit: StackFit.expand,
             children: [
               Listener(
-                onPointerDown: (_) => _hold(),
-                onPointerUp: (_) => _release(),
+                onPointerDown: _hold,
+                onPointerUp: _tap,
                 onPointerCancel: (_) => _release(),
                 child: PageView.builder(
                   key: const ValueKey('showcase-pages'),
@@ -151,9 +169,10 @@ class HomeShowcaseState extends State<HomeShowcase>
 
   Widget _scene(BuildContext context, int page) {
     final scene = showScenes[page % showScenes.length];
-    return GestureDetector(
+    return Semantics(
       key: ValueKey('showcase-${scene.id}'),
-      behavior: HitTestBehavior.opaque,
+      button: true,
+      label: scene.title,
       onTap: () => widget.onOpen(scene.section),
       child: AnimatedBuilder(
         animation: Listenable.merge([_clock, _pages]),

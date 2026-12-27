@@ -143,6 +143,25 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('الضغط أثناء الانتقال يفتح القسم، والضغط المطوّل لا يفتح',
+      (tester) async {
+    phone(tester);
+    final opened = await start(tester);
+    final pages = find.byKey(const ValueKey('showcase-pages'));
+    // منتصف الانتقال من المشهد الأول إلى الثاني
+    await run(tester, 4550);
+    await tester.tapAt(tester.getCenter(pages));
+    await run(tester, 1000);
+    expect(opened.length, 1);
+    expect(opened.single, showScenes[show(tester).index].section);
+    final finger = await tester.startGesture(tester.getCenter(pages));
+    await run(tester, 600);
+    await finger.up(timeStamp: const Duration(seconds: 2));
+    await run(tester, 100);
+    expect(opened.length, 1);
+    await close(tester);
+  });
+
   testWidgets('اللمس المستمر يوقف العرض ثم يستأنف', (tester) async {
     phone(tester);
     await start(tester);

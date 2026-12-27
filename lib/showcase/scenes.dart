@@ -27,7 +27,7 @@ const showScenes = <ShowScene>[
   ShowScene(
     id: 'posters',
     section: 'posters',
-    title: 'ملصق يلفت كل الأنظار',
+    title: 'ملصق يلفت\nكل الأنظار',
     subtitle: 'صمم بوسترك وإعلانك في دقائق',
     action: 'صمم بوستر',
     colors: [Color(0xFF3B0A57), Color(0xFFA3105C), Color(0xFFF2621F)],
@@ -37,7 +37,7 @@ const showScenes = <ShowScene>[
   ShowScene(
     id: 'logos',
     section: 'logos',
-    title: 'شعار يحكي قصتك',
+    title: 'شعار\nيحكي قصتك',
     subtitle: 'ابتكر هوية تميّز مشروعك',
     action: 'صمم شعار',
     colors: [Color(0xFF04222B), Color(0xFF07595A), Color(0xFF12A37A)],
@@ -47,7 +47,7 @@ const showScenes = <ShowScene>[
   ShowScene(
     id: 'social',
     section: 'social',
-    title: 'منشوراتك تصنع التفاعل',
+    title: 'منشوراتك\nتصنع التفاعل',
     subtitle: 'منشور وقصة وغلاف بلمسات سريعة',
     action: 'صمم منشور',
     colors: [Color(0xFF07185C), Color(0xFF2448D8), Color(0xFF7A3BF0)],
