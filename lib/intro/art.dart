@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-// رسومات الافتتاحية: كلها مرسومة بالكود بالأبيض والأسود والرمادي
+// رسومات الافتتاحية: كلها مرسومة بالكود
 
 const paperSize = Size(150, 210); // صفحة واحدة
 const cardSize = Size(240, 140);
@@ -24,6 +24,12 @@ TextStyle introText(double size,
     );
 
 const _ink = Color(0xFF141414);
+const introNight = Color(0xFF0A0620);
+const introPurple = Color(0xFF7B2FF7);
+const introPink = Color(0xFFFF2F9A);
+const introBlue = Color(0xFF1AA7FF);
+const introGold = Color(0xFFFFC233);
+const introGreen = Color(0xFF2FCB6B);
 
 Widget _lines(int count, double width) => SizedBox(
       width: width,
@@ -44,7 +50,7 @@ Widget _lines(int count, double width) => SizedBox(
 Widget _picture(double width, double height) => Container(
       width: width,
       height: height,
-      color: const Color(0xFF6E6E6E),
+      color: const Color(0xFF6FC3FF),
       child: CustomPaint(painter: _HillsPainter()),
     );
 
@@ -52,7 +58,7 @@ class _HillsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     canvas.drawCircle(Offset(s.width * 0.75, s.height * 0.3), s.height * 0.13,
-        Paint()..color = const Color(0xFFDDDDDD));
+        Paint()..color = introGold);
     final hill = Path()
       ..moveTo(0, s.height)
       ..lineTo(0, s.height * 0.7)
@@ -62,7 +68,7 @@ class _HillsPainter extends CustomPainter {
           s.width * 0.8, s.height * 0.55, s.width, s.height * 0.7)
       ..lineTo(s.width, s.height)
       ..close();
-    canvas.drawPath(hill, Paint()..color = const Color(0xFF3A3A3A));
+    canvas.drawPath(hill, Paint()..color = introGreen);
   }
 
   @override
@@ -76,9 +82,10 @@ class NewsPage extends StatelessWidget {
   const NewsPage(this.side, {super.key});
   final PaperSide side;
 
-  Widget _head(String text, [double size = 12]) => Text(text,
+  Widget _head(String text, [double size = 12, Color color = _ink]) => Text(
+      text,
       textAlign: TextAlign.center,
-      style: introText(size, _ink, FontWeight.w900));
+      style: introText(size, color, FontWeight.w900));
 
   Widget _columns(int lines) => Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -89,8 +96,12 @@ class NewsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = switch (side) {
       PaperSide.cover => [
-          _head('صحيفة الصباح', 17),
-          Container(height: 2, color: _ink),
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFD7263D),
+            child: _head('صحيفة الصباح', 17, Colors.white),
+          ),
+          Container(height: 2, color: introGold),
           const SizedBox(height: 2),
           Text('عدد تجريبي',
               style: introText(7, const Color(0xFF555555))),
@@ -101,8 +112,8 @@ class NewsPage extends StatelessWidget {
           _columns(8),
         ],
       PaperSide.insideRight => [
-          _head('ثقافة وفنون', 9),
-          Container(height: 1, color: _ink),
+          _head('ثقافة وفنون', 9, introPurple),
+          Container(height: 2, color: introPurple),
           _head('معرض للتصميم يجذب الزوار', 11),
           const SizedBox(height: 4),
           _picture(134, 54),
@@ -110,8 +121,8 @@ class NewsPage extends StatelessWidget {
           _columns(12),
         ],
       PaperSide.insideLeft => [
-          _head('مجتمع', 9),
-          Container(height: 1, color: _ink),
+          _head('مجتمع', 9, const Color(0xFF0B63D6)),
+          Container(height: 2, color: const Color(0xFF0B63D6)),
           _head('شباب يصنعون أفكارهم', 11),
           const SizedBox(height: 4),
           _columns(7),
@@ -134,9 +145,9 @@ class NewsPage extends StatelessWidget {
               ? Alignment.centerRight
               : Alignment.centerLeft,
           colors: const [
-            Color(0xFFBDBDBD),
-            Color(0xFFEFEFEF),
-            Color(0xFFE2E2E2)
+            Color(0xFFD8CDBD),
+            Color(0xFFFFFCF5),
+            Color(0xFFF4EDE0)
           ],
           stops: const [0, 0.16, 1],
         ),
@@ -166,16 +177,16 @@ class StudioMark extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Colors.white, Color(0xFFB9B9B9)],
+            colors: [introBlue, introPurple, introPink],
           ),
           boxShadow: [
             BoxShadow(
-                color: Colors.white.withValues(alpha: 0.22),
+                color: introPurple.withValues(alpha: 0.6),
                 blurRadius: size * 0.35),
           ],
         ),
         child: Icon(Icons.design_services_outlined,
-            size: size * 0.56, color: Colors.black),
+            size: size * 0.56, color: Colors.white),
       );
 }
 
@@ -194,13 +205,13 @@ class CardFace extends StatelessWidget {
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
             colors: front
-                ? const [Color(0xFF3A3A3A), Color(0xFF111111)]
-                : const [Color(0xFFF4F4F4), Color(0xFFBEBEBE)],
+                ? const [Color(0xFF5B21D6), Color(0xFF1B1446)]
+                : const [Color(0xFFFFFFFF), Color(0xFFFFE7F3)],
           ),
-          border: Border.all(color: const Color(0xFF8A8A8A), width: 0.8),
+          border: Border.all(color: introGold, width: 0.8),
           boxShadow: const [
             BoxShadow(
-                color: Color(0x40FFFFFF),
+                color: Color(0x807B2FF7),
                 blurRadius: 18,
                 offset: Offset(0, 8)),
           ],
@@ -217,13 +228,13 @@ class CardFace extends StatelessWidget {
                         Text('اسمك هنا',
                             style: introText(22, Colors.white, FontWeight.w800)),
                         Text('مصمم إبداعي',
-                            style: introText(11, const Color(0xFFBDBDBD))),
+                            style: introText(11, introGold)),
                         const SizedBox(height: 8),
-                        Container(width: 44, height: 2, color: Colors.white),
+                        Container(width: 44, height: 2, color: introPink),
                         const SizedBox(height: 8),
                         Text('0900 000 000',
                             textDirection: TextDirection.ltr,
-                            style: introText(10, const Color(0xFFBDBDBD))),
+                            style: introText(10, const Color(0xFFD6CCFF))),
                       ],
                     ),
                   ),
@@ -234,10 +245,10 @@ class CardFace extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(Icons.design_services_outlined,
-                      size: 42, color: _ink),
+                      size: 42, color: introPink),
                   const SizedBox(height: 6),
                   Text('استوديو الإبداع',
-                      style: introText(18, _ink, FontWeight.w900)),
+                      style: introText(18, const Color(0xFF3A12B8), FontWeight.w900)),
                 ],
               ),
       );
@@ -291,8 +302,8 @@ class CutoutPainter extends CustomPainter {
           Paint()
             ..shader = ui.Gradient.linear(Offset.zero,
                 Offset(0, size.height), const [
-              Color(0xFFD9D9D9),
-              Color(0xFF8C8C8C),
+              Color(0xFFFF9A5A),
+              Color(0xFF6FC3FF),
             ]));
       _HillsPainter().paint(canvas, size);
       canvas.restore();
@@ -306,19 +317,27 @@ class CutoutPainter extends CustomPainter {
     if (cut > 0) {
       canvas.drawShadow(person, Colors.black, 10 * cut, true);
     }
+    // القميص ثم الوجه والرقبة بلون البشرة
     canvas.drawPath(
         person,
         Paint()
-          ..shader = ui.Gradient.radial(
-              Offset(size.width * 0.38, size.height * 0.3), size.height * 0.8, [
-            const Color(0xFFF2F2F2),
-            const Color(0xFF8E8E8E),
-            const Color(0xFF262626),
-          ], [
-            0,
-            0.45,
-            1
+          ..shader = ui.Gradient.linear(Offset(0, size.height * 0.6),
+              Offset(size.width, size.height), const [
+            Color(0xFF17B8B0),
+            Color(0xFF0A4F7A),
           ]));
+    canvas.save();
+    canvas.clipPath(person);
+    canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width, size.height * 0.645),
+        Paint()
+          ..shader = ui.Gradient.radial(
+              Offset(size.width * 0.42, size.height * 0.28),
+              size.height * 0.45, const [
+            Color(0xFFD99A6C),
+            Color(0xFF8A5636),
+          ]));
+    canvas.restore();
     _portrait(canvas, size);
     if (done > 0) {
       // لمعة تمر على الشخصية
@@ -352,7 +371,7 @@ class CutoutPainter extends CustomPainter {
       ..cubicTo(w * 0.66, h * 0.22, w * 0.58, h * 0.20, w * 0.50, h * 0.215)
       ..cubicTo(w * 0.40, h * 0.23, w * 0.33, h * 0.23, w * 0.29, h * 0.31)
       ..close();
-    canvas.drawPath(hair, Paint()..color = const Color(0xFF202020));
+    canvas.drawPath(hair, Paint()..color = const Color(0xFF23140D));
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
@@ -389,8 +408,8 @@ class CutoutPainter extends CustomPainter {
   void _selection(Canvas canvas, Size size, Path person) {
     final dash = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = Colors.white;
+      ..strokeWidth = 2.4
+      ..color = introGold;
     final shade = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
@@ -446,8 +465,8 @@ class BeamPainter extends CustomPainter {
         Paint()
           ..shader = ui.Gradient.linear(
               top, Offset(size.width * 0.3, size.height * 0.7), [
-            Colors.white.withValues(alpha: 0.22 * strength),
-            Colors.white.withValues(alpha: 0),
+            const Color(0xFFB79CFF).withValues(alpha: 0.38 * strength),
+            introBlue.withValues(alpha: 0),
           ]));
     final floor = Offset(size.width / 2, size.height * 0.5);
     canvas.drawCircle(
@@ -455,12 +474,113 @@ class BeamPainter extends CustomPainter {
         size.width * 0.75,
         Paint()
           ..shader = ui.Gradient.radial(floor, size.width * 0.75, [
-            Colors.white.withValues(alpha: 0.10 * strength),
-            Colors.white.withValues(alpha: 0),
+            introPurple.withValues(alpha: 0.30 * strength),
+            introPurple.withValues(alpha: 0),
           ]));
   }
 
   @override
   bool shouldRepaint(BeamPainter old) =>
       old.strength != strength || old.sway != sway;
+}
+
+// ───── الكروت المتساقطة ─────
+
+class FallingCard {
+  const FallingCard(this.x, this.offset, this.speed, this.width, this.style,
+      this.phase, this.spin);
+  final double x, offset, speed, width, phase, spin;
+  final int style;
+
+  // يبدأ فوق الشاشة وينزل، ثم يعود من الأعلى
+  double y(double ms, double height) {
+    const margin = 80.0;
+    var y = ms / 1000 * speed - offset;
+    if (y > height + margin) {
+      y = -margin + (y - height - margin) % (height + margin * 2);
+    }
+    return y;
+  }
+}
+
+List<FallingCard> fallingCards(int count, int seed,
+    {double small = 30, double big = 58}) {
+  final r = Random(seed);
+  return [
+    for (var i = 0; i < count; i++)
+      FallingCard(
+        // موزعة على عرض الشاشة كله
+        (i + r.nextDouble()) / count,
+        20 + r.nextDouble() * 420,
+        190 + r.nextDouble() * 230,
+        small + r.nextDouble() * (big - small),
+        r.nextInt(6),
+        r.nextDouble() * pi * 2,
+        1.2 + r.nextDouble() * 2.2,
+      ),
+  ];
+}
+
+const _fallColors = <(Color, Color)>[
+  (Color(0xFF7B2FF7), Color(0xFF3A12B8)),
+  (Color(0xFFFF2F9A), Color(0xFFC4006A)),
+  (Color(0xFF1EB5FF), Color(0xFF0B63D6)),
+  (Color(0xFFFFB020), Color(0xFFF26B00)),
+  (Color(0xFF5BD35B), Color(0xFF1E9E3A)),
+  (Color(0xFF17B8B0), Color(0xFF077C86)),
+];
+
+class FallingCardsPainter extends CustomPainter {
+  FallingCardsPainter(this.cards, this.ms, this.strength);
+  final List<FallingCard> cards;
+  final double ms, strength;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (strength <= 0.01) return;
+    for (final c in cards) {
+      final t = ms / 1000;
+      final h = c.width * 1.4;
+      final rect = Rect.fromCenter(
+          center: Offset.zero, width: c.width, height: h);
+      final flip = cos(c.phase + t * c.spin);
+      canvas.save();
+      canvas.translate(c.x * size.width + sin(c.phase + t * 2) * 14,
+          c.y(ms, size.height));
+      canvas.rotate(sin(c.phase + t * c.spin * 0.6) * 0.6);
+      // تقلّب الكرت حول محوره
+      canvas.scale(flip.abs().clamp(0.12, 1.0), 1);
+      final colors = _fallColors[c.style];
+      final back = flip < 0;
+      final shape = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+      canvas.drawRRect(
+          shape,
+          Paint()
+            ..shader = ui.Gradient.linear(rect.topLeft, rect.bottomRight, [
+              (back ? Colors.white : colors.$1).withValues(alpha: strength),
+              (back ? const Color(0xFFDDD6F3) : colors.$2)
+                  .withValues(alpha: strength),
+            ]));
+      // تفاصيل بسيطة: صورة وسطران
+      final detail = Paint()
+        ..color = (back ? colors.$1 : Colors.white)
+            .withValues(alpha: strength * 0.85);
+      canvas.drawCircle(Offset(0, -h * 0.18), c.width * 0.18, detail);
+      for (var i = 0; i < 2; i++) {
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromCenter(
+                    center: Offset(0, h * (0.14 + i * 0.14)),
+                    width: c.width * (i == 0 ? 0.64 : 0.42),
+                    height: 3),
+                const Radius.circular(2)),
+            detail);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(FallingCardsPainter old) =>
+      old.ms != ms || old.strength != strength;
 }

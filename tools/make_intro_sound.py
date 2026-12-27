@@ -32,6 +32,11 @@ def tone(freq, decay):
 
 
 swell = lambda x: math.sin(math.pi * x) ** 2
+# تساقط الكروت
+for start in (0.05, 4.9):
+    for k in range(9):
+        add(start + k * 0.085 + random.uniform(0, 0.03), 0.05,
+            noise(0.8, 0.5, lambda x: (1 - x) ** 3), 0.2)
 # ظهور الجريدة
 add(0.05, 1.0, noise(0.02, 0.12, swell), 0.9)
 add(0.05, 1.0, tone(70, 2.0), 0.25)

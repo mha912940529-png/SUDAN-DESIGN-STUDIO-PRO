@@ -38,6 +38,8 @@ class Pose {
 const stageSize = Size(360, 640);
 const introLength = Duration(milliseconds: 6800);
 
+const _accents = [introBlue, introPink, introGold, introPurple];
+
 const introCaptions = <(int, int, String)>[
   (350, 1500, 'اصنع الخبر بصورة مختلفة'),
   (1750, 3000, 'هويتك تبدأ من تصميمك'),
@@ -75,6 +77,18 @@ const _photoPath = <(int, Pose)>[
 
 double _phase(double ms, double from, double to) =>
     ((ms - from) / (to - from)).clamp(0.0, 1.0);
+
+final _behind = fallingCards(16, 11, small: 22, big: 40);
+final _inFront = fallingCards(9, 4, small: 44, big: 66);
+
+// الكروت كثيفة في البداية وعند التجميع، وهادئة خلف المشاهد
+double _rain(double ms) =>
+    0.95 - 0.6 * _phase(ms, 900, 1500) + 0.3 * _phase(ms, 4900, 5300);
+
+// دفعة أمامية قصيرة في البداية وقبل التجميع
+double _burst(double ms) => max(
+    1 - _phase(ms, 650, 1000),
+    min(_phase(ms, 4850, 5000), 1 - _phase(ms, 5300, 5650)));
 
 // مشهد الافتتاحية عند لحظة محددة
 class IntroStage extends StatelessWidget {
@@ -215,6 +229,11 @@ class IntroStage extends StatelessWidget {
                   _phase(ms, 80, 700), sin(ms / 1100).toDouble()),
             ),
           ),
+          Positioned.fill(
+            child: CustomPaint(
+              painter: FallingCardsPainter(_behind, ms, _rain(ms)),
+            ),
+          ),
           _place(Pose.at(_paperPath, ms),
               Size(paperSize.width * 2, paperSize.height), _paper()),
           _place(card, cardSize, _card(card)),
@@ -229,6 +248,13 @@ class IntroStage extends StatelessWidget {
                     scale: logo, child: const StudioMark(size: 76)),
               ),
             ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: FallingCardsPainter(_inFront, ms, _burst(ms)),
+              ),
+            ),
+          ),
           for (final (from, to, text) in introCaptions)
             if (ms >= from && ms < to)
               Positioned(
@@ -242,13 +268,30 @@ class IntroStage extends StatelessWidget {
                   child: Transform.translate(
                     offset: Offset(
                         0, 14 * (1 - _phase(ms, from.toDouble(), from + 400.0))),
-                    child: Text(text,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
-                        style: introText(
-                            text.contains('\n') ? 21 : 23,
-                            Colors.white,
-                            FontWeight.w800)),
+                    child: Column(
+                      children: [
+                        Text(text,
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            style: introText(
+                                    text.contains('\n') ? 21 : 23,
+                                    Colors.white,
+                                    FontWeight.w800)
+                                .copyWith(shadows: const [
+                              Shadow(color: Colors.black, blurRadius: 8)
+                            ])),
+                        const SizedBox(height: 8),
+                        Container(
+                          width: 70,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: _accents[introCaptions
+                                .indexWhere((c) => c.$3 == text)],
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -361,7 +404,7 @@ class _IntroScreenState extends State<IntroScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: ColoredBox(
-        color: Colors.black,
+        color: introNight,
         child: MediaQuery.withNoTextScaling(
           child: IconTheme.merge(
             data: const IconThemeData(size: 24),

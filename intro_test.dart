@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudan_design_studio/intro/art.dart';
 import 'package:sudan_design_studio/intro/intro_screen.dart';
 import 'package:sudan_design_studio/intro/sound.dart';
 import 'package:sudan_design_studio/library.dart';
@@ -91,6 +92,15 @@ void main() {
     expect(find.text('اصنع الخبر بصورة مختلفة'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('intro-skip')));
     await tester.pumpAndSettle();
+  });
+
+  test('الكروت تبدأ فوق الشاشة وتتساقط', () {
+    final cards = fallingCards(16, 11);
+    for (final c in cards) {
+      expect(c.y(0, 640), lessThan(0));
+      expect(c.y(500, 640), greaterThan(c.y(0, 640)));
+      expect(c.y(6000, 640), inInclusiveRange(-80, 720));
+    }
   });
 
   testWidgets('لمسة واحدة تتخطى الافتتاحية', (tester) async {
@@ -206,7 +216,7 @@ void main() {
         child: RepaintBoundary(
           key: key,
           child: ColoredBox(
-              color: Colors.black, child: IntroStage(frame * 1000 / 30)),
+              color: const Color(0xFF0A0620), child: IntroStage(frame * 1000 / 30)),
         ),
       ));
       final boundary =
