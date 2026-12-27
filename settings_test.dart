@@ -21,6 +21,7 @@ import 'package:sudan_design_studio/settings/general.dart';
 import 'package:sudan_design_studio/settings/language.dart';
 import 'package:sudan_design_studio/settings/services.dart';
 import 'package:sudan_design_studio/settings/store.dart';
+import 'package:sudan_design_studio/showcase/banner.dart';
 import 'package:sudan_design_studio/settings/strings.dart';
 import 'package:sudan_design_studio/settings/support.dart';
 import 'package:sudan_design_studio/settings/theme.dart';
@@ -120,6 +121,8 @@ Future<void> preview(WidgetTester tester, String name, Widget page) async {
 }
 
 void main() {
+  // البنر المتحرك يُختبر في banner_test، ويُوقف هنا حتى تستقر الشاشة
+  HomeShowcase.autoPlay = false;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await settings.load();

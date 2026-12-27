@@ -12,6 +12,7 @@ import 'package:sudan_design_studio/intro/sound.dart';
 import 'package:sudan_design_studio/library.dart';
 import 'package:sudan_design_studio/main.dart';
 import 'package:sudan_design_studio/settings/store.dart';
+import 'package:sudan_design_studio/showcase/banner.dart';
 
 final settings = AppSettings.instance;
 
@@ -54,6 +55,8 @@ Future<void> run(WidgetTester tester, int ms) async {
 }
 
 void main() {
+  // البنر المتحرك يُختبر في banner_test، ويُوقف هنا حتى تستقر الشاشة
+  HomeShowcase.autoPlay = false;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await settings.load();
@@ -99,7 +102,7 @@ void main() {
     for (final c in cards) {
       expect(c.y(0, 640), lessThan(0));
       expect(c.y(500, 640), greaterThan(c.y(0, 640)));
-      expect(c.y(6000, 640), inInclusiveRange(-80, 720));
+      expect(c.y(6000, 640), inInclusiveRange(-140, 780));
     }
   });
 

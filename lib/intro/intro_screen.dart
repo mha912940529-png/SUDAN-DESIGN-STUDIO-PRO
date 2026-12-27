@@ -78,8 +78,9 @@ const _photoPath = <(int, Pose)>[
 double _phase(double ms, double from, double to) =>
     ((ms - from) / (to - from)).clamp(0.0, 1.0);
 
-final _behind = fallingCards(16, 11, small: 22, big: 40);
-final _inFront = fallingCards(9, 4, small: 44, big: 66);
+// عدد أقل وحجم أكبر حتى تظهر الكروت بوضوح
+final _behind = fallingCards(11, 11, small: 48, big: 78);
+final _inFront = fallingCards(6, 4, small: 92, big: 128);
 
 // الكروت كثيفة في البداية وعند التجميع، وهادئة خلف المشاهد
 double _rain(double ms) =>

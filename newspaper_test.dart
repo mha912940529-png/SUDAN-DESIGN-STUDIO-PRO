@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudan_design_studio/showcase/banner.dart';
 import 'package:sudan_design_studio/ad_backgrounds.dart';
 import 'package:sudan_design_studio/color_studio.dart';
 import 'package:sudan_design_studio/contour.dart';
@@ -87,6 +88,8 @@ Future<void> addText(WidgetTester tester, String text) async {
 }
 
 void main() {
+  // البنر المتحرك يُختبر في banner_test، ويُوقف هنا حتى تستقر الشاشة
+  HomeShowcase.autoPlay = false;
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('النموذج: إضافة وتراجع وإعادة', () {

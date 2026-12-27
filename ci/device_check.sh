@@ -22,6 +22,20 @@ alive "أول تشغيل"
 wait $RECORD
 adb pull /sdcard/first.mp4 device/first.mp4
 
+# البنر المتحرك: ثلاث لقطات بفارق مشهد، ثم تسجيل، ثم ضغط يفتح القسم
+sleep 3; shot banner-a
+sleep 4; shot banner-b
+sleep 4; shot banner-c
+adb shell screenrecord --time-limit 14 --size 540x1170 /sdcard/banner.mp4
+adb pull /sdcard/banner.mp4 device/banner.mp4
+adb shell input swipe 250 420 900 420 200
+sleep 2; shot banner-swiped
+adb shell input tap 540 420
+sleep 2; shot banner-opened
+adb shell input keyevent KEYCODE_BACK
+sleep 2; shot banner-back
+alive "البنر"
+
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
 sleep 2; shot 5-second-intro

@@ -494,7 +494,7 @@ class FallingCard {
 
   // يبدأ فوق الشاشة وينزل، ثم يعود من الأعلى
   double y(double ms, double height) {
-    const margin = 80.0;
+    const margin = 140.0; // أكبر من نصف ارتفاع أكبر كرت
     var y = ms / 1000 * speed - offset;
     if (y > height + margin) {
       y = -margin + (y - height - margin) % (height + margin * 2);
@@ -504,7 +504,7 @@ class FallingCard {
 }
 
 List<FallingCard> fallingCards(int count, int seed,
-    {double small = 30, double big = 58}) {
+    {double small = 46, double big = 76}) {
   final r = Random(seed);
   return [
     for (var i = 0; i < count; i++)
@@ -552,7 +552,8 @@ class FallingCardsPainter extends CustomPainter {
       canvas.scale(flip.abs().clamp(0.12, 1.0), 1);
       final colors = _fallColors[c.style];
       final back = flip < 0;
-      final shape = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+      final shape = RRect.fromRectAndRadius(
+          rect, Radius.circular(c.width * 0.12));
       canvas.drawRRect(
           shape,
           Paint()
@@ -572,8 +573,8 @@ class FallingCardsPainter extends CustomPainter {
                 Rect.fromCenter(
                     center: Offset(0, h * (0.14 + i * 0.14)),
                     width: c.width * (i == 0 ? 0.64 : 0.42),
-                    height: 3),
-                const Radius.circular(2)),
+                    height: c.width * 0.07),
+                Radius.circular(c.width * 0.04)),
             detail);
       }
       canvas.restore();

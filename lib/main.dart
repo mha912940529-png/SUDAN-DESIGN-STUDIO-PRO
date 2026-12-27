@@ -19,6 +19,7 @@ import 'project_storage.dart';
 import 'settings/store.dart';
 import 'settings/theme.dart';
 import 'settings_screen.dart';
+import 'showcase/banner.dart';
 import 'templates.dart';
 import 'tools_data.dart';
 
@@ -417,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _bannerMenu() => _sheet('مساحة الإعلان', [
         (Icons.image, 'اختيار صورة من الهاتف', _changeBanner),
         if (_store.banner != null)
-          (Icons.restore, 'إرجاع الصورة الأصلية', () => _store.setBanner(null)),
+          (Icons.restore, 'إرجاع البنر المتحرك', () => _store.setBanner(null)),
       ]);
 
   Future<void> _sheet(
@@ -481,20 +482,27 @@ class _HomeScreenState extends State<HomeScreen> {
         height: 405 * u,
         child: Stack(
           children: [
-            Positioned(
-              left: 0,
-              top: 98 * u,
-              width: 520 * u,
-              height: 300 * u,
-              child: _store.banner == null
-                  ? Image.asset('home_banner.jpg', fit: BoxFit.cover)
-                  : Image.file(
-                      File(_store.banner!),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          Image.asset('home_banner.jpg', fit: BoxFit.cover),
-                    ),
-            ),
+            if (_store.banner == null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 98 * u,
+                bottom: 0,
+                child: HomeShowcase(onOpen: _blank),
+              )
+            else
+              Positioned(
+                left: 0,
+                top: 98 * u,
+                width: 520 * u,
+                height: 300 * u,
+                child: Image.file(
+                  File(_store.banner!),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      Image.asset('home_banner.jpg', fit: BoxFit.cover),
+                ),
+              ),
             Positioned(
               left: 30 * u,
               bottom: 14 * u,
@@ -551,7 +559,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            Positioned(
+            // العبارة الثابتة تبقى مع الصورة التي اختارها المستخدم
+            if (_store.banner != null)
+              Positioned(
               right: 25 * u,
               top: 155 * u,
               width: 390 * u,
