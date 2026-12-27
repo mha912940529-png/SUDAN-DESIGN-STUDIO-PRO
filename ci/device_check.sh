@@ -10,14 +10,14 @@ alive() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ] || fail "التطبيق 
 adb install -r "$1" || fail "تعذر التثبيت"
 adb logcat -c
 
-adb shell screenrecord --time-limit 20 --size 540x1170 /sdcard/first.mp4 &
+adb shell screenrecord --time-limit 25 --size 540x1170 /sdcard/first.mp4 &
 RECORD=$!
 sleep 1
 adb shell am start -W -n $PKG/.MainActivity | tee device/first_start.txt
 shot 1-start
 sleep 3; shot 2-middle
 sleep 3; shot 3-late
-sleep 9; shot 4-home
+sleep 12; shot 4-home
 alive "أول تشغيل"
 wait $RECORD
 adb pull /sdcard/first.mp4 device/first.mp4

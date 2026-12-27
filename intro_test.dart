@@ -81,6 +81,18 @@ void main() {
     expect(sound.calls, containsAllInOrder(['play', 'stop', 'dispose']));
   });
 
+  testWidgets('الجهاز المتوقف لحظة لا يتخطى المشاهد', (tester) async {
+    phone(tester);
+    await start(tester);
+    await run(tester, 400);
+    // تأخر ثلاث ثوانٍ في إطار واحد
+    await tester.pump(const Duration(seconds: 3));
+    await run(tester, 400);
+    expect(find.text('اصنع الخبر بصورة مختلفة'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('intro-skip')));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('لمسة واحدة تتخطى الافتتاحية', (tester) async {
     phone(tester);
     final sound = await start(tester);

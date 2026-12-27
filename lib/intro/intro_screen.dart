@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../settings/store.dart';
@@ -268,12 +269,14 @@ class IntroScreen extends StatefulWidget {
 }
 
 class _IntroScreenState extends State<IntroScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final AnimationController _play = AnimationController(
-    vsync: this,
-    duration: introLength,
-    animationBehavior: AnimationBehavior.preserve,
-  );
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _play =
+      AnimationController(vsync: this, duration: introLength);
+  // أكبر قفزة بين إطارين: الجهاز البطيء يبطئ الحركة ولا يتخطى المشاهد
+  static const _step = Duration(milliseconds: 60);
+  Ticker? _ticker;
+  Duration _last = Duration.zero;
+  bool _sounding = false;
   late final IntroSound _sound = widget.sound ?? IntroSound();
   Timer? _timer;
   bool _still = false;
@@ -296,11 +299,23 @@ class _IntroScreenState extends State<IntroScreen>
     if (_still) {
       _timer = Timer(const Duration(milliseconds: 1200), _finish);
     } else {
-      _play.forward().whenComplete(_finish);
+      _ticker = createTicker(_tick)..start();
       // ضمان ألا تبقى شاشة سوداء معلقة مهما حدث
-      _timer = Timer(introLength + const Duration(seconds: 3), _finish);
+      _timer = Timer(introLength * 3, _finish);
+    }
+  }
+
+  void _tick(Duration elapsed) {
+    var delta = elapsed - _last;
+    _last = elapsed;
+    if (delta > _step) delta = _step;
+    // الصوت يبدأ مع أول حركة مرسومة لا قبلها
+    if (!_sounding && delta > Duration.zero) {
+      _sounding = true;
       if (AppSettings.instance.introSound) _sound.play(Duration.zero);
     }
+    _play.value += delta.inMicroseconds / introLength.inMicroseconds;
+    if (_play.value >= 1) _finish();
   }
 
   @override
@@ -312,7 +327,7 @@ class _IntroScreenState extends State<IntroScreen>
     if (_done || !mounted) return;
     _done = true;
     _timer?.cancel();
-    _play.stop();
+    _ticker?.stop();
     _sound.stop();
     Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => widget.next()));
@@ -334,6 +349,7 @@ class _IntroScreenState extends State<IntroScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _ticker?.dispose();
     _play.dispose();
     _sound.dispose();
     super.dispose();
