@@ -89,7 +89,7 @@ class NewsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = switch (side) {
       PaperSide.cover => [
-          _head('صحيفة الصباح', 21),
+          _head('صحيفة الصباح', 17),
           Container(height: 2, color: _ink),
           const SizedBox(height: 2),
           Text('عدد تجريبي',
@@ -319,6 +319,7 @@ class CutoutPainter extends CustomPainter {
             0.45,
             1
           ]));
+    _portrait(canvas, size);
     if (done > 0) {
       // لمعة تمر على الشخصية
       canvas.save();
@@ -340,6 +341,49 @@ class CutoutPainter extends CustomPainter {
     }
     canvas.restore();
     if (select > 0) _selection(canvas, size, person);
+  }
+
+  // ملامح بسيطة: شعر وحاجبان وعينان وفم وياقة
+  void _portrait(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final hair = Path()
+      ..moveTo(w * 0.29, h * 0.31)
+      ..cubicTo(w * 0.27, h * 0.10, w * 0.73, h * 0.10, w * 0.71, h * 0.31)
+      ..cubicTo(w * 0.66, h * 0.22, w * 0.58, h * 0.20, w * 0.50, h * 0.215)
+      ..cubicTo(w * 0.40, h * 0.23, w * 0.33, h * 0.23, w * 0.29, h * 0.31)
+      ..close();
+    canvas.drawPath(hair, Paint()..color = const Color(0xFF202020));
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF3A3A3A);
+    for (final x in [0.41, 0.59]) {
+      canvas.drawLine(Offset(w * (x - 0.045), h * 0.315),
+          Offset(w * (x + 0.045), h * 0.315), line);
+      canvas.drawCircle(Offset(w * x, h * 0.35), 3,
+          Paint()..color = const Color(0xFF222222));
+    }
+    canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.50, h * 0.36)
+          ..lineTo(w * 0.485, h * 0.42)
+          ..lineTo(w * 0.51, h * 0.425),
+        line..strokeWidth = 1.6);
+    canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.43, h * 0.47)
+          ..quadraticBezierTo(w * 0.50, h * 0.505, w * 0.57, h * 0.47),
+        line..strokeWidth = 2.4);
+    final collar = Path()
+      ..moveTo(w * 0.40, h * 0.645)
+      ..lineTo(w * 0.50, h * 0.79)
+      ..lineTo(w * 0.60, h * 0.645)
+      ..lineTo(w * 0.59, h * 0.62)
+      ..lineTo(w * 0.50, h * 0.70)
+      ..lineTo(w * 0.41, h * 0.62)
+      ..close();
+    canvas.drawPath(collar, Paint()..color = const Color(0xFFE8E8E8));
   }
 
   void _selection(Canvas canvas, Size size, Path person) {

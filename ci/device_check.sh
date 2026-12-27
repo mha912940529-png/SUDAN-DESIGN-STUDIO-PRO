@@ -1,0 +1,44 @@
+#!/bin/bash
+# يثبت التطبيق ويشغله: أول تشغيل، إعادة فتح مع تخطي، ثم العودة من الخلفية
+set -u
+PKG=com.sudandesign.sudan_design_studio
+mkdir -p device
+fail() { echo "::error title=Device::$1"; adb logcat -d > device/logcat.txt; exit 1; }
+shot() { adb exec-out screencap -p > "device/$1.png"; }
+alive() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ] || fail "التطبيق توقف: $1"; }
+
+adb install -r "$1" || fail "تعذر التثبيت"
+adb logcat -c
+
+adb shell screenrecord --time-limit 20 --size 540x1170 /sdcard/first.mp4 &
+RECORD=$!
+sleep 1
+adb shell am start -W -n $PKG/.MainActivity | tee device/first_start.txt
+shot 1-start
+sleep 3; shot 2-middle
+sleep 3; shot 3-late
+sleep 9; shot 4-home
+alive "أول تشغيل"
+wait $RECORD
+adb pull /sdcard/first.mp4 device/first.mp4
+
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity
+sleep 2; shot 5-second-intro
+adb shell input tap 540 1100
+sleep 4; shot 6-after-skip
+alive "التخطي"
+
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+adb shell am start -W -n $PKG/.MainActivity
+sleep 3; shot 7-resumed
+alive "العودة من الخلفية"
+
+adb logcat -d > device/logcat.txt
+if grep -E "FATAL EXCEPTION|E/flutter|Fatal signal" device/logcat.txt > device/errors.txt; then
+  head -20 device/errors.txt
+  fail "أخطاء في السجل"
+fi
+grep -E "Intro sound failed|AudioTrack|MediaPlayer" device/logcat.txt | head -20 > device/sound.txt || true
+echo "::notice title=Device::$(grep -E 'TotalTime' device/first_start.txt) | sound errors: $(grep -c 'Intro sound failed' device/logcat.txt)"

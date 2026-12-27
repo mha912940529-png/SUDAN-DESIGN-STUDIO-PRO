@@ -71,3 +71,39 @@ jobs:
           cp SudanDesignStudio.apk SudanDesignStudio-v$GITHUB_RUN_NUMBER.apk
           gh release view latest-apk >/dev/null 2>&1 || gh release create latest-apk --prerelease --title "آخر نسخة APK" --notes "نسخة تجريبية تُحدّث مع كل بناء ناجح"
           gh release upload latest-apk SudanDesignStudio.apk SudanDesignStudio-v$GITHUB_RUN_NUMBER.apk --clobber
+
+  # يشغل النسخة المبنية على هاتف أندرويد افتراضي ويصور ما يحدث
+  device-check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sudan-design-studio-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash ci/device_check.sh apk/app-release.apk
+      - name: Publish screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -d device || exit 0
+          cd device
+          git init -q
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm device
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/device
