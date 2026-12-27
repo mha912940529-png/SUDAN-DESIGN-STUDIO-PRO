@@ -458,10 +458,15 @@ const clipBodies = <String>[
 ];
 const clipNames = ['بقلم: اسم الكاتب', 'اسم المتحدث', 'إعداد: اسم المحرر', 'تقرير: اسم المراسل'];
 const clipDates = ['اليوم والتاريخ', 'العدد ١ - السنة الأولى', 'الأحد - طبعة الصباح', 'التاريخ: يُكتب هنا'];
-const clipNumbers = ['١٢', '٥', '٣ - ١', '٢٥', '٧', '٤٨', '١٠٠', '٢ - ٢'];
-const clipTables = [
+const clipNumbers = ['١٢', '٥', '٣٠', '٢٥', '٧', '٤٨', '١٠٠', '٢'];
+const clipScores = ['٣ - ١', '٢ - ٢', '١ - ٠', '٤ - ٢', '٠ - ٠', '٢ - ١'];
+const clipItems = [
   'البند الأول|١٠\nالبند الثاني|٨\nالبند الثالث|٥',
+  'الصنف الأول|٢٥\nالصنف الثاني|١٨\nالصنف الثالث|١٢',
+];
+const clipTeams = [
   'الفريق الأول|٩\nالفريق الثاني|٧\nالفريق الثالث|٤',
+  'الفريق الأزرق|١٢\nالفريق الأحمر|١٠\nالفريق الأخضر|٦',
 ];
 
 class ClipBlock {
@@ -491,6 +496,7 @@ class ClipDesign {
     final nth = blocks.take(index).where((b) => b.kind == kind).length;
     final turn = n ~/ clipLayouts + (n % clipLayouts) * 3 + nth;
     String of(List<String> list) => list[turn % list.length];
+    final sports = category.name == 'القصاصات الرياضية';
     return switch (kind) {
       'H' => of(category.titles),
       'S' || 'C' => of(category.subs),
@@ -498,8 +504,8 @@ class ClipDesign {
       'K' || 'O' => of(category.labels),
       'A' => of(clipNames),
       'D' => of(clipDates),
-      'N' => of(clipNumbers),
-      'T' => of(clipTables),
+      'N' => of(sports ? clipScores : clipNumbers),
+      'T' => of(sports ? clipTeams : clipItems),
       _ => null,
     };
   }

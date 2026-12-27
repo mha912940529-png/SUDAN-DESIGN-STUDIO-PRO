@@ -36,6 +36,17 @@ adb shell input keyevent KEYCODE_BACK
 sleep 2; shot banner-back
 alive "البنر"
 
+# قسم الصحف ثم مكتبة القصاصات ثم إضافة قصاصة في المحرر
+adb shell input tap 960 1365
+sleep 3; shot clip-1-hub
+adb shell input tap 540 800
+sleep 3; shot clip-2-library
+adb shell input tap 800 650
+sleep 2; shot clip-3-choice
+adb shell input tap 540 2120
+sleep 5; shot clip-4-editor
+alive "القصاصات"
+
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
 sleep 2; shot 5-second-intro
