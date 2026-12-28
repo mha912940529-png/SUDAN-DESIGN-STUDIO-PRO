@@ -47,6 +47,25 @@ adb shell input tap 540 2120
 sleep 5; shot clip-4-editor
 alive "القصاصات"
 
+# محرر القصاصة: نقرتان على القصاصة ثم الأقسام وفروعها وزر الرجوع
+adb shell "input tap 530 460 & sleep 0.1; input tap 530 460"
+sleep 3; shot clip-5-editor-sections
+adb shell input tap 248 1324
+sleep 1; shot clip-6-accent
+adb shell input tap 832 1430
+sleep 1; shot clip-7-colors
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell input tap 540 1324
+sleep 2; shot clip-8-fonts
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell input tap 832 1500
+sleep 1; shot clip-9-paper
+alive "محرر القصاصة"
+
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
 sleep 2; shot 5-second-intro
