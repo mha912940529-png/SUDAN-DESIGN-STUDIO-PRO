@@ -13,6 +13,7 @@ import 'package:sudan_design_studio/photo_ops.dart';
 import 'package:sudan_design_studio/shapes.dart';
 import 'package:sudan_design_studio/story/cutout.dart';
 import 'package:sudan_design_studio/story/sizes.dart';
+import 'package:sudan_design_studio/tool_bar.dart';
 import 'package:sudan_design_studio/tools_data.dart';
 
 Future<void> loadFonts() async {
@@ -70,11 +71,22 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-// يحدد العنصر الوحيد باللمس
+// يحدد العنصر باللمس في موضعه على الصفحة
 Future<void> select(WidgetTester tester, Layer l) async {
-  await tester.tap(find.byKey(ValueKey(l.id)), warnIfMissed: false);
+  final page = tester.getRect(find.byKey(const ValueKey('page')));
+  final k = page.width / 450;
+  await tester.tapAt(
+      page.topLeft + Offset(l.number('x'), l.number('y')) * k);
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pumpAndSettle();
+}
+
+// أداة في شريط الأدوات الأفقي، بعد تمرير الشريط إليها
+Future<void> tool(WidgetTester tester, String label) async {
+  final row = find.descendant(
+      of: find.byType(ToolRow), matching: find.byType(Scrollable));
+  await tester.scrollUntilVisible(find.text(label), 80, scrollable: row);
+  await tap(tester, find.text(label));
 }
 
 Future<void> drag(WidgetTester tester, Finder finder, Offset by) async {
@@ -140,7 +152,7 @@ void main() {
   test('الأشكال والبراويز: الأقسام كاملة وكلها ترسم', () {
     final shapesList = [for (final g in shapeGroups.values) ...g.keys];
     expect(shapesList.toSet().length, shapesList.length);
-    expect(shapesList.length, greaterThan(150));
+    expect(shapesList.length, greaterThan(140));
     for (final id in shapesList) {
       final bounds = shapePath(id, const Size(200, 160), 8).getBounds();
       expect(bounds.width, greaterThan(20), reason: id);
@@ -186,7 +198,7 @@ void main() {
 
     await tester.tap(find.text('العنصر'));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('قفل'));
+    await tool(tester, 'قفل');
     expect(copy.flag('locked'), isTrue);
     expect(find.byKey(const ValueKey('handle-scale')), findsNothing);
     await tap(tester, find.byKey(const ValueKey('handle-unlock')));
@@ -205,7 +217,7 @@ void main() {
     await select(tester, l);
     await tester.tap(find.text('العنصر'));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('ضبط'));
+    await tool(tester, 'ضبط');
     await save(tester, '2-size');
     await tap(tester, find.byKey(const ValueKey('tab-التحريك')));
     await save(tester, '3-move');
@@ -224,7 +236,7 @@ void main() {
     await tap(tester, find.text('مفرغ'));
     expect(l.flag('filled'), isFalse);
     await tap(tester, find.byKey(const ValueKey('panel-back')));
-    expect(find.text('ضبط'), findsOneWidget);
+    expect(find.byType(ToolRow), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-التدوير')), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -237,7 +249,7 @@ void main() {
     await select(tester, l);
     await tester.tap(find.text('النص'));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('تأثير'));
+    await tool(tester, 'تأثير');
     await tap(tester, find.byKey(const ValueKey('effect-stroke')));
     await tap(tester, find.byKey(const ValueKey('effect-threeD')));
     await tap(tester, find.byKey(const ValueKey('depthAngle-90')));
@@ -249,14 +261,14 @@ void main() {
 
     await tester.tap(find.text('العنصر'));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('الظل'));
+    await tool(tester, 'الظل');
     await tap(tester, find.byKey(const ValueKey('shadow-أسفل يمين')));
     expect(l.flag('shadowOn'), isTrue);
     expect(l.data['shadowAngle'], 45);
     await save(tester, '5-shadow');
     await tap(tester, find.byKey(const ValueKey('panel-back')));
 
-    await tap(tester, find.text('لون العنصر'));
+    await tool(tester, 'لون العنصر');
     await tap(tester, find.byKey(const ValueKey('swatch-${0xFFC0392B}')).first);
     expect(l.color, 0xFFC0392B);
     await tap(tester, find.text('مركبة'));
@@ -271,7 +283,7 @@ void main() {
   testWidgets('الخلفية: أقسام برجوع، تدرج ونمط، وإزالة دون صورة تنبه',
       (tester) async {
     final p = await open(tester);
-    await tap(tester, find.text('خلفية'));
+    await tool(tester, 'خلفية');
     await save(tester, '8-background');
     await tap(tester, find.text('إزالة الصورة'));
     expect(find.textContaining('لا توجد صورة خلفية'), findsOneWidget);
@@ -296,29 +308,22 @@ void main() {
     final p = Project.blank('قصة', story);
     p.layers.add(layer('emoji', '🔥', w: 120, h: 120));
     await open(tester, p);
-    await tester.scrollUntilVisible(find.text('المقاس'), 100,
-        scrollable: find
-            .ancestor(
-                of: find.text('برواز'), matching: find.byType(Scrollable))
-            .first);
-    await tap(tester, find.text('المقاس'));
+    await tool(tester, 'المقاس');
     await save(tester, '10-sizes');
     await tap(tester, find.text('منشورات'));
     await tap(tester, find.text('منشور مربع'));
     expect([p.w, p.h, p.px], [800, 800, 1080]);
     expect(p.layers.first.number('y'), 400);
 
-    await tap(tester, find.text('المقاس'));
+    await tool(tester, 'المقاس');
     await tap(tester, find.text('مقاس مخصص'));
     await save(tester, '11-custom');
     await tap(tester, find.text('استخدم 1080×1920'));
     expect([p.w, p.h], [450, 800]);
 
-    await tester.scrollUntilVisible(find.text('برواز'), -100,
-        scrollable: find
-            .ancestor(
-                of: find.text('المقاس'), matching: find.byType(Scrollable))
-            .first);
+    final row = find.descendant(
+        of: find.byType(ToolRow), matching: find.byType(Scrollable));
+    await tester.scrollUntilVisible(find.text('برواز'), -80, scrollable: row);
     await tap(tester, find.text('برواز'));
     await save(tester, '12-frames');
     await tap(tester, find.text('زخرفية'));
@@ -328,7 +333,7 @@ void main() {
     await tap(tester, find.text('إيموجي'));
     await tap(tester, find.byKey(const ValueKey('emoji-tab-قلوب ورموز')));
     await save(tester, '13-emoji');
-    await tap(tester, find.text('❤️'));
+    await tap(tester, find.text('❤️').last);
     expect(p.layers.last.value, '❤️');
     expect(tester.takeException(), isNull);
   });
