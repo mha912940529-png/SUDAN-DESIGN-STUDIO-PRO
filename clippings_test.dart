@@ -80,6 +80,37 @@ Future<void> chooseCategory(WidgetTester tester, String name) async {
   await tap(tester, chip);
 }
 
+Future<void> section(WidgetTester tester, String key) =>
+    tap(tester, find.byKey(ValueKey('clip-sec-$key')));
+
+// ينتظر قراءة الصورة من الملف
+Future<String> solidImage(Color color, String name) async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder)
+      .drawRect(const Rect.fromLTWH(0, 0, 40, 40), Paint()..color = color);
+  final image = await recorder.endRecording().toImage(40, 40);
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  final file = File('${Directory.systemTemp.path}/$name.png')
+    ..writeAsBytesSync(bytes!.buffer.asUint8List());
+  return file.path;
+}
+
+// عدد البكسلات المطابقة للشرط
+Future<int> count(Json e, bool Function(int r, int g, int b, int a) match) async {
+  final png = await renderClipping(e, 300);
+  final codec = await ui.instantiateImageCodec(png);
+  final image = (await codec.getNextFrame()).image;
+  final data = (await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!;
+  var n = 0;
+  for (var i = 0; i < data.lengthInBytes; i += 4) {
+    if (match(data.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2),
+        data.getUint8(i + 3))) {
+      n++;
+    }
+  }
+  return n;
+}
+
 Future<int> alphaAt(Uint8List png, double fx, double fy) async {
   final codec = await ui.instantiateImageCodec(png);
   final image = (await codec.getNextFrame()).image;
@@ -177,6 +208,173 @@ void main() {
     expect(green, greaterThan(out.width * out.height ~/ 25));
   });
 
+  test('التمييز: ألوان مركبة وصورة وشفافية، والورق: تدرج ودرجة وفلتر', () async {
+    // قالب له ترويسة ملونة بلون التمييز
+    final d = clipDesigns.firstWhere((d) => d.blocks.any((b) => b.kind == 'R'),
+        orElse: () => clipDesigns[0]);
+    Json base() => clippingElement(d.id, 0, 0, 300)
+      ..['color'] = 0xFFFF0000
+      ..['paper'] = 0xFFFFFFFF;
+    bool red(int r, int g, int b, int a) => r > 200 && g < 60 && b < 60;
+    bool green(int r, int g, int b, int a) => g > 200 && r < 60 && b < 60;
+    bool blue(int r, int g, int b, int a) => b > 200 && r < 90 && g < 90;
+    final reds = await count(base(), red);
+    expect(reds, greaterThan(50));
+
+    final faded = base()..['accentOpacity'] = 0.2;
+    expect(await count(faded, red), lessThan(reds ~/ 2));
+
+    final blended = base()
+      ..['accentBlend'] = {
+        'colors': [0xFF00FF00, 0xFF0000FF],
+        'type': 'linear',
+        'angle': 0,
+        'mid': 0.5,
+      };
+    expect(await count(blended, green) + await count(blended, blue),
+        greaterThan(50));
+    expect(await count(blended, red), lessThan(reds ~/ 4));
+
+    final filled = base()
+      ..['accentImage'] = await solidImage(const Color(0xFF00FF00), 'acc');
+    expect(await count(filled, green), greaterThan(50));
+
+    for (final type in ['linear', 'radial', 'sweep']) {
+      final e = base()
+        ..['paperBlend'] = {
+          'colors': [0xFF00FF00, 0xFF0000FF],
+          'type': type,
+          'angle': 90,
+          'mid': 0.3,
+        };
+      expect(await count(e, green) + await count(e, blue), greaterThan(1000),
+          reason: type);
+      // تقليل درجة اللون يقرب الورق من الأبيض
+      e['paperStrength'] = 0.1;
+      expect(await count(e, green) + await count(e, blue), lessThan(100),
+          reason: type);
+    }
+
+    final clear = base()..['paperOpacity'] = 0.0;
+    expect(await count(clear, (r, g, b, a) => a == 0),
+        greaterThan(await count(base(), (r, g, b, a) => a == 0)));
+
+    final gray = base()..['filter'] = 'gray';
+    expect(await count(gray, red), 0);
+    for (final name in paperFilters.keys) {
+      expect(await count(base()..['filter'] = name, (r, g, b, a) => a > 0),
+          greaterThan(0),
+          reason: name);
+    }
+
+    final half = base()..['opacity'] = 0.5;
+    expect(await count(half, (r, g, b, a) => a > 200), 0);
+  });
+
+  test('صورة العنصر: الشكل والعرض والتكبير والشفافية', () async {
+    final path = await solidImage(const Color(0xFF00FF00), 'pic');
+    final d = clipDesigns.firstWhere((d) => d.hasPhoto && !d.look.age);
+    Json base() => clippingElement(d.id, 0, 0, 300)
+      ..['photo'] = path
+      ..['gray'] = false;
+    bool green(int r, int g, int b, int a) => g > 200 && r < 60 && b < 60;
+    final full = await count(base(), green);
+    expect(full, greaterThan(100));
+    expect(await count(base()..['photoShape'] = 'star', green), lessThan(full));
+    expect(await count(base()..['photoW'] = 0.5, green), lessThan(full));
+    expect(await count(base()..['photoH'] = 0.5, green), lessThan(full));
+    expect(await count(base()..['photoZoom'] = 0.4, green), lessThan(full));
+    expect(await count(base()..['photoX'] = 1.0, green), lessThan(full));
+    expect(await count(base()..['photoOpacity'] = 0.3, green), 0);
+  });
+
+  testWidgets('المحرر: الأقسام والفروع وسهم الرجوع', (tester) async {
+    phone(tester, const Size(360, 740));
+    final d = clipDesigns.firstWhere((d) => d.hasPhoto);
+    late String path;
+    await tester.runAsync(
+        () async => path = await solidImage(const Color(0xFF00FF00), 'ui'));
+    Json? saved;
+    await show(
+        tester,
+        Builder(
+            builder: (context) => TextButton(
+                onPressed: () async => saved = await Navigator.push<Json>(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ClippingEditor(
+                            clippingElement(d.id, 0, 0, 300),
+                            pickPhoto: () async => path))),
+                child: const Text('افتح'))));
+    await tap(tester, find.text('افتح'));
+    Future<void> back() => tap(tester, find.byKey(const ValueKey('panel-back')));
+    Future<void> key(String k) => tap(tester, find.byKey(ValueKey(k)));
+    Future<void> gallery(String k) async {
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(ValueKey(k)));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await section(tester, 'font');
+    await key('clip-font-Cairo');
+    await back();
+
+    await section(tester, 'accent');
+    await section(tester, 'accent-colors');
+    await tap(tester, find.text('مركبة'));
+    await key('blend-0');
+    await back();
+    await section(tester, 'accent-mix');
+    await key('clip-mode-radial');
+    await back();
+    await section(tester, 'accent-image');
+    await gallery('clip-sec-accent-pick');
+    await back();
+    await section(tester, 'accent-alpha');
+    expect(find.byKey(const ValueKey('clip-bar-accentOpacity')), findsOneWidget);
+    await back();
+    await back();
+
+    await section(tester, 'paper');
+    await section(tester, 'paper-filter');
+    await key('clip-filter-sepia');
+    await back();
+    await section(tester, 'paper-tint');
+    expect(find.byKey(const ValueKey('clip-bar-paperStrength')), findsOneWidget);
+    await back();
+    await back();
+
+    await section(tester, 'photo');
+    await gallery('clip-sec-photo-pick');
+    await section(tester, 'photo-shape');
+    await key('clip-shape-heart');
+    await back();
+    await section(tester, 'photo-size');
+    await back();
+    await section(tester, 'photo-alpha');
+    // زر الرجوع في الهاتف يغلق الفرع ثم القسم ولا يغادر المحرر
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ClippingEditor), findsOneWidget);
+
+    await section(tester, 'fade');
+    await key('clip-fade-70');
+    await back();
+    await key('clip-save');
+    expect(saved!['font'], 'Cairo');
+    expect((saved!['accentBlend'] as Map)['type'], 'radial');
+    expect(saved!['accentImage'], path);
+    expect(saved!['filter'], 'sepia');
+    expect(saved!['photo'], path);
+    expect(saved!['photoShape'], 'heart');
+    expect(saved!['opacity'], 0.7);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('المكتبة: التصنيفات كلها تفتح بأربعين قالباً', (tester) async {
     phone(tester);
     await show(tester, const ClippingsLibrary());
@@ -205,16 +403,20 @@ void main() {
 
     await tap(tester, find.text('تعديل القصاصة'));
     final title = clipDesigns[0].blocks.indexWhere((b) => b.kind == 'H');
+    await section(tester, 'texts');
     await tester.enterText(
         find.byKey(ValueKey('clip-text-$title')), 'عنوان من اختياري');
     // نغلق لوحة الكتابة حتى لا تعيد الشاشة إلى حقل النص
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    await tap(tester, find.byKey(const ValueKey('clip-color-4279461434')));
+    await tap(tester, find.byKey(const ValueKey('panel-back')));
+    await section(tester, 'accent');
+    await section(tester, 'accent-colors');
+    await tap(tester, find.byKey(const ValueKey('swatch-4278221373')));
     await tap(tester, find.byKey(const ValueKey('clip-save')));
     items = await onPage();
     expect((items.single['texts'] as Map)['$title'], 'عنوان من اختياري');
-    expect(items.single['color'], 4279461434);
+    expect(items.single['color'], 4278221373);
 
     // التراجع يعيد النص الأصلي
     await tap(tester, find.text('تراجع'));

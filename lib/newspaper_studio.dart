@@ -1407,8 +1407,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       final e = item as Json;
       if (e['type'] == 'image') {
         await precacheImage(FileImage(File(e['path'] as String)), context);
-      } else if (e['type'] == 'clipping' && e['photo'] != null) {
-        await ClipPhotos.instance.load(e['photo'] as String);
+      } else if (e['type'] == 'clipping') {
+        for (final path in clippingImages(e)) {
+          await ClipPhotos.instance.load(path);
+        }
       }
     }
     await WidgetsBinding.instance.endOfFrame;

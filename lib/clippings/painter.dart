@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../font_manager.dart';
+import '../shapes.dart';
 import '../newspaper_model.dart';
 import 'catalog.dart';
 
@@ -18,6 +19,106 @@ Json clippingElement(int design, double x, double y, double w) {
     'color': d.look.accent,
     'push': false,
   });
+}
+
+// صور القصاصة: صورة الإطار، والصورة المالئة للون المميز أو الورق
+List<String> clippingImages(Json e) => [
+      for (final k in const ['photo', 'accentImage'])
+        if (e[k] != null) e[k] as String,
+    ];
+
+// لون الورق الظاهر: متوسط الألوان المركبة، أو اللون بدرجته المختارة
+Color _paperOf(Json e) {
+  final blend = e['paperBlend'] as Map?;
+  if (blend != null) {
+    final colors = _soften(blend, _strength(e));
+    return colors.reduce((a, b) => Color.lerp(a, b, 0.5)!);
+  }
+  final base = Color((e['paper'] ??
+      clipDesigns[(e['design'] as num).toInt()].look.paper) as int);
+  return Color.lerp(Colors.white, base, _strength(e))!;
+}
+
+double _strength(Json e) => ((e['paperStrength'] ?? 1) as num).toDouble();
+
+// درجة اللون: كلما قلت اقترب من الأبيض
+List<Color> _soften(Map blend, double strength) => [
+      for (final c in blend['colors'] as List)
+        Color.lerp(Colors.white, Color(c as int), strength)!
+    ];
+
+// تدرج بأوضاع خطي ودائري وزاوي، بزاوية وموضع مزج يتحكم فيهما المستخدم
+ui.Shader blendShader(Map blend, Rect r, [double strength = 1]) {
+  final colors = _soften(blend, strength);
+  final mid = ((blend['mid'] ?? 0.5) as num).toDouble().clamp(0.02, 0.98);
+  final angle = ((blend['angle'] ?? 45) as num) * pi / 180;
+  final type = blend['type'] ?? 'linear';
+  final stops = colors.length == 2
+      ? [max(0.0, mid - 0.5), min(1.0, mid + 0.5)]
+      : [0.0, mid, 1.0];
+  if (type == 'radial') {
+    return ui.Gradient.radial(r.center, r.longestSide * 0.65, colors, stops);
+  }
+  if (type == 'sweep') {
+    return ui.Gradient.sweep(
+        r.center,
+        [...colors, colors.first],
+        [for (var i = 0; i <= colors.length; i++) i / colors.length],
+        TileMode.clamp,
+        0,
+        pi * 2,
+        (Matrix4.translationValues(r.center.dx, r.center.dy, 0)
+              ..rotateZ(angle)
+              ..translate(-r.center.dx, -r.center.dy))
+            .storage);
+  }
+  final d = Offset(cos(angle), sin(angle)) *
+      ((cos(angle).abs() * r.width + sin(angle).abs() * r.height) / 2);
+  return ui.Gradient.linear(r.center - d, r.center + d, colors, stops);
+}
+
+// الصورة تملأ المساحة كلها
+ui.Shader _imageShader(ui.Image image, Rect r) {
+  final k = max(r.width / image.width, r.height / image.height);
+  final matrix = Matrix4.translationValues(
+      r.center.dx - image.width * k / 2, r.center.dy - image.height * k / 2, 0)
+    ..scale(k, k);
+  return ui.ImageShader(image, TileMode.clamp, TileMode.clamp, matrix.storage);
+}
+
+const paperFilters = <String, String>{
+  'none': 'بدون',
+  'sepia': 'بني قديم',
+  'gray': 'رمادي',
+  'warm': 'دافئ',
+  'cool': 'بارد',
+  'vintage': 'عتيق',
+  'bright': 'ساطع',
+  'contrast': 'تباين',
+};
+
+ColorFilter? _filterOf(String? name, double amount) {
+  const luma = [0.2126, 0.7152, 0.0722];
+  List<double> rows(List<double> r, List<double> g, List<double> b,
+          [double shift = 0]) =>
+      [...r, 0, shift, ...g, 0, shift, ...b, 0, shift, 0, 0, 0, 1, 0];
+  final matrix = switch (name) {
+    'sepia' => rows([0.393, 0.769, 0.189], [0.349, 0.686, 0.168],
+        [0.272, 0.534, 0.131]),
+    'gray' => rows(luma, luma, luma),
+    'warm' => rows([1.12, 0, 0], [0, 1.01, 0], [0, 0, 0.82]),
+    'cool' => rows([0.84, 0, 0], [0, 0.98, 0], [0, 0, 1.16]),
+    'vintage' => rows([0.62, 0.3, 0.08], [0.2, 0.68, 0.08], [0.16, 0.28, 0.5], 14),
+    'bright' => rows([1, 0, 0], [0, 1, 0], [0, 0, 1], 36),
+    'contrast' => rows([1.35, 0, 0], [0, 1.35, 0], [0, 0, 1.35], -44),
+    _ => null,
+  };
+  if (matrix == null) return null;
+  final identity = rows([1, 0, 0], [0, 1, 0], [0, 0, 1]);
+  return ColorFilter.matrix([
+    for (var i = 0; i < 20; i++)
+      identity[i] + (matrix[i] - identity[i]) * amount
+  ]);
 }
 
 // صور المستخدم المحمّلة للرسم داخل القصاصات
@@ -50,11 +151,14 @@ class ClipPhotos extends ChangeNotifier {
 
 class ClippingPainter extends CustomPainter {
   ClippingPainter(Json e)
-      : design = clipDesigns[(e['design'] as num).toInt()],
+      : element = Map<String, dynamic>.from(e),
+        signature = '$e',
+        design = clipDesigns[(e['design'] as num).toInt()],
         texts = Map<String, dynamic>.from((e['texts'] ?? const {}) as Map),
-        accent = Color((e['color'] ?? 0xFF1A1A1A) as int),
-        paper = Color((e['paper'] ??
-            clipDesigns[(e['design'] as num).toInt()].look.paper) as int),
+        accent = Color(e['accentBlend'] != null
+            ? (e['accentBlend'] as Map)['colors'][0] as int
+            : (e['color'] ?? 0xFF1A1A1A) as int),
+        paper = _paperOf(e),
         second = Color(
             clipDesigns[(e['design'] as num).toInt()].look.second),
         font = e['font'] as String?,
@@ -62,7 +166,31 @@ class ClippingPainter extends CustomPainter {
         gray = (e['gray'] ??
             clipDesigns[(e['design'] as num).toInt()].look.age) as bool,
         super(repaint: ClipPhotos.instance) {
-    if (photo != null) ClipPhotos.instance.load(photo!);
+    for (final path in clippingImages(e)) {
+      ClipPhotos.instance.load(path);
+    }
+  }
+
+  final Json element;
+  final String signature;
+  ui.Shader? _accentShader;
+
+  double _number(String key, double other) =>
+      ((element[key] ?? other) as num).toDouble();
+
+  // كل ما يرسم باللون المميز يمر من هنا: تدرج أو صورة أو شفافية
+  Paint _tone(Color c, [Paint? paint]) {
+    final target = paint ?? Paint();
+    if (c.value & 0xFFFFFF != accent.value & 0xFFFFFF) {
+      return target..color = c;
+    }
+    final alpha = c.a * _number('accentOpacity', 1);
+    if (_accentShader == null) {
+      return target..color = c.withValues(alpha: alpha);
+    }
+    return target
+      ..color = Colors.black.withValues(alpha: alpha)
+      ..shader = _accentShader;
   }
 
   final ClipDesign design;
@@ -79,6 +207,38 @@ class ClippingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final whole = Offset.zero & size;
+    final blend = element['accentBlend'] as Map?;
+    final picture = element['accentImage'] == null
+        ? null
+        : ClipPhotos.instance[element['accentImage'] as String];
+    _accentShader = picture != null
+        ? _imageShader(picture, whole)
+        : blend != null
+            ? blendShader(blend, whole)
+            : null;
+    // الفلترة على القصاصة كاملة. الشفافية العامة يطبقها محرر الصحيفة
+    final filter = _filterOf(element['filter'] as String?,
+        _number('filterAmount', 1));
+    if (filter != null) {
+      canvas.saveLayer(
+          whole.inflate(size.width * 0.05), Paint()..colorFilter = filter);
+    }
+    _sheet(canvas, size);
+    if (filter != null) canvas.restore();
+  }
+
+  Paint _paperPaint(Rect sheet) {
+    final blend = element['paperBlend'] as Map?;
+    final paint = Paint()..color = paper;
+    if (blend != null) paint.shader = blendShader(blend, sheet, _strength(element));
+    final alpha = _number('paperOpacity', 1);
+    return paint
+      ..color = (paint.shader == null ? paper : Colors.black)
+          .withValues(alpha: alpha);
+  }
+
+  void _sheet(Canvas canvas, Size size) {
     final look = design.look;
     final random = Random(design.id * 31 + 7);
     final bleed = design.category.bleed;
@@ -100,10 +260,10 @@ class ClippingPainter extends CustomPainter {
       canvas.restore();
     }
     final outline = _outline(sheet, random);
-    if (!bleed) {
+    if (!bleed && _number('paperOpacity', 1) >= 1) {
       canvas.drawShadow(outline, Colors.black, size.width * 0.012, true);
     }
-    canvas.drawPath(outline, Paint()..color = paper);
+    canvas.drawPath(outline, _paperPaint(sheet));
     canvas.save();
     canvas.clipPath(outline);
     if (look.age) _age(canvas, sheet, random);
@@ -216,8 +376,8 @@ class ClippingPainter extends CustomPainter {
   void _dashes(Canvas canvas, Rect r) {
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r.width * 0.005
-      ..color = accent;
+      ..strokeWidth = r.width * 0.005;
+    _tone(accent, line);
     for (final m in (Path()..addRect(r)).computeMetrics()) {
       for (var d = 0.0; d < m.length; d += r.width * 0.035) {
         canvas.drawPath(m.extractPath(d, d + r.width * 0.02), line);
@@ -246,15 +406,22 @@ class ClippingPainter extends CustomPainter {
   void _decor(Canvas canvas, Rect r, int style) {
     final w = r.width, h = r.height;
     Offset at(double x, double y) => Offset(r.left + x * w, r.top + y * h);
-    Paint fill(Color c) => Paint()..color = c;
-    Paint stroke(Color c, double width) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..color = c;
+    Paint fill(Color c) => _tone(c);
+    Paint stroke(Color c, double width) => _tone(
+        c,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width);
     Path shape(List<List<double>> points) =>
         Path()..addPolygon([for (final p in points) at(p[0], p[1])], true);
-    Paint blend(Color a, Color b, [Offset? from, Offset? to]) => Paint()
-      ..shader = ui.Gradient.linear(from ?? r.topLeft, to ?? r.bottomRight, [a, b]);
+    Paint blend(Color a, Color b, [Offset? from, Offset? to]) {
+      if (_accentShader != null && (a == accent || b == accent)) {
+        return _tone(accent);
+      }
+      return Paint()
+        ..shader = ui.Gradient.linear(
+            from ?? r.topLeft, to ?? r.bottomRight, [a, b]);
+    }
     final dark = Color.lerp(accent, Colors.black, 0.45)!;
     final light = Color.lerp(accent, Colors.white, 0.55)!;
     switch (style) {
@@ -698,9 +865,11 @@ class ClippingPainter extends CustomPainter {
   void _torn(Canvas canvas, Rect r) {
     canvas.drawRect(
         r,
-        Paint()
-          ..shader = ui.Gradient.linear(r.topLeft, r.bottomRight,
-              [accent, Color.lerp(second, Colors.black, 0.25)!]));
+        _accentShader != null
+            ? _tone(accent)
+            : (Paint()
+              ..shader = ui.Gradient.linear(r.topLeft, r.bottomRight,
+                  [accent, Color.lerp(second, Colors.black, 0.25)!])));
     final random = Random(design.id * 13 + 5);
     final w = r.width;
     final top = r.top + w * 0.055, bottom = r.bottom - w * 0.055;
@@ -761,7 +930,7 @@ class ClippingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = radius * 0.04
-          ..color = color);
+          ..color = _tint(color));
     canvas.drawArc(
         Rect.fromCircle(center: c, radius: radius * 0.8),
         k * 1.3,
@@ -770,7 +939,7 @@ class ClippingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = radius * 0.17
-          ..color = color);
+          ..color = _tint(color));
     final disc = Path()
       ..addOval(Rect.fromCircle(center: c, radius: radius * 0.74));
     canvas.drawShadow(disc, Colors.black, radius * 0.09, true);
@@ -785,17 +954,52 @@ class ClippingPainter extends CustomPainter {
   }
 
   // شعار المستخدم داخل دائرة، دون رسم مؤقت يظهر في التصدير
-  void _logo(Canvas canvas, Rect r) {
+  // الصورة داخل الإطار: تكبير وتحريك وتدوير وقلب وشفافية
+  void _drawPhoto(Canvas canvas, Rect r, ui.Image image,
+      double Function(double, double) fit) {
+    final k = fit(r.width / image.width, r.height / image.height) *
+        _number('photoZoom', 1);
+    final center = r.center +
+        Offset(_number('photoX', 0) * r.width / 2,
+            _number('photoY', 0) * r.height / 2);
+    final paint = Paint()
+      ..color = Colors.black.withValues(alpha: _number('photoOpacity', 1))
+      ..filterQuality = FilterQuality.medium;
+    if (gray) {
+      paint.colorFilter = const ColorFilter.matrix([
+        0.2126, 0.7152, 0.0722, 0, 0, //
+        0.2126, 0.7152, 0.0722, 0, 0,
+        0.2126, 0.7152, 0.0722, 0, 0,
+        0, 0, 0, 1, 0,
+      ]);
+    }
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(_number('photoAngle', 0) * pi / 180);
+    if (element['photoFlip'] == true) canvas.scale(-1, 1);
+    canvas.drawImageRect(
+        image,
+        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+        Rect.fromCenter(
+            center: Offset.zero,
+            width: image.width * k,
+            height: image.height * k),
+        paint);
+    canvas.restore();
+  }
+
+  void _logo(Canvas canvas, Rect slot) {
     final image = photo == null ? null : ClipPhotos.instance[photo!];
     if (image == null) return;
+    final r = Rect.fromCenter(
+        center: slot.center,
+        width: slot.width * _number('photoW', 1),
+        height: slot.height * _number('photoH', 1));
     canvas.save();
-    canvas.clipPath(Path()..addOval(r.deflate(r.width * 0.02)));
-    paintImage(
-        canvas: canvas,
-        rect: r.deflate(r.width * 0.12),
-        image: image,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium);
+    canvas.clipPath(element['photoShape'] == null
+        ? (Path()..addOval(r.deflate(r.width * 0.02)))
+        : _frameOf(r));
+    _drawPhoto(canvas, r.deflate(r.width * 0.12), image, min);
     canvas.restore();
   }
 
@@ -836,12 +1040,12 @@ class ClippingPainter extends CustomPainter {
       case 'N':
         _fit(canvas, r, _text(i), accent, FontWeight.w900, 1);
       case 'K':
-        canvas.drawRect(r, Paint()..color = accent);
+        canvas.drawRect(r, _tone(accent));
         _fit(canvas, r.deflate(r.height * 0.06), _text(i), onAccent,
             FontWeight.w800, 1);
       case 'O':
         final radius = r.shortestSide / 2;
-        canvas.drawCircle(r.center, radius, Paint()..color = accent);
+        canvas.drawCircle(r.center, radius, _tone(accent));
         canvas.drawCircle(
             r.center,
             radius * 0.86,
@@ -868,16 +1072,16 @@ class ClippingPainter extends CustomPainter {
       case 'R':
         canvas.drawRect(
             Rect.fromLTWH(r.left, r.top, r.width, max(thin, r.height)),
-            Paint()..color = accent);
+            _tone(accent));
       case 'V':
         canvas.drawRect(
             Rect.fromLTWH(r.left, r.top, max(thin, r.width), r.height),
-            Paint()..color = accent);
+            _tone(accent));
       case 'X':
         final line = Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = thin * 1.6
-          ..color = accent;
+          ..strokeWidth = thin * 1.6;
+        _tone(accent, line);
         canvas.drawRect(r, line);
         canvas.drawRect(r.deflate(width * 0.012), line..strokeWidth = thin * 0.6);
       case 'Q':
@@ -886,14 +1090,21 @@ class ClippingPainter extends CustomPainter {
   }
 
   TextStyle _style(double size, Color color, FontWeight weight,
-          [double? height]) =>
-      FontManager.style(
-          font ?? design.look.font,
-          TextStyle(
-              fontSize: size,
-              color: color,
-              fontWeight: weight,
-              height: height ?? 1.3));
+          [double? height]) {
+    final tone = color == accent &&
+        (_accentShader != null || _number('accentOpacity', 1) < 1);
+    return FontManager.style(
+        font ?? design.look.font,
+        TextStyle(
+            fontSize: size,
+            color: tone ? null : color,
+            foreground: tone ? _tone(accent) : null,
+            fontWeight: weight,
+            height: height ?? 1.3));
+  }
+
+  Color _tint(Color c) =>
+      c == accent ? c.withValues(alpha: c.a * _number('accentOpacity', 1)) : c;
 
   TextPainter _painter(String text, TextStyle style,
           {int? lines, TextAlign align = TextAlign.center}) =>
@@ -958,10 +1169,10 @@ class ClippingPainter extends CustomPainter {
     for (var i = 0; i < rows.length; i++) {
       final row = Rect.fromLTWH(r.left, r.top + i * h, r.width, h);
       if (i.isEven) {
-        canvas.drawRect(row, Paint()..color = accent.withValues(alpha: 0.13));
+        canvas.drawRect(row, _tone(accent.withValues(alpha: 0.13)));
       }
       canvas.drawRect(Rect.fromLTWH(r.left, row.bottom - 1, r.width, 1),
-          Paint()..color = accent.withValues(alpha: 0.5));
+          _tone(accent.withValues(alpha: 0.5)));
       final cells = rows[i].split('|');
       final side = cells.length > 1 ? r.width * 0.25 : 0.0;
       _fit(
@@ -981,25 +1192,24 @@ class ClippingPainter extends CustomPainter {
   }
 
   // صورة المستخدم، أو مكان صورة واضح إن لم تُضف بعد
-  void _picture(Canvas canvas, Rect r, double width) {
+  // إطار الصورة بعد التحكم في العرض والارتفاع وشكل القص
+  Path _frameOf(Rect r) {
+    final shape = element['photoShape'] as String?;
+    if (shape == null) return Path()..addRect(r);
+    return shapePath(shape, r.size, r.shortestSide * 0.04).shift(r.topLeft);
+  }
+
+  void _picture(Canvas canvas, Rect slot, double width) {
     final image = photo == null ? null : ClipPhotos.instance[photo!];
+    final r = Rect.fromCenter(
+        center: slot.center,
+        width: slot.width * _number('photoW', 1),
+        height: slot.height * _number('photoH', 1));
+    final frame = _frameOf(r);
     canvas.save();
-    canvas.clipRect(r);
+    canvas.clipPath(frame);
     if (image != null) {
-      paintImage(
-          canvas: canvas,
-          rect: r,
-          image: image,
-          fit: BoxFit.cover,
-          colorFilter: gray
-              ? const ColorFilter.matrix([
-                  0.2126, 0.7152, 0.0722, 0, 0, //
-                  0.2126, 0.7152, 0.0722, 0, 0,
-                  0.2126, 0.7152, 0.0722, 0, 0,
-                  0, 0, 0, 1, 0,
-                ])
-              : null,
-          filterQuality: FilterQuality.medium);
+      _drawPhoto(canvas, r, image, max);
     } else {
       canvas.drawRect(
           r,
@@ -1022,8 +1232,8 @@ class ClippingPainter extends CustomPainter {
           Paint()..color = const Color(0xCCFFFFFF));
     }
     canvas.restore();
-    canvas.drawRect(
-        r,
+    canvas.drawPath(
+        frame,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = width * 0.003
@@ -1032,13 +1242,7 @@ class ClippingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ClippingPainter old) =>
-      old.design.id != design.id ||
-      old.accent != accent ||
-      old.paper != paper ||
-      old.font != font ||
-      old.photo != photo ||
-      old.gray != gray ||
-      old.texts.toString() != texts.toString();
+      old.signature != signature;
 }
 
 // القصاصة وحدها PNG بخلفية شفافة
@@ -1047,9 +1251,18 @@ Future<Uint8List> renderClipping(Json e, [double width = 1600]) async {
   final ratio =
       e['w'] == null ? d.aspect : num_(e, 'h') / max(1, num_(e, 'w'));
   final size = Size(width, width * ratio);
-  if (e['photo'] != null) await ClipPhotos.instance.load(e['photo'] as String);
+  for (final path in clippingImages(e)) {
+    await ClipPhotos.instance.load(path);
+  }
   final recorder = ui.PictureRecorder();
-  ClippingPainter(e).paint(Canvas(recorder), size);
+  final canvas = Canvas(recorder);
+  final opacity = num_(e, 'opacity', 1).clamp(0.05, 1.0).toDouble();
+  if (opacity < 1) {
+    canvas.saveLayer(Offset.zero & size,
+        Paint()..color = Colors.black.withValues(alpha: opacity));
+  }
+  ClippingPainter(e).paint(canvas, size);
+  if (opacity < 1) canvas.restore();
   final picture = recorder.endRecording();
   final image =
       await picture.toImage(size.width.round(), size.height.round());
