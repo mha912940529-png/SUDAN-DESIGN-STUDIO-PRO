@@ -412,7 +412,7 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('panel-back')));
     await section(tester, 'accent');
     await section(tester, 'accent-colors');
-    await tap(tester, find.byKey(const ValueKey('swatch-4278221373')));
+    await tap(tester, find.byKey(const ValueKey('swatch-4278221373')).first);
     await tap(tester, find.byKey(const ValueKey('clip-save')));
     items = await onPage();
     expect((items.single['texts'] as Map)['$title'], 'عنوان من اختياري');
