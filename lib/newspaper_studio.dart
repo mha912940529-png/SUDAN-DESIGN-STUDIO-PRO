@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -31,6 +30,12 @@ import 'clippings/painter.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
 import 'export_sheet.dart';
+import 'press/dock.dart';
+import 'press/layers.dart';
+import 'press/output.dart';
+import 'press/perspective.dart';
+import 'press/straighten.dart';
+import 'press/effects.dart';
 import 'font_manager.dart';
 import 'newspaper_arrange.dart';
 import 'newspaper_flow.dart';
@@ -53,9 +58,6 @@ Color get _panel => Pal.surface;
 const _blue = Color(0xFF0F52D9);
 Color get _soft => Pal.soft;
 Color get _navy => Pal.navy;
-
-Uint8List _toJpg((Uint8List, int) job) =>
-    img.encodeJpg(img.decodePng(job.$1)!, quality: job.$2);
 
 class NewspaperStudio extends StatefulWidget {
   const NewspaperStudio({super.key, this.template, this.name, this.clipping});
@@ -94,6 +96,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   NewsDoc _doc = NewsDoc();
   Json? _sel;
   bool _multi = false;
+  String? _dock; // أداة العنصر المفتوحة
+  String _editTag = '';
+  DateTime _editAt = DateTime(0);
   Json? _linkFrom; // مربع ينتظر اختيار تكملته
   final _picked = <Json>{};
 
@@ -1434,10 +1439,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   // يلتقط الصفحات المطلوبة واحدة واحدة ثم يعود للصفحة الحالية
   Future<List<Uint8List>> _render(List<int> pages,
-      {double pixelRatio = 3, bool clear = false, int? jpg}) async {
+      {double pixelRatio = 3, bool clear = false}) async {
     final current = _doc.page;
     // حد أقصى للضلع حتى لا تنفد الذاكرة في المقاسات الكبيرة
-    final ratio = min(pixelRatio, 5000 / max(_doc.w, _doc.h));
+    final ratio = min(pixelRatio, exportLimit / max(_doc.w, _doc.h));
     final out = <Uint8List>[];
     try {
       for (final i in pages) {
@@ -1447,7 +1452,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         });
         final png =
             clear ? await _captureClear(ratio) : await _capture(ratio);
-        out.add(jpg == null ? png : await compute(_toJpg, (png, jpg)));
+        out.add(png);
       }
     } finally {
       if (mounted) setState(() => _doc.page = current);
@@ -1455,21 +1460,61 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     return out;
   }
 
-  Future<Uint8List> _pdf(
-      {List<int>? pages, double pixelRatio = 3, int? jpg}) async {
-    final images = await _render(
-        pages ?? [for (var i = 0; i < _doc.pages.length; i++) i],
-        pixelRatio: pixelRatio,
-        jpg: jpg);
-    final pdf = pw.Document();
-    for (final bytes in images) {
+  // الصفحات المتقابلة تلتقط معاً، وغيرها صفحة صفحة
+  List<List<int>> _groups(ExportOptions o) =>
+      o.spreads ? spreadGroups(o.pages) : [for (final p in o.pages) [p]];
+
+  Future<List<Uint8List>> _files(ExportOptions o, List<List<int>> groups) async {
+    final out = <Uint8List>[];
+    for (final group in groups) {
+      final captured = await _render(group,
+          pixelRatio: o.dpi / 72, clear: o.clear);
+      out.add(await encodeOutput(captured, o));
+    }
+    return out;
+  }
+
+  Future<Uint8List> _pdf({ExportOptions? o, double pixelRatio = 3}) async {
+    final groups = o == null
+        ? [for (var i = 0; i < _doc.pages.length; i++) [i]]
+        : _groups(o);
+    final pdf = pw.Document(
+        title: o == null || o.title.isEmpty ? null : o.title,
+        author: o == null || o.author.isEmpty ? null : o.author);
+    for (final group in groups) {
+      var images = await _render(group,
+          pixelRatio: o == null ? pixelRatio : o.dpi / 72);
+      // الجودة العالية تبقى PNG داخل PDF، وما دونها JPG لتصغير الملف
+      final compressed = o != null && o.quality < 92;
+      if (compressed || images.length > 1) {
+        images = [
+          await encodeOutput(
+              images,
+              ExportOptions(
+                  format: compressed ? 'jpg' : 'png',
+                  pages: group,
+                  dpi: o!.dpi,
+                  quality: o.quality,
+                  sampling: o.sampling,
+                  clear: false,
+                  action: o.action))
+        ];
+      }
       pdf.addPage(pw.Page(
-        pageFormat: PdfPageFormat(_doc.w, _doc.h),
+        pageFormat: PdfPageFormat(_doc.w * group.length, _doc.h),
         margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(pw.MemoryImage(bytes), fit: pw.BoxFit.fill),
+        build: (_) =>
+            pw.Image(pw.MemoryImage(images.single), fit: pw.BoxFit.fill),
       ));
     }
     return pdf.save();
+  }
+
+  // حجم الملفات الناتجة بالبايت دون حفظها
+  Future<int> _measure(ExportOptions o) async {
+    if (o.format == 'pdf') return (await _pdf(o: o)).length;
+    final files = await _files(o, _groups(o));
+    return files.fold<int>(0, (sum, f) => sum + f.length);
   }
 
   Future<void> _showPdf(Uint8List bytes) async {
@@ -1509,18 +1554,16 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _export() async {
-    final o = await showExportSheet(context, _doc.pages.length, _doc.page);
-    if (o == null || !mounted) return;
     setState(() => _sel = null);
+    final o = await showExportSheet(context, _doc.pages.length, _doc.page,
+        width: _doc.w,
+        height: _doc.h,
+        title: _name ?? '',
+        estimate: _measure);
+    if (o == null || !mounted) return;
     try {
-      final ratio = o.dpi / 72;
-      final jpg = o.format == 'jpg' ? o.quality : null;
       if (o.action == 'preview' || o.format == 'pdf') {
-        // عالية الجودة تبقى PNG داخل PDF، وما دونها JPG لتصغير الملف
-        final bytes = await _pdf(
-            pages: o.pages,
-            pixelRatio: ratio,
-            jpg: o.quality >= 92 ? null : o.quality);
+        final bytes = await _pdf(o: o);
         if (o.action == 'preview') {
           await _showPdf(bytes);
         } else if (o.action == 'share') {
@@ -1532,16 +1575,18 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         }
         return;
       }
-      final images = await _render(o.pages,
-          pixelRatio: ratio, clear: o.clear, jpg: jpg);
-      String name(int i) => 'newspaper_page${o.pages[i] + 1}.${o.format}';
+      final groups = _groups(o);
+      final images = await _files(o, groups);
+      String name(int i) =>
+          'newspaper_page${groups[i].map((p) => p + 1).join('-')}.${o.format}';
       if (o.action == 'share') {
         final files = <XFile>[];
         for (var i = 0; i < images.length; i++) {
           final path =
               await ProjectStorage.saveFile('exports', name(i), images[i]);
           files.add(XFile(path,
-              mimeType: o.format == 'png' ? 'image/png' : 'image/jpeg'));
+              mimeType:
+                  'image/${o.format == 'jpg' ? 'jpeg' : o.format}'));
         }
         await Share.shareXFiles(files);
       } else {
@@ -1603,6 +1648,142 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   // ───── مساحة التصميم ─────
+
+  // ───── أدوات العنصر المحدد ─────
+
+  // تغييرات السحب المتتالية لنفس الخاصية خطوة تراجع واحدة
+  void _dockEdit(String tag, VoidCallback change) {
+    final now = DateTime.now();
+    final key = '$tag${identityHashCode(_sel)}';
+    if (key != _editTag || now.difference(_editAt).inMilliseconds > 700) {
+      _doc.checkpoint();
+    }
+    _editTag = key;
+    _editAt = now;
+    _apply(change);
+  }
+
+  void _openDock(String tool) => setState(() {
+        _dock = _dock == tool ? null : tool;
+        _cat = null;
+        _showPanel = false;
+        _align = false;
+      });
+
+  void _reset(Json e) => _change(() {
+        for (final k in lookKeys) {
+          e.remove(k);
+        }
+        e['angle'] = 0;
+        resetSize(e);
+      });
+
+  Future<void> _straighten(Json e) async {
+    final result =
+        await Navigator.push<({String path, int w, int h})>(
+            context,
+            MaterialPageRoute(
+                builder: (_) => StraightenScreen(e['path'] as String)));
+    if (result == null || !mounted) return;
+    _change(() {
+      e['original'] ??= e['path'];
+      e['path'] = result.path;
+      e['h'] = num_(e, 'w') * result.h / result.w;
+      forgetSize(e);
+    });
+    _loadContours();
+  }
+
+  Future<void> _openLayers() async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+            builder: (_) => LayersManager(
+                  doc: _doc,
+                  edit: _change,
+                  select: (e) => setState(() {
+                    _multi = false;
+                    _sel = e;
+                  }),
+                  delete: _delete,
+                )));
+    if (mounted) setState(() {});
+  }
+
+  DockHost _host(Json e) => DockHost(
+        doc: _doc,
+        element: e,
+        edit: _dockEdit,
+        close: () => setState(() => _dock = null),
+        duplicate: () => _apply(() => _sel = _doc.duplicate(e)),
+        delete: () => _delete(e),
+        reset: () => _reset(e),
+        order: (to) => _order((i) => switch (to) {
+              'front' => _doc.items.length - 1,
+              'back' => 0,
+              'up' => i + 1,
+              _ => i - 1,
+            }),
+        zoomView: (k) => k == 0 ? _zoomTo(1) : _zoomBy(k),
+        cropImage: _crop,
+        straighten: () => _straighten(e),
+        eyedropper: () async {
+          final png = await _capture(1.5);
+          if (!mounted) return null;
+          return pickFromImage(context, png);
+        },
+      );
+
+  // شريط ثابت يظهر عند تحديد عنصر، وأدواته حسب نوعه
+  Widget _dockBar(Json e) {
+    Widget item(String key, IconData icon, String label, VoidCallback onTap) =>
+        InkWell(
+          key: ValueKey('tool-$key'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 54,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 21, color: _dock == key ? _blue : _navy),
+                Text(label,
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: _dock == key ? _blue : _navy)),
+              ],
+            ),
+          ),
+        );
+    return Container(
+      height: 50,
+      margin: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+      decoration: _card,
+      child: ListView(
+        key: const ValueKey('dock'),
+        scrollDirection: Axis.horizontal,
+        children: [
+          item('done', Icons.check_circle, 'تم',
+              () => setState(() => _sel = _dock = null)),
+          for (final (key, label, icon) in dockTools)
+            item(key, icon, label, () => _openDock(key)),
+          if (e['type'] == 'text')
+            item('type', Icons.text_format, 'تنسيق', () {
+              setState(() {
+                _dock = null;
+                _cat = 'font';
+              });
+            }),
+          if (e['type'] == 'clipping')
+            item('clip', Icons.edit_note, 'القصاصة', () => _editClipping(e)),
+          item('layers', Icons.layers, 'الطبقات', _openLayers),
+        ],
+      ),
+    );
+  }
 
   Widget _element(Json e) {
     final selected = identical(_sel, e) || (_multi && _picked.contains(e));
@@ -1804,6 +1985,45 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ];
       });
 
+  // زاوية المنظور i. مع القلب تظهر في الجهة المقابلة
+  Widget _corner(Json e, int i, Offset at, double pad, double hs, double w,
+      double h) {
+    final fx = e['flipX'] == true, fy = e['flipY'] == true;
+    final shown = Offset(fx ? w - at.dx : at.dx, fy ? h - at.dy : at.dy);
+    return Positioned(
+      left: pad + shown.dx - hs * 0.7,
+      top: pad + shown.dy - hs * 0.7,
+      width: hs * 1.4,
+      height: hs * 1.4,
+      child: _FineDrag(
+        child: GestureDetector(
+          key: ValueKey('persp-$i'),
+          behavior: HitTestBehavior.opaque,
+          onPanStart: (_) => _doc.checkpoint(),
+          onPanUpdate: (d) => setState(() {
+            final p = perspectiveOf(e);
+            p[i * 2] = (p[i * 2] + (fx ? -1 : 1) * d.delta.dx / w)
+                .clamp(-0.45, 0.45);
+            p[i * 2 + 1] = (p[i * 2 + 1] + (fy ? -1 : 1) * d.delta.dy / h)
+                .clamp(-0.45, 0.45);
+            e['persp'] = p;
+          }),
+          onPanEnd: (_) => _persist(),
+          child: Center(
+            child: Container(
+              width: hs * 0.95,
+              height: hs * 0.95,
+              decoration: BoxDecoration(
+                  color: const Color(0x66FFFFFF),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _blue, width: hs * 0.1)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _overlay(Json e) {
     return ValueListenableBuilder<Matrix4>(
       valueListenable: _zoom,
@@ -1919,7 +2139,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                         ),
                       ),
                     ),
-                    if (!locked) ...[
+                    if (!locked && _dock == 'persp')
+                      for (final (i, c)
+                          in quadOf(perspectiveOf(e), w, h).indexed)
+                        _corner(e, i, c, pad, hs, w, h),
+                    if (!locked && _dock != 'persp') ...[
                       for (final (sx, sy) in const [
                         (-1, 0),
                         (1, 0),
@@ -2064,7 +2288,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   ),
                   child: Stack(
                     children: [
-                      for (final e in _doc.items) _element(e as Json),
+                      for (final e in _doc.items)
+                        if ((e as Json)['hidden'] != true) _element(e),
                       if (_doc.data['numbering'] == true)
                         Positioned(
                           left: pageMargin,
@@ -2092,6 +2317,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (!_drawing &&
               !_multi &&
               _sel != null &&
+              _sel!['hidden'] != true &&
               _doc.items.contains(_sel))
             Positioned.fill(child: _overlay(_sel!)),
           if (_drawing)
@@ -2959,6 +3185,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               borderRadius: BorderRadius.circular(12),
               onTap: () => setState(() {
                 _cat = open ? null : c.$1;
+                _dock = null;
                 _align = false;
                 _showPanel = false;
               }),
@@ -3729,6 +3956,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                         );
                       },
                     );
+    final selected =
+        !_multi && _sel != null && _doc.items.contains(_sel) ? _sel : null;
+    if (selected == null) _dock = null;
     return Theme(
       data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
       child: Scaffold(
@@ -3755,9 +3985,22 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               ],
               _quickBar(),
               if (_thumbs) _thumbStrip(portrait),
+              if (selected != null && !(portrait && _showPanel))
+                _dockBar(selected),
+              if (selected != null && _dock != null && _cat == null)
+                SizedBox(
+                  height: min(portrait ? 250.0 : 150.0, size.height * 0.34),
+                  child: DockPanel(
+                      key: ValueKey('panel-$_dock-${identityHashCode(selected)}'),
+                      tool: _dock!,
+                      host: _host(selected)),
+                ),
               if (_cat != null) _toolPanel(portrait),
               // القسم المفتوح يأخذ مكان الأقسام، وسهم الرجوع يعيدها
-              if (!_full && _cat == null && !(portrait && _showPanel))
+              if (!_full &&
+                  _cat == null &&
+                  !(selected != null && _dock != null) &&
+                  !(portrait && _showPanel))
                 _categoryBar(portrait),
             ],
           ),

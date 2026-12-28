@@ -101,6 +101,7 @@ List<Warning> preflight(
     }
     final texts = <Json>[];
     for (final e in items.cast<Json>()) {
+      if (e['hidden'] == true) continue;
       final x = num_(e, 'x'), y = num_(e, 'y');
       final w = num_(e, 'w'), h = num_(e, 'h');
       if (x < -1 || y < -1 || x + w > doc.w + 1 || y + h > doc.h + 1) {

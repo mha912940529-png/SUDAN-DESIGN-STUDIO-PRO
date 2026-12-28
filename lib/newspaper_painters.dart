@@ -11,6 +11,7 @@ import 'kashida.dart';
 import 'font_manager.dart';
 import 'clippings/painter.dart';
 import 'newspaper_model.dart';
+import 'press/effects.dart';
 import 'quote_marks.dart';
 import 'scenes.dart';
 import 'shadow.dart';
@@ -21,6 +22,7 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
   final origin = Offset(num_(text, 'x'), num_(text, 'y'));
   final result = <Rect>[];
   for (final raw in items) {
+    if ((raw as Map)['hidden'] == true) continue;
     final item = raw as Json;
     final type = item['type'];
     if (type == 'text' || type == 'frame') continue;
@@ -295,6 +297,7 @@ Widget _fade(Json e, Widget child) {
 
 // محتوى العنصر مع التدوير والشفافية والحدود والظل
 Widget elementContent(Json e, List<dynamic> items, {bool selected = false}) {
+  if (e['hidden'] == true) return const SizedBox.shrink();
   final content = _content(e, items, selected: selected);
   if (e['flipX'] != true && e['flipY'] != true) return content;
   return Transform.flip(
@@ -302,35 +305,31 @@ Widget elementContent(Json e, List<dynamic> items, {bool selected = false}) {
 }
 
 Widget _content(Json e, List<dynamic> items, {required bool selected}) {
-  final border = num_(e, 'border');
   return Transform.rotate(
     angle: num_(e, 'angle') * pi / 180,
     child: Opacity(
-      opacity: num_(e, 'opacity', 1).clamp(0.05, 1.0).toDouble(),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          boxShadow: e['shadow'] == true
-              ? const [
-                  BoxShadow(
-                      color: Colors.black38,
-                      blurRadius: 6,
-                      offset: Offset(3, 3))
-                ]
-              : null,
-        ),
-        position: DecorationPosition.background,
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
+      opacity: num_(e, 'opacity', 1).clamp(0.0, 1.0).toDouble(),
+      child: tilted(
+        e,
+        DecoratedBox(
           decoration: BoxDecoration(
-            border: border > 0
-                ? Border.all(
-                    color: Color((e['borderColor'] ?? 0xFF000000) as int),
-                    width: border)
+            boxShadow: e['shadow'] == true
+                ? const [
+                    BoxShadow(
+                        color: Colors.black38,
+                        blurRadius: 6,
+                        offset: Offset(3, 3))
+                  ]
                 : null,
           ),
+          position: DecorationPosition.background,
           child: SizedBox.expand(
-            child: withShadow(e,
-                _fade(e, SizedBox.expand(child: _inner(e, items, selected)))),
+            child: withShadow(
+                e,
+                decorate(
+                    e,
+                    _fade(e,
+                        SizedBox.expand(child: _inner(e, items, selected))))),
           ),
         ),
       ),
