@@ -60,6 +60,21 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 3; shot 7-resumed
 alive "العودة من الخلفية"
 
+# الستوري: المقاسات ثم المحرر ثم برواز بمقابضه ثم لوحة الظل
+adb shell input tap 900 915
+sleep 3; shot story-1-sizes
+adb shell input tap 890 1350
+sleep 4; shot story-2-editor
+adb shell input tap 117 2100
+sleep 2; shot story-3-frames
+adb shell input tap 930 1650
+sleep 3; shot story-4-handles
+adb shell input tap 180 1950
+sleep 1; shot story-5-element-tools
+adb shell input tap 370 2100
+sleep 2; shot story-6-shadow
+alive "الستوري"
+
 adb logcat -d > device/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter|Fatal signal" device/logcat.txt > device/errors.txt; then
   head -20 device/errors.txt

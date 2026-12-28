@@ -770,10 +770,12 @@ class _EditorScreenState extends State<EditorScreen> {
     Widget body = _look(l);
     if (selected) {
       final canSize = l.type != 'emoji';
+      // العنصر القصير كالنص تبتعد مقابضه خارجه حتى لا تغطيه
+      final thin = l.type == 'text' || l.number('h') < size * 2;
       body = Stack(
         children: [
           Padding(
-            padding: EdgeInsets.all(size / 2),
+            padding: EdgeInsets.all(thin ? size : size / 2),
             child: Container(
               foregroundDecoration: BoxDecoration(
                   border: Border.all(
@@ -962,7 +964,9 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'background':
         return _backgroundPanel();
       case 'adjust':
-        return s == null ? null : shell('التحكم في العنصر', _adjustPanel(s));
+        return s == null
+            ? null
+            : shell('التحكم في العنصر', _adjustPanel(s), height: 214);
       case 'shadow':
         return s == null
             ? null
