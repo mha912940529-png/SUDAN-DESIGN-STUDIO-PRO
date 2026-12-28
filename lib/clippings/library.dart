@@ -374,14 +374,17 @@ class _ClippingEditorState extends State<ClippingEditor> {
                       child: SizedBox(
                         width: (box.maxWidth - 16) / 4,
                         height: 30,
-                        child: Center(
-                          child: Text(f,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: FontManager.style(
-                                  f,
-                                  const TextStyle(
-                                      fontSize: 11, color: Colors.white))),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          // الاسم الطويل يصغر ليظهر كاملاً
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(f,
+                                style: FontManager.style(
+                                    f,
+                                    const TextStyle(
+                                        fontSize: 11, color: Colors.white))),
+                          ),
                         ),
                       ),
                     ),
