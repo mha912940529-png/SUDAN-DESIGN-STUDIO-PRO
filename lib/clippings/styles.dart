@@ -28,7 +28,7 @@ const _rich = <List<int>>[
 // الأنيق والانسيابي للخلفيات الهندسية وورق الصفحة
 const _fonts = [
   'Cairo', 'Amiri', 'Tajawal', 'Almarai', //
-  'Changa', 'El Messiri', 'Reem Kufi', 'Markazi Text',
+  'Changa', 'El Messiri', 'Harmattan', 'Markazi Text',
 ];
 
 List<Look> _looks(List<List<int>> colors, List<int> papers) => [
