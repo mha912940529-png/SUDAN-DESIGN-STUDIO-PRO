@@ -26,6 +26,7 @@ import 'stock_elements.dart';
 import 'wrap_icon.dart';
 import 'background_manager.dart';
 import 'clippings/library.dart';
+import 'clippings/catalog.dart';
 import 'clippings/painter.dart';
 import 'contour.dart';
 import 'emoji_keyboard.dart';
