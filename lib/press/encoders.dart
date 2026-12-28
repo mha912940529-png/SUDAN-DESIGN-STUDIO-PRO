@@ -231,7 +231,8 @@ Uint8List encodeJpeg(Uint8List rgba, int width, int height,
       for (var j = 0; j < mh; j++) {
         final row = min(my + j, height - 1) * width;
         for (var i = 0; i < mw; i++) {
-          final p = (row + min(mx + i, width - 1)) * 4;
+          final column = min(mx + i, width - 1);
+          final p = (row + column) * 4;
           final r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
           yy[j * mw + i] = 0.299 * r + 0.587 * g + 0.114 * b - 128;
           cb[j * mw + i] = -0.168736 * r - 0.331264 * g + 0.5 * b;
