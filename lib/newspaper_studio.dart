@@ -441,6 +441,27 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   // ───── القصاصات الصحفية ─────
 
   void _insertClipping(int design) {
+    final category = clipDesigns[design].category;
+    if (category.page) {
+      // الخلفية تملأ الصفحة، تحت كل العناصر، ومثبتة حتى لا تتحرك باللمس
+      final back = clippingElement(design, 0, 0, _doc.w)
+        ..['h'] = _doc.h
+        ..['locked'] = true;
+      _change(() {
+        _doc.items.insert(0, back);
+        _sel = back;
+        _drawing = false;
+        _tab = 'general';
+      });
+      _message('وضعت الخلفية تحت العناصر وهي مثبتة');
+      return;
+    }
+    if (category.strip) {
+      _insert([
+        clippingElement(design, pageMargin, pageMargin, _doc.contentWidth)
+      ]);
+      return;
+    }
     final d = clippingElement(design, 0, 0, _doc.w * 0.6);
     // القصاصة الطويلة تُصغَّر لتدخل في الصفحة
     final k = min(1.0, _doc.h * 0.75 / num_(d, 'h'));

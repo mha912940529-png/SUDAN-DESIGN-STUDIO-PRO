@@ -6,6 +6,8 @@
 // N رقم كبير، D تاريخ، C تعليق صورة، A اسم، Q علامة اقتباس، X إطار،
 // O ختم دائري، T جدول
 
+part 'styles.dart';
+
 const clipsPerCategory = 40;
 const clipLayouts = 5;
 
@@ -13,9 +15,14 @@ enum PaperEdge { straight, torn, tornBottom, tornEnds, tornSides, zigzag, dashed
 
 class Look {
   const Look(this.edge, this.paper, this.accent, this.font,
-      {this.fold = 0, this.layers = 0, this.age = false, this.tape = false});
+      {this.fold = 0,
+      this.layers = 0,
+      this.age = false,
+      this.tape = false,
+      this.second = 0,
+      this.palette = 0});
   final PaperEdge edge;
-  final int paper, accent;
+  final int paper, accent, second, palette;
   final String font;
   // 0 بلا، 1 طية أفقية، 2 رأسية، 3 متقاطعة، 4 زاوية مثنية
   final int fold;
@@ -124,8 +131,15 @@ const _glossy = <Look>[
 ];
 
 class ClipCategory {
-  const ClipCategory(this.name, this.looks, this.layouts, this.labels,
-      this.titles, this.subs);
+  const ClipCategory(
+      this.name, this.looks, this.layouts, this.labels, this.titles, this.subs,
+      {this.bleed = false,
+      this.strip = false,
+      this.page = false,
+      this.samples = const {}});
+  // بلا هامش، شريط ترويسة عريض، خلفية تملأ الصفحة
+  final bool bleed, strip, page;
+  final Map<String, List<String>> samples;
   final String name;
   final List<Look> looks;
   final List<String> layouts;
@@ -133,7 +147,7 @@ class ClipCategory {
   final List<String> labels, titles, subs;
 }
 
-const clipCategories = <ClipCategory>[
+const _paperCategories = <ClipCategory>[
   ClipCategory('قصاصات الأخبار', _plain, [
     '1.1;K0 0 1 .13;H0 .16 1 .22;S0 .39 1 .09;P0 .51 .46 .49;B.5 .51 .5 .49 1',
     '.8;H0 0 1 .24;R0 .26 1 .02;D0 .29 1 .07;B0 .39 1 .61 3',
@@ -451,6 +465,11 @@ const clipCategories = <ClipCategory>[
   ]),
 ];
 
+final clipCategories = <ClipCategory>[
+  ..._paperCategories,
+  ..._styleCategories,
+];
+
 const clipBodies = <String>[
   'شهدت المنطقة خلال الأيام الماضية نشاطاً ملحوظاً شارك فيه عدد من الأهالي والمتطوعين، حيث توزعت المهام على مجموعات صغيرة تعمل بروح واحدة. وأوضح القائمون على العمل أن المرحلة الأولى اكتملت في وقتها، وأن الأبواب مفتوحة لكل من يرغب في المساهمة.',
   'يرى كثير من المتابعين أن هذه الخطوة جاءت في وقتها المناسب، فالحاجة كانت واضحة منذ زمن طويل. ومع اكتمال التجهيزات يتوقع أن يلمس الناس أثرها في حياتهم اليومية، شرط أن يستمر الاهتمام والمتابعة وألا يتوقف العمل عند البداية.',
@@ -497,8 +516,10 @@ class ClipDesign {
     final turn = n ~/ clipLayouts + (n % clipLayouts) * 3 + nth;
     String of(List<String> list) => list[turn % list.length];
     final sports = category.name == 'القصاصات الرياضية';
+    final own = category.samples[kind];
+    if (own != null) return of(own);
     return switch (kind) {
-      'H' => of(category.titles),
+      'H' || 'G' => of(category.titles),
       'S' || 'C' => of(category.subs),
       'B' => of(clipBodies),
       'K' || 'O' => of(category.labels),
@@ -506,6 +527,7 @@ class ClipDesign {
       'D' => of(clipDates),
       'N' => of(sports ? clipScores : clipNumbers),
       'T' => of(sports ? clipTeams : clipItems),
+      'U' => of(_points),
       _ => null,
     };
   }

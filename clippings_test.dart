@@ -34,6 +34,11 @@ const categories = [
   'قصاصات الصفحات والأرقام والتواريخ',
   'قصاصات متعددة الطبقات',
   'القصاصات الرياضية',
+  'ترويسات الصفحات',
+  'ورق ممزق يكشف النص',
+  'إطارات وخلفيات هندسية',
+  'إطارات وخلفيات فاخرة',
+  'إنفوجرافيك دوائر',
 ];
 
 void phone(WidgetTester tester, [Size size = const Size(400, 840)]) {
@@ -61,6 +66,18 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+// يختار تصنيف «قصاصات الأخبار» من شريط التصنيفات
+Future<void> chooseCategory(WidgetTester tester, String name) async {
+  final chip = find.widgetWithText(ChoiceChip, name);
+  await tester.scrollUntilVisible(chip, 120,
+      scrollable: find
+          .descendant(
+              of: find.byKey(const ValueKey('clip-categories')),
+              matching: find.byType(Scrollable))
+          .first);
+  await tap(tester, chip);
 }
 
 Future<int> alphaAt(Uint8List png, double fx, double fy) async {
@@ -100,9 +117,9 @@ void main() {
     await AppSettings.instance.load();
   });
 
-  test('15 تصنيفاً × 40 = 600 قالب دون تكرار', () {
+  test('20 تصنيفاً × 40 = 800 قالب دون تكرار', () {
     expect(clipCategories.map((c) => c.name), categories);
-    expect(clipDesigns.length, 600);
+    expect(clipDesigns.length, 800);
     final seen = <String>{};
     for (final d in clipDesigns) {
       final look = d.look;
@@ -119,7 +136,7 @@ void main() {
         expect(b.y + b.h, lessThanOrEqualTo(1.001), reason: d.name);
       }
     }
-    expect(seen.length, 600);
+    expect(seen.length, 800);
   });
 
   test('كل القوالب ترسم دون خطأ', () {
@@ -163,15 +180,11 @@ void main() {
   testWidgets('المكتبة: التصنيفات كلها تفتح بأربعين قالباً', (tester) async {
     phone(tester);
     await show(tester, const ClippingsLibrary());
-    for (var i = 0; i < clipCategories.length; i++) {
-      final chip = find.widgetWithText(ChoiceChip, categories[i]);
-      await tester.scrollUntilVisible(chip, 120,
-          scrollable: find
-              .descendant(
-                  of: find.byKey(const ValueKey('clip-categories')),
-                  matching: find.byType(Scrollable))
-              .first);
-      await tap(tester, chip);
+    for (final i in [
+      for (var i = 15; i < 20; i++) i,
+      for (var i = 0; i < 15; i++) i,
+    ]) {
+      await chooseCategory(tester, categories[i]);
       expect(find.text('40 قالباً'), findsOneWidget);
       expect(find.byKey(ValueKey('clip-${i * 40}')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: categories[i]);
@@ -184,6 +197,7 @@ void main() {
     await show(tester, const NewspaperStudio());
     await tap(tester, find.text('النصوص'));
     await tap(tester, find.text('قصاصات صحفية'));
+    await chooseCategory(tester, categories[0]);
     await tap(tester, find.byKey(const ValueKey('clip-0')));
     var items = await onPage();
     expect(items.single['type'], 'clipping');
@@ -237,12 +251,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('الخلفية تملأ الصفحة تحت العناصر، والترويسة تأخذ العرض',
+      (tester) async {
+    phone(tester);
+    final doc = NewsDoc()..addAll([textBox(100, 300, 300, 100, 'نص سابق')]);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await show(tester, NewspaperStudio(clipping: 17 * 40));
+    var items = await onPage();
+    expect(items.first['type'], 'clipping');
+    expect(items.first['locked'], isTrue);
+    expect(num_(items.first, 'w'), doc.w);
+    expect(num_(items.first, 'h'), doc.h);
+    expect(items.last['type'], 'text');
+
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, NewspaperStudio(clipping: 15 * 40));
+    items = await onPage();
+    final header = items.last;
+    expect(header['design'], 600);
+    expect(num_(header, 'w'), doc.contentWidth);
+    expect(num_(header, 'y'), pageMargin);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('قسم الصحف: البطاقة تفتح المكتبة وتضيف في المحرر',
       (tester) async {
     phone(tester);
     await show(tester, const NewspaperHub());
     await tap(tester, find.text('قصاصات صحفية جاهزة'));
     expect(find.byType(ClippingsLibrary), findsOneWidget);
+    await chooseCategory(tester, categories[0]);
     await tap(tester, find.byKey(const ValueKey('clip-1')));
     await tap(tester, find.text('في صفحة جديدة فارغة'));
     expect(find.byType(NewspaperStudio), findsOneWidget);
@@ -284,6 +322,36 @@ void main() {
     await tester.runAsync(() async {
       await loadFonts();
       for (var c = 0; c < clipCategories.length; c++) {
+        // التصنيفات الزخرفية تعرض بحجم أكبر للمراجعة
+        if (c >= 15) {
+          const cell = 420.0;
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder);
+          final tall = clipCategories[c].strip ? 0.36 : 1.75;
+          final sheet = Size(cell * 5, cell * tall * 3);
+          canvas.drawRect(
+              Offset.zero & sheet, Paint()..color = const Color(0xFF777F94));
+          // مجموعة لونية مختلفة في كل صف
+          for (var n = 0; n < 15; n++) {
+            final d = clipDesigns[c * 40 + (n ~/ 5) * 3 * 5 + n % 5];
+            var w = cell - 14;
+            if (w * d.aspect > cell * tall - 14) w = (cell * tall - 14) / d.aspect;
+            canvas.save();
+            canvas.translate((n % 5) * cell + (cell - w) / 2,
+                (n ~/ 5) * cell * tall + 7);
+            ClippingPainter(clippingElement(d.id, 0, 0, w))
+                .paint(canvas, Size(w, w * d.aspect));
+            canvas.restore();
+          }
+          final image = await recorder
+              .endRecording()
+              .toImage(sheet.width.round(), sheet.height.round());
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('build/previews/clips/${'$c'.padLeft(2, '0')}.png')
+              .writeAsBytesSync(data!.buffer.asUint8List());
+          image.dispose();
+          continue;
+        }
         const cell = 240.0;
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder);

@@ -19,7 +19,12 @@ class ClippingsLibrary extends StatefulWidget {
 }
 
 class _ClippingsLibraryState extends State<ClippingsLibrary> {
-  int _category = 0;
+  // التصنيفات ذات التصميم الزخرفي تظهر أولاً
+  static final _order = [
+    for (var i = 15; i < clipCategories.length; i++) i,
+    for (var i = 0; i < 15; i++) i,
+  ];
+  int _category = _order.first;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,7 @@ class _ClippingsLibraryState extends State<ClippingsLibrary> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               children: [
-                for (var i = 0; i < clipCategories.length; i++)
+                for (final i in _order)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: ChoiceChip(
@@ -55,9 +60,11 @@ class _ClippingsLibraryState extends State<ClippingsLibrary> {
             child: GridView.builder(
               key: ValueKey('clip-grid-$_category'),
               padding: const EdgeInsets.all(8),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 220,
-                  childAspectRatio: 0.85,
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent:
+                      clipCategories[_category].strip ? 520 : 220,
+                  childAspectRatio:
+                      clipCategories[_category].strip ? 3 : 0.85,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8),
               itemCount: list.length,
@@ -101,6 +108,8 @@ class ClippingThumb extends StatelessWidget {
 
 const _labels = {
   'H': 'العنوان',
+  'G': 'اسم الصفحة',
+  'U': 'نص الدائرة',
   'S': 'العنوان الفرعي',
   'B': 'نص المتن',
   'K': 'عنوان الشريط',
@@ -208,6 +217,8 @@ class _ClippingEditorState extends State<ClippingEditor> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_design.hasPhoto) ...[
+                    if (_design.category.page)
+                      const Text('مكان الدائرة: أضف شعارك أو صورتك'),
                     Row(
                       children: [
                         Expanded(

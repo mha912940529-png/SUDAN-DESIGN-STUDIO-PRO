@@ -55,6 +55,8 @@ class ClippingPainter extends CustomPainter {
         accent = Color((e['color'] ?? 0xFF1A1A1A) as int),
         paper = Color((e['paper'] ??
             clipDesigns[(e['design'] as num).toInt()].look.paper) as int),
+        second = Color(
+            clipDesigns[(e['design'] as num).toInt()].look.second),
         font = e['font'] as String?,
         photo = e['photo'] as String?,
         gray = (e['gray'] ??
@@ -65,7 +67,7 @@ class ClippingPainter extends CustomPainter {
 
   final ClipDesign design;
   final Map<String, dynamic> texts;
-  final Color accent, paper;
+  final Color accent, second, paper;
   final String? font, photo;
   final bool gray;
 
@@ -79,7 +81,8 @@ class ClippingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final look = design.look;
     final random = Random(design.id * 31 + 7);
-    final margin = size.width * 0.035;
+    final bleed = design.category.bleed;
+    final margin = bleed ? 0.0 : size.width * 0.035;
     final sheet = (Offset.zero & size).deflate(margin);
     // أوراق خلفية مائلة
     for (var i = look.layers; i > 0; i--) {
@@ -97,12 +100,14 @@ class ClippingPainter extends CustomPainter {
       canvas.restore();
     }
     final outline = _outline(sheet, random);
-    canvas.drawShadow(outline, Colors.black, size.width * 0.012, true);
+    if (!bleed) {
+      canvas.drawShadow(outline, Colors.black, size.width * 0.012, true);
+    }
     canvas.drawPath(outline, Paint()..color = paper);
     canvas.save();
     canvas.clipPath(outline);
     if (look.age) _age(canvas, sheet, random);
-    final inside = sheet.deflate(size.width * 0.05);
+    final inside = bleed ? sheet : sheet.deflate(size.width * 0.05);
     for (var i = 0; i < design.blocks.length; i++) {
       _block(canvas, inside, size.width, i);
     }
@@ -236,6 +241,564 @@ class ClippingPainter extends CustomPainter {
     }
   }
 
+  // ───── الزخارف ─────
+
+  void _decor(Canvas canvas, Rect r, int style) {
+    final w = r.width, h = r.height;
+    Offset at(double x, double y) => Offset(r.left + x * w, r.top + y * h);
+    Paint fill(Color c) => Paint()..color = c;
+    Paint stroke(Color c, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..color = c;
+    Path shape(List<List<double>> points) =>
+        Path()..addPolygon([for (final p in points) at(p[0], p[1])], true);
+    Paint blend(Color a, Color b, [Offset? from, Offset? to]) => Paint()
+      ..shader = ui.Gradient.linear(from ?? r.topLeft, to ?? r.bottomRight, [a, b]);
+    final dark = Color.lerp(accent, Colors.black, 0.45)!;
+    final light = Color.lerp(accent, Colors.white, 0.55)!;
+    switch (style) {
+      case 1:
+        canvas.drawRect(Rect.fromLTWH(r.left, r.top, w, h * 0.09),
+            fill(const Color(0xFFC9CCD1)));
+        canvas.drawRect(Rect.fromLTWH(r.left, r.bottom - h * 0.02, w, h * 0.02),
+            fill(second.withValues(alpha: 0.35)));
+      case 2:
+        // مربع تاريخ أبيض داخل إطار ملون
+        canvas.drawRect(r, fill(accent));
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                r.deflate(h * 0.08), Radius.circular(h * 0.18)),
+            fill(Colors.white));
+      case 3:
+        final green = accent;
+        for (final side in [1.0, -1.0]) {
+          final x = side > 0 ? 0.0 : 1.0;
+          canvas.drawPath(
+              Path()
+                ..moveTo(at(x, 0).dx, at(x, 0).dy)
+                ..lineTo(at(x + side * 0.42, 0).dx, r.top)
+                ..quadraticBezierTo(at(x + side * 0.2, 0.2).dx,
+                    at(0, 0.2).dy, at(x + side * 0.14, 0.62).dx, at(0, 0.62).dy)
+                ..lineTo(at(x, 0.5).dx, at(x, 0.5).dy)
+                ..close(),
+              fill(Color.lerp(green, Colors.black, 0.35)!));
+          for (var k = 0; k < 3; k++) {
+            canvas.drawPath(
+                Path()
+                  ..moveTo(at(x, 0.66 + k * 0.08).dx, at(0, 0.66 + k * 0.08).dy)
+                  ..quadraticBezierTo(
+                      at(x + side * 0.24, 0.4).dx,
+                      at(0, 0.4 - k * 0.04).dy,
+                      at(x + side * (0.34 - k * 0.04), 0.03).dx,
+                      at(0, 0.03).dy),
+                stroke(green.withValues(alpha: 0.8 - k * 0.22), h * 0.016));
+          }
+          _ball(canvas, at(x + side * 0.12, 0.27), h * 0.25);
+        }
+      case 4:
+        canvas.drawPath(
+            shape([[0.72, 0], [1, 0], [1, 1], [0.7, 1], [0.74, 0.5]]),
+            blend(accent, dark));
+        canvas.drawPath(
+            shape([[0.68, 0], [0.705, 0], [0.725, 0.5], [0.685, 1], [0.65, 1],
+              [0.69, 0.5]]),
+            fill(second));
+        canvas.drawPath(shape([[0, 0], [0.11, 0], [0.13, 1], [0, 1]]),
+            fill(light.withValues(alpha: 0.6)));
+        canvas.drawRect(Rect.fromLTWH(r.left, r.bottom - h * 0.05, w, h * 0.05),
+            fill(accent));
+      case 5:
+        for (final side in [0.0, 1.0]) {
+          final dir = side == 0 ? 1.0 : -1.0;
+          canvas.drawPath(
+              shape([[side, 0], [side + dir * 0.3, 0], [side + dir * 0.25, 0.18],
+                [side, 0.18]]),
+              fill(second));
+          canvas.drawPath(
+              shape([[side, 0.88], [side + dir * 0.45, 0.88],
+                [side + dir * 0.48, 1], [side, 1]]),
+              fill(accent));
+        }
+      case 10:
+        _torn(canvas, r);
+      case 20:
+        final grey = stroke(const Color(0x88808488), w * 0.0022);
+        final green = stroke(accent, w * 0.0046);
+        void hex(Offset c, double s, Paint paint) {
+          final path = Path();
+          for (var i = 0; i < 6; i++) {
+            final a = pi / 3 * i + 0.3;
+            final p = c + Offset(cos(a), sin(a)) * s;
+            i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+          }
+          canvas.drawPath(path..close(), paint);
+        }
+        for (final (corner, dir) in [(at(0, 0), 1.0), (at(1, 1), -1.0)]) {
+          for (var i = 0; i < 5; i++) {
+            for (var j = 0; j < 5 - i; j++) {
+              final c = corner +
+                  Offset((i * 0.105 + j * 0.035) * w,
+                          (j * 0.085 + (i.isOdd ? 0.02 : 0)) * w) *
+                      dir;
+              hex(c, w * 0.062, grey);
+              if (i + j < 3) hex(c + Offset(w * 0.012, w * 0.01), w * 0.045, green);
+            }
+          }
+        }
+        Path blob(List<List<double>> p) {
+          final path = Path()..moveTo(at(p[0][0], p[0][1]).dx, at(p[0][0], p[0][1]).dy);
+          for (var i = 1; i + 2 < p.length; i += 3) {
+            final a = at(p[i][0], p[i][1]),
+                b = at(p[i + 1][0], p[i + 1][1]),
+                c = at(p[i + 2][0], p[i + 2][1]);
+            path.cubicTo(a.dx, a.dy, b.dx, b.dy, c.dx, c.dy);
+          }
+          return path..close();
+        }
+        canvas.drawPath(
+            blob([[1, .08], [.86, .12], [.95, .24], [.8, .28], [.68, .32],
+              [.82, .43], [1, .4]]),
+            fill(second.withValues(alpha: 0.5)));
+        canvas.drawPath(
+            blob([[.82, 0], [.74, .08], [.82, .17], [.87, .09], [.9, .04],
+              [.95, .05], [1, .02], [1, 0], [1, 0], [1, 0]]),
+            fill(accent));
+        canvas.drawPath(
+            blob([[0, .95], [.14, .99], [.05, .86], [.2, .92], [.3, .99],
+              [.34, .9], [.47, 1], [.3, 1], [.1, 1], [0, 1]]),
+            fill(accent));
+        canvas.drawPath(
+            blob([[0, .52], [.04, .62], [.12, .68], [.03, .76], [.16, .82],
+              [.04, .88], [0, .9]]),
+            fill(second.withValues(alpha: 0.5)));
+      case 21:
+        void box(double x, double y, double side, double alpha) =>
+            canvas.drawRRect(
+                RRect.fromRectAndRadius(
+                    Rect.fromCenter(center: at(x, y), width: side * w, height: side * w),
+                    Radius.circular(side * w * 0.24)),
+                fill(second.withValues(alpha: alpha)));
+        void ring(double x, double y, double side) {
+          canvas.save();
+          canvas.translate(at(x, y).dx, at(x, y).dy);
+          canvas.rotate(pi / 4);
+          canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                  Rect.fromCenter(
+                      center: Offset.zero, width: side * w, height: side * w * 0.42),
+                  Radius.circular(side * w * 0.2)),
+              stroke(accent, w * 0.003));
+          canvas.restore();
+        }
+        box(.72, .02, .34, .12);
+        box(.97, .06, .34, .55);
+        box(.76, .17, .17, .38);
+        ring(.82, .04, .55);
+        box(.03, .77, .5, .5);
+        box(.34, .9, .42, .14);
+        box(.2, 1.0, .28, .55);
+        box(.72, .84, .1, .12);
+        box(.86, .9, .2, .1);
+        ring(.08, .9, .62);
+        ring(.2, .95, .66);
+      case 23:
+        canvas.drawCircle(at(0, 0), w * 0.38, fill(accent));
+        canvas.drawCircle(at(1, 1), w * 0.38, fill(accent));
+        canvas.drawCircle(at(0, 1), w * 0.23, stroke(second, w * 0.14));
+        for (var i = 0; i < 10; i++) {
+          for (var j = 0; j < 10 - i; j++) {
+            canvas.drawCircle(
+                at(.975 - j * .037, 0) + Offset(0, w * (.012 + i * .036)),
+                w * 0.008,
+                fill(second));
+          }
+        }
+        for (var i = 0; i < 5; i++) {
+          for (var j = 0; j < 12; j++) {
+            canvas.drawCircle(at(.88 + i * .022, .2) + Offset(0, j * w * .021),
+                w * 0.003, fill(accent));
+            canvas.drawCircle(at(.03 + i * .022, .66) + Offset(0, j * w * .021),
+                w * 0.003, fill(accent));
+          }
+        }
+        for (var i = 0; i < 3; i++) {
+          canvas.drawCircle(at(.075, .26) + Offset(0, i * w * .08), w * .026,
+              fill(second));
+          canvas.drawCircle(at(.925, .68) + Offset(0, i * w * .08), w * .026,
+              fill(second));
+          for (final y in [.035, .965]) {
+            final p = at(.45 + i * .052, y);
+            final tri = Path()
+              ..addPolygon([
+                p + Offset(0, -w * .032),
+                p + Offset(w * .056, 0),
+                p + Offset(0, w * .032),
+              ], true);
+            canvas.drawPath(
+                tri.shift(Offset(-w * .008, w * .006)), fill(second));
+            canvas.drawPath(tri, stroke(accent, w * .004));
+          }
+        }
+      case 24:
+        canvas.drawCircle(at(.08, .06), w * 0.38,
+            blend(light.withValues(alpha: 0.25), accent.withValues(alpha: 0.8),
+                at(0, 0), at(.4, .2)));
+        canvas.drawCircle(at(1.05, .98), w * 0.45,
+            fill(accent.withValues(alpha: 0.08)));
+        void wave(double y, double thick, Paint paint) {
+          final path = Path()
+            ..moveTo(at(0, y + .06).dx, at(0, y + .06).dy)
+            ..cubicTo(at(.35, y + .12).dx, at(0, y + .12).dy, at(.55, y - .14).dx,
+                at(0, y - .14).dy, at(1, y - .09).dx, at(0, y - .09).dy)
+            ..lineTo(at(1, y - .09 + thick).dx, at(0, y - .09 + thick).dy)
+            ..cubicTo(
+                at(.6, y - .13 + thick).dx,
+                at(0, y - .13 + thick).dy,
+                at(.38, y + .12 + thick * .3).dx,
+                at(0, y + .12 + thick * .3).dy,
+                at(0, y + .065).dx,
+                at(0, y + .065).dy)
+            ..close();
+          canvas.drawPath(path, paint);
+        }
+        wave(.15, .05, fill(light.withValues(alpha: 0.45)));
+        wave(.18, .075, blend(Color.lerp(second, Colors.white, .4)!, second));
+        wave(.245, .032, fill(accent));
+        wave(.78, .04, fill(accent.withValues(alpha: 0.1)));
+      case 28:
+        canvas.drawRect(
+            r,
+            Paint()
+              ..shader = ui.Gradient.radial(r.center, h * 0.62,
+                  [const Color(0x00000000), light.withValues(alpha: 0.35)], [0.6, 1]));
+        for (final flip in [false, true]) {
+          canvas.save();
+          if (flip) {
+            canvas.translate(r.center.dx * 2, r.center.dy * 2);
+            canvas.rotate(pi);
+          }
+          canvas.drawPath(
+              Path()
+                ..moveTo(at(0, 0).dx, at(0, 0).dy)
+                ..lineTo(at(.6, 0).dx, r.top)
+                ..quadraticBezierTo(at(.22, .015).dx, at(0, .015).dy,
+                    at(0, .075).dx, at(0, .075).dy)
+                ..close(),
+              blend(light, accent, at(0, 0), at(.6, 0)));
+          canvas.drawPath(shape([[.62, 0], [1, 0], [1, .15], [.84, .1]]),
+              blend(dark, accent, at(1, 0), at(.6, .1)));
+          canvas.drawPath(
+              shape([[.48, 0], [.66, 0], [.85, .075], [.85, .12], [.77, .145],
+                [.77, .097]]),
+              blend(light, accent, at(.5, 0), at(.85, .12)));
+          canvas.drawPath(shape([[.87, .125], [1, .175], [1, .22], [.87, .17]]),
+              fill(accent.withValues(alpha: 0.85)));
+          for (var i = 0; i < 9; i++) {
+            final c = at(.04 + (i % 5) * .11 + (i ~/ 5) * .05, 0) +
+                Offset(0, w * (.09 + (i ~/ 5) * .095));
+            final path = Path();
+            for (var k = 0; k < 6; k++) {
+              final p = c + Offset(cos(pi / 3 * k), sin(pi / 3 * k)) * w * .05;
+              k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+            }
+            canvas.drawPath(path..close(), stroke(second.withValues(alpha: 0.35), w * .0016));
+            canvas.drawCircle(c + Offset(w * .05, 0), w * .005, fill(second));
+          }
+          canvas.restore();
+        }
+      case 22:
+        final gold = blend(const Color(0xFFFFE9A0), second, at(0, 0), at(.5, .5))
+          ..shader = ui.Gradient.linear(at(0, 0), at(.3, .4),
+              [second, const Color(0xFFFFE9A0), second], [0, .5, 1], TileMode.mirror);
+        for (final (inset, width) in [(.045, .004), (.058, .0018)]) {
+          canvas.drawRect(r.deflate(w * inset), gold..style = PaintingStyle.stroke..strokeWidth = w * width);
+        }
+        gold.style = PaintingStyle.fill;
+        for (final flip in [false, true]) {
+          canvas.save();
+          if (flip) {
+            canvas.translate(r.center.dx * 2, r.center.dy * 2);
+            canvas.rotate(pi);
+          }
+          canvas.drawPath(shape([[.4, 0], [.47, 0], [1, .235], [1, .265]]), gold);
+          canvas.drawPath(shape([[.47, 0], [1, 0], [1, .235]]),
+              blend(accent, Color.lerp(accent, Colors.black, .75)!, at(.6, 0), at(1, .2)));
+          canvas.restore();
+        }
+        canvas.drawPath(shape([[.955, .68], [.975, .72], [.83, .96], [.81, .9]]), gold);
+        canvas.drawPath(shape([[.81, .9], [.83, .96], [.775, .96]]), fill(dark));
+      case 25:
+        final gold = blend(second, const Color(0xFFFFE57F));
+        final red = blend(accent, Color.lerp(accent, Colors.black, .6)!);
+        for (final flip in [false, true]) {
+          canvas.save();
+          if (flip) {
+            canvas.translate(r.center.dx * 2, r.center.dy * 2);
+            canvas.rotate(pi);
+          }
+          canvas.drawPath(
+              shape([[.56, 0], [1, 0], [1, .73], [.952, .755], [.952, .034], [.56, .034]]),
+              gold);
+          canvas.drawPath(shape([[0, .017], [.16, .153], [.375, 0], [.3, 0],
+            [.16, .105], [0, -.02]]), gold);
+          canvas.drawPath(shape([[.17, 0], [.34, .125], [.51, 0], [.445, 0],
+            [.34, .083], [.23, 0]]), red);
+          canvas.drawPath(shape([[0, .075], [.115, .156], [0, .237]]), red);
+          canvas.restore();
+        }
+      case 26:
+        Path swoosh(double a, double b, double bulge) => Path()
+          ..moveTo(at(a, 0).dx, r.top)
+          ..cubicTo(at(1.05, .2).dx, at(0, .2).dy, at(.78, .42).dx, at(0, .42).dy,
+              at(.66, .62).dx, at(0, .62).dy)
+          ..cubicTo(at(.54, .8).dx, at(0, .8).dy, at(.6, .93).dx, at(0, .93).dy,
+              at(a - .25, 1).dx, at(0, 1).dy)
+          ..lineTo(at(b - .2, 1).dx, at(0, 1).dy)
+          ..cubicTo(at(.72 + bulge, .84).dx, at(0, .84).dy, at(.66 + bulge, .72).dx,
+              at(0, .72).dy, at(.8 + bulge, .56).dx, at(0, .56).dy)
+          ..cubicTo(at(1.02 + bulge, .34).dx, at(0, .34).dy,
+              at(1.12 + bulge, .16).dx, at(0, .16).dy, at(b, 0).dx, r.top)
+          ..close();
+        canvas.drawPath(swoosh(.7, .93, 0),
+            fill(Color.lerp(accent, Colors.white, .68)!));
+        canvas.drawPath(swoosh(.93, .99, .09),
+            fill(Color.lerp(second, Colors.white, .35)!));
+        canvas.drawPath(swoosh(.61, .655, -.085), fill(accent.withValues(alpha: 0.5)));
+        final c = at(.75, .706);
+        canvas.drawShadow(Path()..addOval(Rect.fromCircle(center: c, radius: w * .19)),
+            Colors.black, w * .02, true);
+        canvas.drawCircle(c, w * .19, fill(Color.lerp(accent, Colors.white, .68)!));
+        canvas.drawCircle(c, w * .163, fill(Colors.white));
+      case 27:
+        final gold = Paint()
+          ..shader = ui.Gradient.linear(at(0, 0), at(.25, .1),
+              [second, const Color(0xFFFFF0B8), second], [0, .5, 1], TileMode.mirror);
+        final deep = blend(accent, Color.lerp(accent, Colors.black, .6)!);
+        final veins = Random(design.id);
+        void marble(Path clip, Color color) {
+          canvas.save();
+          canvas.clipPath(clip);
+          for (var i = 0; i < 22; i++) {
+            var p = at(veins.nextDouble(), veins.nextDouble());
+            final path = Path()..moveTo(p.dx, p.dy);
+            for (var k = 0; k < 6; k++) {
+              p += Offset((veins.nextDouble() - .35) * w * .09,
+                  (veins.nextDouble() - .5) * w * .07);
+              path.lineTo(p.dx, p.dy);
+            }
+            canvas.drawPath(path, stroke(color, w * .0015));
+          }
+          canvas.restore();
+        }
+        final top = shape([[.45, 0], [1, 0], [1, .35], [.45, .35]]);
+        canvas.drawPath(top, deep);
+        marble(top, second.withValues(alpha: .45));
+        for (var i = 0; i < 9; i++) {
+          canvas.drawRect(
+              Rect.fromLTWH(at(.77 + i * .026, 0).dx, r.top, w * .006, h * .34),
+              gold);
+        }
+        final head = shape([[0, 0], [.8, 0], [0, .335]]);
+        canvas.drawPath(head, fill(const Color(0xFFF7F1E6)));
+        marble(head, second.withValues(alpha: .5));
+        final floor = shape([[0, .35], [1, .35], [1, 1], [0, 1]]);
+        canvas.drawPath(floor, blend(const Color(0xFFE9E6E0), Colors.white, at(0, .35), at(0, .9)));
+        marble(floor, const Color(0x44808088));
+        final side = shape([[0, .33], [.81, .955], [.7, 1], [0, 1]]);
+        canvas.drawPath(side, deep);
+        marble(side, const Color(0x55FFFFFF));
+        canvas.drawLine(at(0, .33), at(.81, .955), gold..style = PaintingStyle.stroke..strokeWidth = w * .022);
+        canvas.drawLine(at(.8, 0), at(.49, .13), gold..strokeWidth = w * .016);
+        for (var i = 0; i < 4; i++) {
+          canvas.drawLine(at(0, .72 + i * .022), at(.32 - i * .03, .97 + i * .01),
+              gold..strokeWidth = w * .004);
+        }
+        gold.style = PaintingStyle.fill;
+        canvas.drawPath(shape([[.33, 1], [.59, .905], [.93, 1]]), deep);
+        canvas.drawPath(shape([[.8, 1], [1, .875], [1, .93], [.9, 1]]), gold);
+        final c = at(.325, .227);
+        canvas.drawCircle(c, w * .31, stroke(second.withValues(alpha: .6), w * .004));
+        canvas.drawCircle(c, w * .28, gold);
+        canvas.drawCircle(c, w * .265, deep);
+        for (var i = 0; i < 5; i++) {
+          for (var j = 0; j < 4; j++) {
+            canvas.drawCircle(at(.055 + i * .024, .035 + j * .011), w * .006, gold);
+            canvas.drawCircle(at(.045 + i * .024, .58 + j * .011), w * .006, gold);
+          }
+        }
+      case 29:
+        for (final flip in [false, true]) {
+          canvas.save();
+          if (flip) {
+            canvas.translate(r.center.dx * 2, r.center.dy * 2);
+            canvas.rotate(pi);
+          }
+          for (final (k, color) in [(1.25, second.withValues(alpha: .6)), (1.0, accent)]) {
+            canvas.drawPath(
+                Path()
+                  ..moveTo(at(0, 0).dx, at(0, 0).dy)
+                  ..lineTo(at(.62 * k, 0).dx, r.top)
+                  ..cubicTo(at(.46 * k, .09 * k).dx, at(0, .09 * k).dy,
+                      at(.3 * k, .02).dx, at(0, .02).dy, at(.2 * k, .1 * k).dx,
+                      at(0, .1 * k).dy)
+                  ..cubicTo(at(.1, .18 * k).dx, at(0, .18 * k).dy, at(.04, .14).dx,
+                      at(0, .14).dy, at(0, .2 * k).dx, at(0, .2 * k).dy)
+                  ..close(),
+                fill(color));
+          }
+          canvas.drawRect(r.deflate(w * .03), stroke(second.withValues(alpha: .25), w * .0025));
+          canvas.restore();
+        }
+      case 30:
+      case 31:
+        final centers = [
+          for (final b in design.blocks)
+            if (b.kind == 'U') at(b.x + b.w / 2, b.y + b.h / 2)
+        ];
+        final count = style == 31 ? centers.length - 1 : centers.length;
+        for (var i = 0; i < count; i++) {
+          final a = centers[i], b = centers[(i + 1) % centers.length];
+          for (var t = 0.0; t <= 1; t += w * .025 / max(1, (b - a).distance)) {
+            canvas.drawCircle(Offset.lerp(a, b, t)!, w * .004,
+                fill(const Color(0xFF8C9094)));
+          }
+        }
+    }
+  }
+
+  void _ball(Canvas canvas, Offset c, double radius) {
+    final oval = Path()..addOval(Rect.fromCircle(center: c, radius: radius));
+    canvas.drawShadow(oval, Colors.black, 4, true);
+    canvas.drawPath(oval, Paint()..color = Colors.white);
+    Path pentagon(Offset o, double s, double turn) => Path()
+      ..addPolygon([
+        for (var i = 0; i < 5; i++)
+          o + Offset(cos(turn + pi * 2 * i / 5), sin(turn + pi * 2 * i / 5)) * s
+      ], true);
+    final black = Paint()..color = const Color(0xFF111111);
+    final seam = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = radius * 0.04
+      ..color = const Color(0xFF333333);
+    canvas.save();
+    canvas.clipPath(oval);
+    canvas.drawPath(pentagon(c, radius * 0.33, -pi / 2), black);
+    for (var i = 0; i < 5; i++) {
+      final a = -pi / 2 + pi * 2 * i / 5;
+      final dir = Offset(cos(a), sin(a));
+      canvas.drawLine(c + dir * radius * 0.33, c + dir * radius * 0.72, seam);
+      canvas.drawPath(pentagon(c + dir * radius * 0.98, radius * 0.27, a + pi), black);
+    }
+    canvas.restore();
+    canvas.drawPath(oval, seam);
+  }
+
+  // خلفية ملونة ممزقة من وسطها تكشف ورقاً أبيض
+  void _torn(Canvas canvas, Rect r) {
+    canvas.drawRect(
+        r,
+        Paint()
+          ..shader = ui.Gradient.linear(r.topLeft, r.bottomRight,
+              [accent, Color.lerp(second, Colors.black, 0.25)!]));
+    final random = Random(design.id * 13 + 5);
+    final w = r.width;
+    final top = r.top + w * 0.055, bottom = r.bottom - w * 0.055;
+    final left = r.left + w * 0.035, right = r.right - w * 0.035;
+    List<Offset> ragged(Offset a, Offset b, int n) => [
+          for (var i = 0; i <= n; i++)
+            Offset.lerp(a, b, i / n)! +
+                Offset(0, (random.nextDouble() - 0.5) * w * 0.035)
+        ];
+    final upper = ragged(Offset(left, top), Offset(right, top), 26);
+    final lower = ragged(Offset(right, bottom), Offset(left, bottom), 26);
+    final hole = Path()..addPolygon([...upper, ...lower], true);
+    canvas.drawShadow(hole, Colors.black, w * 0.02, false);
+    canvas.drawPath(hole, Paint()..color = paper);
+    // حواف الورق الملتفة
+    for (final (edge, dir) in [(upper, 1.0), (lower, -1.0)]) {
+      final from = 2 + random.nextInt(6), to = 16 + random.nextInt(8);
+      for (final (a, b) in [(0, from + 2), (to, edge.length - 1)]) {
+        final part = edge.sublist(a, b + 1);
+        final curl = Path()..moveTo(part.first.dx, part.first.dy);
+        for (final p in part.skip(1)) {
+          curl.lineTo(p.dx, p.dy);
+        }
+        final mid = Offset.lerp(part.first, part.last, 0.5)!;
+        curl.quadraticBezierTo(
+            mid.dx, mid.dy + dir * w * 0.085, part.first.dx, part.first.dy);
+        canvas.drawShadow(curl, Colors.black, w * 0.012, false);
+        canvas.drawPath(
+            curl,
+            Paint()
+              ..shader = ui.Gradient.linear(
+                  mid,
+                  mid + Offset(0, dir * w * 0.05),
+                  const [Color(0xFFFFFFFF), Color(0xFFC9C6BF)]));
+      }
+    }
+  }
+
+  void _bubble(Canvas canvas, Rect r, int k, String text) {
+    final colors = clipPalettes[design.look.palette];
+    // اللون الأساسي يغيره المستخدم، والبقية من مجموعة القالب
+    final order = [
+      accent,
+      Color(colors[1]),
+      Color(colors[3]),
+      Color(colors[4]),
+      Color(colors[2]),
+      second,
+    ];
+    final color = order[k % order.length];
+    final c = r.center;
+    final radius = r.shortestSide / 2;
+    canvas.drawArc(
+        Rect.fromCircle(center: c, radius: radius * 0.98),
+        -pi * 0.85 + k,
+        pi * 1.2,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radius * 0.04
+          ..color = color);
+    canvas.drawArc(
+        Rect.fromCircle(center: c, radius: radius * 0.8),
+        k * 1.3,
+        pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radius * 0.17
+          ..color = color);
+    final disc = Path()
+      ..addOval(Rect.fromCircle(center: c, radius: radius * 0.74));
+    canvas.drawShadow(disc, Colors.black, radius * 0.09, true);
+    canvas.drawPath(disc, Paint()..color = Colors.white);
+    _fit(
+        canvas,
+        Rect.fromCenter(center: c, width: radius, height: radius * 0.8),
+        text,
+        Color.lerp(color, Colors.black, 0.25)!,
+        FontWeight.w900,
+        2);
+  }
+
+  // شعار المستخدم داخل دائرة، دون رسم مؤقت يظهر في التصدير
+  void _logo(Canvas canvas, Rect r) {
+    final image = photo == null ? null : ClipPhotos.instance[photo!];
+    if (image == null) return;
+    canvas.save();
+    canvas.clipPath(Path()..addOval(r.deflate(r.width * 0.02)));
+    paintImage(
+        canvas: canvas,
+        rect: r.deflate(r.width * 0.12),
+        image: image,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium);
+    canvas.restore();
+  }
+
   // ───── الكتل ─────
 
   void _block(Canvas canvas, Rect area, double width, int i) {
@@ -248,6 +811,12 @@ class ClippingPainter extends CustomPainter {
     switch (b.kind) {
       case 'H':
         _fit(canvas, r, _text(i), _ink, FontWeight.w900, 3);
+      case 'G':
+        _fit(canvas, r, _text(i), second, FontWeight.w900, 1);
+      case 'Z':
+        _decor(canvas, r, b.columns);
+      case 'U':
+        _bubble(canvas, r, b.columns, _text(i));
       case 'S':
         _fit(canvas, r, _text(i), accent, FontWeight.w700, 2);
       case 'C':
@@ -258,9 +827,12 @@ class ClippingPainter extends CustomPainter {
         _fit(canvas, r, _text(i), accent, FontWeight.w700, 1,
             limit: width * 0.055);
       case 'D':
-        _fit(canvas, r, _text(i), _ink.withValues(alpha: 0.72),
-            FontWeight.w600, 1,
-            limit: width * 0.045);
+        // تاريخ من سطرين في ترويسة الصفحة
+        design.category.strip
+            ? _fit(canvas, r, _text(i), _ink, FontWeight.w700, 2)
+            : _fit(canvas, r, _text(i), _ink.withValues(alpha: 0.72),
+                FontWeight.w600, 1,
+                limit: width * 0.045);
       case 'N':
         _fit(canvas, r, _text(i), accent, FontWeight.w900, 1);
       case 'K':
@@ -290,7 +862,9 @@ class ClippingPainter extends CustomPainter {
       case 'T':
         _table(canvas, r, width, _text(i));
       case 'P':
-        _picture(canvas, r, width);
+        b.columns == 1 && design.category.page
+            ? _logo(canvas, r)
+            : _picture(canvas, r, width);
       case 'R':
         canvas.drawRect(
             Rect.fromLTWH(r.left, r.top, r.width, max(thin, r.height)),
