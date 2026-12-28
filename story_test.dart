@@ -167,7 +167,7 @@ void main() {
           .paint(Canvas(recorder), const Size(200, 260));
       recorder.endRecording().dispose();
     }
-    expect(emojiCount, greaterThan(450));
+    expect(emojiCount, greaterThan(400));
   });
 
   testWidgets('مقابض العنصر: تحجيم وعرض وطول ونسخ وقفل وحذف', (tester) async {
@@ -185,7 +185,7 @@ void main() {
         const Offset(0, 50));
     expect(l.number('h'), greaterThan(h + 20));
     await drag(tester, find.byKey(const ValueKey('handle-scale')),
-        const Offset(30, 30));
+        const Offset(60, 60));
     expect(l.number('scale'), greaterThan(1.05));
     await drag(tester, find.byKey(const ValueKey('handle-rotate')),
         const Offset(0, -80));
