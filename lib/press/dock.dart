@@ -13,7 +13,7 @@ const dockTools = <(String, String, IconData)>[
   ('persp', 'المنظور', Icons.crop_rotate),
   ('position', 'الموضع', Icons.open_with),
   ('stroke', 'الحدود', Icons.crop_square),
-  ('color', 'الألوان', Icons.palette),
+  ('color', 'تلوين', Icons.palette),
   ('cut', 'القص', Icons.content_cut),
 ];
 

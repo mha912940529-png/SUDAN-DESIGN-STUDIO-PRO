@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -99,6 +100,8 @@ Future<void> select(WidgetTester tester, String layer) async {
       w is Positioned &&
       w.key is ObjectKey &&
       ((w.key! as ObjectKey).value as Map)['name'] == layer)));
+  // العنصر يقبل النقرتين فتتأخر النقرة المفردة
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
 }
 
@@ -108,7 +111,8 @@ Json shape(String name, double y) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('JPEG يقرأ صحيحاً بكل أنواع الاختزال', () {
+  test('JPEG يقرأ صحيحاً بكل أنواع الاختزال', () async {
+    Directory('build/previews').createSync(recursive: true);
     final rgba = half(37, 29);
     final sizes = <String, int>{};
     for (final sampling in chromaSamplings.keys) {
@@ -119,13 +123,16 @@ void main() {
           icc: profile(),
           comment: 'عنوان');
       sizes[sampling] = bytes.length;
-      final out = img.decodeJpg(bytes)!;
+      File('build/previews/jpeg-${sampling.replaceAll(':', '')}.jpg')
+          .writeAsBytesSync(bytes);
+      // فك الترميز بمكتبة libjpeg داخل المحرك
+      final out = await decodeRaw(bytes);
       expect((out.width, out.height), (37, 29), reason: sampling);
-      final left = out.getPixel(5, 14), right = out.getPixel(31, 14);
-      expect(left.r, greaterThan(190), reason: sampling);
-      expect(left.b, lessThan(70), reason: sampling);
-      expect(right.b, greaterThan(180), reason: sampling);
-      expect(right.r, lessThan(70), reason: sampling);
+      final left = (14 * 37 + 5) * 4, right = (14 * 37 + 31) * 4;
+      expect(out.rgba[left], greaterThan(190), reason: sampling);
+      expect(out.rgba[left + 2], lessThan(70), reason: sampling);
+      expect(out.rgba[right + 2], greaterThan(180), reason: sampling);
+      expect(out.rgba[right], lessThan(70), reason: sampling);
       expect(bytes.sublist(13, 18), [1, 1, 44, 1, 44], reason: 'DPI');
       expect(has(bytes, 'ICC_PROFILE'), isTrue);
       expect(has(bytes, 'عنوان'), isTrue);
