@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'background_manager.dart';
 import 'editor_engine.dart';
+import 'story/sizes.dart';
 import 'font_manager.dart';
 import 'home_card.dart';
 import 'intro/intro_screen.dart';
@@ -198,6 +199,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _start(BuildContext context, DesignType type) async {
     if (type.size == null) {
       await _go(const NewspaperHub());
+      return;
+    }
+    // الستوري يبدأ بمعرض المقاسات
+    if (type.label == 'قصة') {
+      final size = await pickPageSize(context);
+      if (size == null || !mounted) return;
+      final project = Project.blank(
+          type.label, CanvasSize(size.name, size.w, size.h))
+        ..px = max(size.pxW, size.pxH);
+      await _edit(project);
       return;
     }
     final choice = await showModalBottomSheet<String>(

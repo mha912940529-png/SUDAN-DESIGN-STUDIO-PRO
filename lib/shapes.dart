@@ -19,6 +19,11 @@ const shapeGroups = <String, Map<String, String>>{
     'line_diamond': 'خط بمعين',
     'line_star': 'خط بنجمة',
     'scallop': 'خط مقوس',
+    'arrow_line': 'خط بسهمين',
+    'bracket_line': 'خط بحدين',
+    'dots_big': 'نقاط كبيرة',
+    'slashes': 'خط مائل',
+    'taper': 'خط انسيابي',
   },
   'الأساسية': {
     'rect': 'مربع',
@@ -36,6 +41,13 @@ const shapeGroups = <String, Map<String, String>>{
     'cut_corners': 'زوايا مقصوصة',
     'l_shape': 'حرف L',
     'oval_half': 'نصف دائرة جانبي',
+    'squircle': 'مربع ناعم',
+    'blob1': 'بقعة ١',
+    'blob2': 'بقعة ٢',
+    'blob3': 'بقعة ٣',
+    'capsule_v': 'كبسولة طولية',
+    'leaf_corner': 'ركنان دائريان',
+    'half_bottom': 'قبة مقلوبة',
   },
   'المضلعات': {
     'pentagon': 'خماسي',
@@ -45,6 +57,10 @@ const shapeGroups = <String, Map<String, String>>{
     'nonagon': 'تساعي',
     'decagon': 'عشاري',
     'dodecagon': 'اثنا عشري',
+    'hex_tall': 'سداسي طولي',
+    'kite': 'طائرة ورقية',
+    'gem': 'جوهرة',
+    'house_poly': 'خماسي بيت',
   },
   'النجوم': {
     'star4': 'نجمة رباعية',
@@ -59,6 +75,10 @@ const shapeGroups = <String, Map<String, String>>{
     'sparkle': 'بريق',
     'burst24': 'انفجار كثيف',
     'burst10': 'انفجار حاد',
+    'star16': 'نجمة 16',
+    'wavy_circle': 'دائرة مموجة',
+    'petals': 'بتلات',
+    'twinkle': 'لمعتان',
   },
   'الأسهم': {
     'arrow': 'سهم يمين',
@@ -73,6 +93,10 @@ const shapeGroups = <String, Map<String, String>>{
     'chevrons3': 'ثلاثة أسهم',
     'arrow_bent': 'سهم منعطف',
     'arrow_thin': 'سهم رفيع',
+    'arrow_curve': 'سهم مقوس',
+    'arrow_tail': 'سهم بذيل',
+    'arrow_triangle': 'رأس سهم',
+    'arrow_double_up': 'صعود مزدوج',
   },
   'خريطة التدفق': {
     'pill': 'كبسولة',
@@ -93,6 +117,9 @@ const shapeGroups = <String, Map<String, String>>{
     'bubble_left': 'فقاعة يسار',
     'bubble_thought': 'فقاعة تفكير',
     'bubble_burst': 'صيحة',
+    'bubble_square': 'فقاعة مربعة',
+    'bubble_right': 'فقاعة يمين',
+    'bubble_quote': 'فقاعة اقتباس',
   },
   'البانرات': {
     'ribbon': 'شريط',
@@ -106,6 +133,10 @@ const shapeGroups = <String, Map<String, String>>{
     'scroll': 'لفافة',
     'price_round': 'لافتة دائرية',
     'corner_band': 'شريط زاوية',
+    'banner_slant': 'لافتة مائلة',
+    'banner_fold': 'شريط مطوي',
+    'banner_drop': 'راية متدلية',
+    'banner_arch': 'لافتة مقوسة',
   },
   'متنوعة': {
     'heart': 'قلب',
@@ -128,6 +159,13 @@ const shapeGroups = <String, Map<String, String>>{
     'envelope': 'ظرف',
     'megaphone': 'مكبر صوت',
     'trophy': 'كأس',
+    'bell': 'جرس',
+    'bag': 'كيس تسوق',
+    'gift': 'هدية',
+    'fire': 'لهب',
+    'music': 'نغمة',
+    'star_circle': 'وسام نجمة',
+    'ribbon_award': 'وسام بشريط',
   },
 };
 
@@ -631,6 +669,212 @@ Path shapePath(String type, Size s, double t) {
                 ..close(),
               _polygon(s, [0.44, 0.45, 0.56, 0.45, 0.6, 0.85, 0.4, 0.85])),
           _polygon(s, [0.26, 0.84, 0.74, 0.84, 0.74, 1, 0.26, 1]));
+    case 'arrow_line':
+      return join(
+          Path()..addRect(Rect.fromLTWH(t * 3, mid - t / 2, w - t * 6, t)),
+          _polygon(s, [0, 0.5, t * 4 / w, 0.5 - t * 2 / h, t * 4 / w, 0.5 + t * 2 / h])
+            ..addPath(
+                _polygon(s, [1, 0.5, 1 - t * 4 / w, 0.5 - t * 2 / h, 1 - t * 4 / w, 0.5 + t * 2 / h]),
+                Offset.zero));
+    case 'bracket_line':
+      return bar(mid)
+        ..addRect(Rect.fromLTWH(0, mid - t * 2.5, t, t * 5))
+        ..addRect(Rect.fromLTWH(w - t, mid - t * 2.5, t, t * 5));
+    case 'dots_big':
+      final p = Path();
+      for (var x = t; x < w; x += t * 3.4) {
+        p.addOval(Rect.fromCircle(center: Offset(x, mid), radius: t));
+      }
+      return p;
+    case 'slashes':
+      final p = Path();
+      for (var x = 0.0; x + t * 2 < w; x += t * 2.4) {
+        p
+          ..moveTo(x + t, mid - t * 1.5)
+          ..lineTo(x + t * 2, mid - t * 1.5)
+          ..lineTo(x + t, mid + t * 1.5)
+          ..lineTo(x, mid + t * 1.5)
+          ..close();
+      }
+      return p;
+    case 'taper':
+      return Path()
+        ..moveTo(0, mid)
+        ..quadraticBezierTo(w / 2, mid - t * 2, w, mid)
+        ..quadraticBezierTo(w / 2, mid + t * 2, 0, mid)
+        ..close();
+    case 'squircle':
+      return Path()
+        ..moveTo(w / 2, 0)
+        ..cubicTo(w * 0.93, 0, w, h * 0.07, w, mid)
+        ..cubicTo(w, h * 0.93, w * 0.93, h, w / 2, h)
+        ..cubicTo(w * 0.07, h, 0, h * 0.93, 0, mid)
+        ..cubicTo(0, h * 0.07, w * 0.07, 0, w / 2, 0)
+        ..close();
+    case 'blob1':
+    case 'blob2':
+    case 'blob3':
+      final seed = int.parse(type.substring(4));
+      final points = [
+        for (var i = 0; i < 8; i++)
+          Offset.fromDirection(
+                  i * pi / 4, 0.36 + 0.14 * ((i * (seed * 2 + 1) + seed) % 4) / 3)
+              .scale(w, h) +
+              Offset(w / 2, h / 2)
+      ];
+      Offset half(int i) => (points[i % 8] + points[(i + 1) % 8]) / 2;
+      final p = Path()..moveTo(half(0).dx, half(0).dy);
+      for (var i = 1; i <= 8; i++) {
+        p.quadraticBezierTo(
+            points[i % 8].dx, points[i % 8].dy, half(i).dx, half(i).dy);
+      }
+      return p..close();
+    case 'capsule_v':
+      return round(Rect.fromLTWH(w * 0.22, 0, w * 0.56, h), w * 0.28);
+    case 'leaf_corner':
+      return Path()
+        ..addRRect(RRect.fromRectAndCorners(r,
+            topLeft: Radius.circular(w * 0.45),
+            bottomRight: Radius.circular(w * 0.45)));
+    case 'half_bottom':
+      return Path()
+        ..moveTo(0, 0)
+        ..lineTo(w, 0)
+        ..cubicTo(w, h * 1.33, 0, h * 1.33, 0, 0)
+        ..close();
+    case 'hex_tall':
+      return _polygon(s, [0.5, 0, 1, 0.22, 1, 0.78, 0.5, 1, 0, 0.78, 0, 0.22]);
+    case 'kite':
+      return _polygon(s, [0.5, 0, 1, 0.36, 0.5, 1, 0, 0.36]);
+    case 'gem':
+      return _polygon(s, [0.22, 0.08, 0.78, 0.08, 1, 0.36, 0.5, 0.96, 0, 0.36]);
+    case 'house_poly':
+      return _polygon(s, [0.5, 0, 1, 0.38, 1, 1, 0, 1, 0, 0.38]);
+    case 'star16':
+      return _radial(s, 16, 0.72);
+    case 'wavy_circle':
+      final p = Path();
+      for (var i = 0; i <= 120; i++) {
+        final a = i * pi / 60;
+        final k = 0.46 + 0.04 * cos(a * 12);
+        final x = w / 2 + cos(a) * k * w, y = h / 2 + sin(a) * k * h;
+        i == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
+      }
+      return p..close();
+    case 'petals':
+      var p = Path();
+      for (var i = 0; i < 6; i++) {
+        final a = i * pi / 3;
+        p = join(p, oval(0.5 + cos(a) * 0.27, 0.5 + sin(a) * 0.27, 0.23, 0.23));
+      }
+      return join(p, oval(0.5, 0.5, 0.2, 0.2));
+    case 'twinkle':
+      Path spark(double x, double y, double k) => Path()
+        ..moveTo(x * w, (y - k) * h)
+        ..quadraticBezierTo(x * w, y * h, (x + k) * w, y * h)
+        ..quadraticBezierTo(x * w, y * h, x * w, (y + k) * h)
+        ..quadraticBezierTo(x * w, y * h, (x - k) * w, y * h)
+        ..quadraticBezierTo(x * w, y * h, x * w, (y - k) * h)
+        ..close();
+      return spark(0.38, 0.6, 0.38)..addPath(spark(0.76, 0.24, 0.23), Offset.zero);
+    case 'arrow_curve':
+      return Path()
+        ..moveTo(0, h)
+        ..quadraticBezierTo(0, h * 0.2, w * 0.66, h * 0.2)
+        ..lineTo(w * 0.66, 0)
+        ..lineTo(w, h * 0.32)
+        ..lineTo(w * 0.66, h * 0.64)
+        ..lineTo(w * 0.66, h * 0.44)
+        ..quadraticBezierTo(w * 0.3, h * 0.44, 0, h)
+        ..close();
+    case 'arrow_tail':
+      return _polygon(s, [
+        0, 0.2, 0.16, 0.36, 0.62, 0.36, 0.62, 0.06, 1, 0.5, 0.62, 0.94, //
+        0.62, 0.64, 0.16, 0.64, 0, 0.8, 0.1, 0.5,
+      ]);
+    case 'arrow_triangle':
+      return _polygon(s, [0.1, 0, 1, 0.5, 0.1, 1, 0.34, 0.5]);
+    case 'arrow_double_up':
+      return _polygon(s, [0.5, 0, 1, 0.4, 0.82, 0.54, 0.5, 0.28, 0.18, 0.54, 0, 0.4])
+        ..addPath(
+            _polygon(s, [0.5, 0.44, 1, 0.84, 0.82, 0.98, 0.5, 0.72, 0.18, 0.98, 0, 0.84]),
+            Offset.zero);
+    case 'bubble_square':
+      return join(round(Rect.fromLTWH(0, 0, w, h * 0.78), w * 0.05),
+          _polygon(s, [0.38, 0.75, 0.62, 0.75, 0.5, 1]));
+    case 'bubble_right':
+      return join(round(Rect.fromLTWH(0, 0, w, h * 0.76), h * 0.2),
+          _polygon(s, [0.62, 0.7, 0.86, 0.7, 0.92, 1]));
+    case 'bubble_quote':
+      return join(
+          round(Rect.fromLTWH(0, h * 0.14, w, h * 0.66), h * 0.33),
+          join(oval(0.16, 0.16, 0.14, 0.14),
+              _polygon(s, [0.2, 0.7, 0.42, 0.76, 0.14, 1])));
+    case 'banner_slant':
+      return _polygon(s, [0.08, 0.15, 1, 0, 0.92, 0.85, 0, 1]);
+    case 'banner_fold':
+      return Path()
+        ..addRect(Rect.fromLTWH(w * 0.14, h * 0.1, w * 0.72, h * 0.62))
+        ..addPath(_polygon(s, [0, 0.28, 0.12, 0.28, 0.12, 0.9, 0, 0.9, 0.06, 0.59]), Offset.zero)
+        ..addPath(_polygon(s, [1, 0.28, 0.88, 0.28, 0.88, 0.9, 1, 0.9, 0.94, 0.59]), Offset.zero)
+        ..addPath(_polygon(s, [0.14, 0.75, 0.24, 0.75, 0.14, 0.9]), Offset.zero)
+        ..addPath(_polygon(s, [0.86, 0.75, 0.76, 0.75, 0.86, 0.9]), Offset.zero);
+    case 'banner_drop':
+      return _polygon(s, [0.16, 0, 0.84, 0, 0.84, 1, 0.5, 0.78, 0.16, 1]);
+    case 'banner_arch':
+      return Path()
+        ..moveTo(0, h * 0.34)
+        ..quadraticBezierTo(w / 2, -h * 0.14, w, h * 0.34)
+        ..lineTo(w, h * 0.84)
+        ..quadraticBezierTo(w / 2, h * 0.36, 0, h * 0.84)
+        ..close();
+    case 'bell':
+      return join(
+          Path()
+            ..moveTo(0, h * 0.78)
+            ..quadraticBezierTo(w * 0.18, h * 0.66, w * 0.18, h * 0.42)
+            ..cubicTo(w * 0.18, h * 0.02, w * 0.82, h * 0.02, w * 0.82, h * 0.42)
+            ..quadraticBezierTo(w * 0.82, h * 0.66, w, h * 0.78)
+            ..close(),
+          join(oval(0.5, 0.86, 0.13, 0.12), oval(0.5, 0.09, 0.08, 0.08)));
+    case 'bag':
+      return join(
+          _polygon(s, [0.12, 0.3, 0.88, 0.3, 1, 1, 0, 1]),
+          Path.combine(PathOperation.difference, oval(0.5, 0.3, 0.25, 0.29),
+              oval(0.5, 0.3, 0.16, 0.2)));
+    case 'gift':
+      return Path()
+        ..addRect(Rect.fromLTWH(0, h * 0.24, w * 0.44, h * 0.18))
+        ..addRect(Rect.fromLTWH(w * 0.56, h * 0.24, w * 0.44, h * 0.18))
+        ..addRect(Rect.fromLTWH(w * 0.07, h * 0.48, w * 0.37, h * 0.52))
+        ..addRect(Rect.fromLTWH(w * 0.56, h * 0.48, w * 0.37, h * 0.52))
+        ..addPath(oval(0.34, 0.13, 0.15, 0.1), Offset.zero)
+        ..addPath(oval(0.66, 0.13, 0.15, 0.1), Offset.zero);
+    case 'fire':
+      return Path()
+        ..moveTo(w * 0.5, 0)
+        ..cubicTo(w * 0.58, h * 0.24, w, h * 0.38, w * 0.9, h * 0.68)
+        ..cubicTo(w * 0.8, h * 1.1, w * 0.2, h * 1.1, w * 0.1, h * 0.68)
+        ..cubicTo(w * 0.04, h * 0.5, w * 0.16, h * 0.34, w * 0.28, h * 0.26)
+        ..cubicTo(w * 0.28, h * 0.42, w * 0.36, h * 0.48, w * 0.44, h * 0.5)
+        ..cubicTo(w * 0.34, h * 0.32, w * 0.4, h * 0.14, w * 0.5, 0)
+        ..close();
+    case 'music':
+      return join(
+          join(oval(0.24, 0.82, 0.2, 0.15), oval(0.76, 0.72, 0.2, 0.15)),
+          join(
+              _polygon(s, [0.34, 0.16, 0.44, 0.14, 0.44, 0.82, 0.34, 0.82]),
+              join(
+                  _polygon(s, [0.86, 0.06, 0.96, 0.04, 0.96, 0.72, 0.86, 0.72]),
+                  _polygon(s, [0.34, 0.16, 0.96, 0.02, 0.96, 0.22, 0.34, 0.36]))));
+    case 'star_circle':
+      return Path.combine(PathOperation.difference, Path()..addOval(r),
+          _radial(Size(w * 0.66, h * 0.63), 5, 0.44).shift(Offset(w * 0.17, h * 0.15)));
+    case 'ribbon_award':
+      return join(
+          join(oval(0.5, 0.36, 0.36, 0.36),
+              _polygon(s, [0.24, 0.6, 0.46, 0.68, 0.32, 1, 0.27, 0.86, 0.12, 0.9])),
+          _polygon(s, [0.76, 0.6, 0.54, 0.68, 0.68, 1, 0.73, 0.86, 0.88, 0.9]));
     default:
       return Path()..addRect(r);
   }
@@ -719,8 +963,18 @@ Future<String?> pickShape(BuildContext context) {
             height: MediaQuery.of(ctx).size.height * 0.75,
             child: Column(
               children: [
+                Row(children: [
+                  IconButton(
+                      tooltip: 'رجوع',
+                      onPressed: () => Navigator.pop(ctx),
+                      icon:
+                          const Icon(Icons.arrow_back, color: Colors.black)),
+                  const Text('الأشكال',
+                      style: TextStyle(
+                          color: Colors.black, fontWeight: FontWeight.bold)),
+                ]),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                   child: TextField(
                     style: const TextStyle(color: Colors.black),
                     onChanged: (v) => setSheet(() => query = v.trim()),
@@ -809,48 +1063,138 @@ const _frameNames = <String, String>{
   'notch': 'زوايا مقعرة',
   'stars': 'نجوم',
   'mourning': 'نعي',
+  'neon': 'نيون',
+  'neon_double': 'نيون مزدوج',
+  'grad_sunset': 'غروب متدرج',
+  'grad_ocean': 'بحر متدرج',
+  'grad_violet': 'بنفسج متدرج',
+  'grad_round': 'متدرج دائري',
+  'brackets': 'أقواس',
+  'offset': 'مزاح',
+  'sides': 'جانبان',
+  'corner_tri': 'مثلثات الأركان',
+  'corner_dots': 'نقاط الأركان',
+  'corner_blocks': 'مربعات الأركان',
+  'arch': 'محراب',
+  'hex_frame': 'سداسي',
+  'squircle_frame': 'مربع ناعم',
+  'phone': 'شاشة هاتف',
+  'window': 'نافذة',
+  'tape': 'شريط لاصق',
+  'ticket_frame': 'تذكرة',
+  'confetti': 'قصاصات احتفال',
+  'balloons': 'بالونات',
+  'crescent': 'هلال ونجوم',
+  'floral': 'ورود',
+  'leaves': 'أغصان',
+};
+
+// أقسام البراويز في نافذة الاختيار
+const frameGroups = <String, List<String>>{
+  'حديثة': [
+    'brackets', 'offset', 'sides', 'corner_blocks', 'corner_tri', 'phone', //
+    'window', 'squircle_frame', 'hex_frame', 'tape', 'corner_dots',
+  ],
+  'متدرجة ونيون': [
+    'neon', 'neon_double', 'grad_sunset', 'grad_ocean', 'grad_violet', //
+    'grad_round', 'gold', 'silver', 'copper',
+  ],
+  'كلاسيكية': [
+    'rect', 'rounded', 'circle', 'double', 'double_thin', 'triple', 'thin', //
+    'thick', 'inset', 'corners', 'corner_round', 'notch', 'shadow_box',
+  ],
+  'زخرفية': [
+    'ornament', 'arch', 'floral', 'leaves', 'scallop_frame', 'dashed', //
+    'dotted_frame', 'dash_dot_frame', 'zigzag_frame', 'wave_frame', 'wood',
+  ],
+  'مناسبات وإعلانات': [
+    'confetti', 'balloons', 'crescent', 'stars', 'polaroid', 'film', //
+    'stamp', 'ticket_frame', 'news', 'tab', 'sudan', 'mourning',
+  ],
 };
 
 Future<String?> pickFrame(BuildContext context) {
+  var section = frameGroups.keys.first;
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => SizedBox(
-      height: MediaQuery.of(ctx).size.height * 0.6,
-      child: GridView.count(
-        crossAxisCount: max(4, (MediaQuery.of(ctx).size.width / 90).floor()),
-        childAspectRatio: 0.82,
-        padding: const EdgeInsets.all(10),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        children: [
-          for (final e in _frameNames.entries)
-            InkWell(
-              onTap: () => Navigator.pop(ctx, e.key),
-              child: Column(
+    backgroundColor: const Color(0xFF151A22),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.5,
+          child: Column(children: [
+            Row(children: [
+              IconButton(
+                  tooltip: 'رجوع',
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: const Icon(Icons.arrow_back, color: Colors.white)),
+              const Text('البراويز',
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold)),
+            ]),
+            SizedBox(
+              height: 40,
+              child: ListView(
+                key: const ValueKey('frame-groups'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 children: [
-                  Expanded(
-                    child: FittedBox(
-                      child: Container(
-                        width: 200,
-                        height: 200,
-                        color: const Color(0xFFF1F2F7),
-                        padding: const EdgeInsets.all(8),
-                        child: CustomPaint(
-                          painter: FramePainter(
-                              e.key, const Color(0xFF232A4D), 16),
-                        ),
-                      ),
+                  for (final g in frameGroups.keys)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: ChoiceChip(
+                          label: Text(g),
+                          selected: section == g,
+                          onSelected: (_) => setSheet(() => section = g)),
                     ),
-                  ),
-                  Text(e.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10)),
                 ],
               ),
             ),
-        ],
+            Expanded(
+              child: GridView.count(
+                key: ValueKey(section),
+                crossAxisCount:
+                    max(4, (MediaQuery.of(ctx).size.width / 84).floor()),
+                childAspectRatio: 0.82,
+                padding: const EdgeInsets.all(10),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                children: [
+                  for (final id in frameGroups[section]!)
+                    InkWell(
+                      onTap: () => Navigator.pop(ctx, id),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: FittedBox(
+                              child: Container(
+                                width: 200,
+                                height: 200,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                    color: const Color(0xFFF4F5FA),
+                                    borderRadius: BorderRadius.circular(24)),
+                                child: CustomPaint(
+                                  painter: FramePainter(
+                                      id, const Color(0xFF3A2FA8), 12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(_frameNames[id]!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 10)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ]),
+        ),
       ),
     ),
   );
@@ -1142,6 +1486,205 @@ class FramePainter extends CustomPainter {
           canvas.drawPath(star.shift(Offset(0, y)), fill);
           canvas.drawPath(star.shift(Offset(size.width - t * 1.6, y)), fill);
         }
+      case 'neon':
+      case 'neon_double':
+        final round = RRect.fromRectAndRadius(
+            full.deflate(t * 1.2), Radius.circular(t * 2));
+        canvas.drawRRect(
+            round,
+            _stroke(color, t * 1.4)
+              ..maskFilter = MaskFilter.blur(BlurStyle.normal, t * 0.7));
+        canvas.drawRRect(round, _stroke(color, t / 2));
+        canvas.drawRRect(round, _stroke(Colors.white, t / 6));
+        if (type == 'neon_double') {
+          final inner = round.deflate(t * 1.6);
+          canvas.drawRRect(
+              inner,
+              _stroke(color, t * 0.8)
+                ..maskFilter = MaskFilter.blur(BlurStyle.normal, t * 0.4));
+          canvas.drawRRect(inner, _stroke(color, t / 4));
+        }
+      case 'grad_sunset':
+      case 'grad_ocean':
+      case 'grad_violet':
+      case 'grad_round':
+        final tones = switch (type) {
+          'grad_sunset' => const [0xFFFF512F, 0xFFF09819, 0xFFDD2476],
+          'grad_ocean' => const [0xFF00C6FF, 0xFF0072FF, 0xFF00F2A0],
+          'grad_violet' => const [0xFF7F00FF, 0xFFE100FF, 0xFF00D4FF],
+          _ => const [0xFFEC008C, 0xFFFFC107, 0xFF00BCD4],
+        };
+        paint.shader = LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [for (final c in tones) Color(c)]).createShader(full);
+        if (type == 'grad_round') {
+          canvas.drawOval(r, paint);
+        } else {
+          canvas.drawRRect(
+              RRect.fromRectAndRadius(r, Radius.circular(t * 1.6)), paint);
+        }
+      case 'brackets':
+        final len = size.height * 0.16;
+        final pen = _stroke(color, t * 0.8);
+        for (final (x, dx) in [(t / 2, 1.0), (size.width - t / 2, -1.0)]) {
+          canvas.drawPath(
+              Path()
+                ..moveTo(x + dx * len, t / 2)
+                ..lineTo(x, t / 2)
+                ..lineTo(x, size.height - t / 2)
+                ..lineTo(x + dx * len, size.height - t / 2),
+              pen);
+        }
+      case 'offset':
+        canvas.drawRect(Rect.fromLTRB(t * 2, t * 2, size.width, size.height),
+            _stroke(color.withOpacity(0.35), t * 0.7));
+        canvas.drawRect(
+            Rect.fromLTRB(0, 0, size.width - t * 2, size.height - t * 2)
+                .deflate(t * 0.35),
+            _stroke(color, t * 0.7));
+      case 'sides':
+        final fill = Paint()..color = color;
+        canvas.drawRect(Rect.fromLTWH(0, 0, t, size.height), fill);
+        canvas.drawRect(
+            Rect.fromLTWH(size.width - t, 0, t, size.height), fill);
+        canvas.drawRect(Rect.fromLTWH(t * 2, 0, t / 4, size.height), fill);
+        canvas.drawRect(
+            Rect.fromLTWH(size.width - t * 2.25, 0, t / 4, size.height), fill);
+      case 'corner_tri':
+      case 'corner_blocks':
+      case 'corner_dots':
+        final k = t * 3.4;
+        final fill = Paint()..color = color;
+        canvas.drawRect(full.deflate(t / 8), _stroke(color, t / 4));
+        for (final (c, dx, dy) in [
+          (full.topLeft, 1.0, 1.0),
+          (full.topRight, -1.0, 1.0),
+          (full.bottomLeft, 1.0, -1.0),
+          (full.bottomRight, -1.0, -1.0),
+        ]) {
+          if (type == 'corner_tri') {
+            canvas.drawPath(
+                Path()
+                  ..moveTo(c.dx, c.dy)
+                  ..lineTo(c.dx + dx * k, c.dy)
+                  ..lineTo(c.dx, c.dy + dy * k)
+                  ..close(),
+                fill);
+          } else if (type == 'corner_blocks') {
+            canvas.drawRect(
+                Rect.fromPoints(c, c + Offset(dx * t * 2, dy * t * 2)), fill);
+            canvas.drawRect(
+                Rect.fromPoints(c + Offset(dx * t * 2.3, dy * t * 2.3),
+                    c + Offset(dx * t * 3.3, dy * t * 3.3)),
+                fill);
+          } else {
+            for (var i = 0; i < 4; i++) {
+              for (var j = 0; j < 4 - i; j++) {
+                canvas.drawCircle(
+                    c + Offset(dx * (t * 0.9 + i * t), dy * (t * 0.9 + j * t)),
+                    t * 0.3,
+                    fill);
+              }
+            }
+          }
+        }
+      case 'arch':
+        for (final (inset, width) in [(t / 2, t * 0.7), (t * 1.8, t / 5)]) {
+          final q = full.deflate(inset);
+          final radius = q.width / 2;
+          canvas.drawPath(
+              Path()
+                ..moveTo(q.left, q.bottom)
+                ..lineTo(q.left, q.top + radius)
+                ..arcToPoint(Offset(q.right, q.top + radius),
+                    radius: Radius.circular(radius))
+                ..lineTo(q.right, q.bottom)
+                ..close(),
+              _stroke(color, width));
+        }
+      case 'hex_frame':
+        canvas.drawPath(shapePath('hex_flat', r.size, t).shift(r.topLeft), paint);
+      case 'squircle_frame':
+        canvas.drawPath(shapePath('squircle', r.size, t).shift(r.topLeft), paint);
+      case 'phone':
+        final body = RRect.fromRectAndRadius(r, Radius.circular(t * 3));
+        canvas.drawRRect(body, paint);
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromCenter(
+                    center: Offset(size.width / 2, t * 1.3),
+                    width: size.width * 0.3,
+                    height: t * 0.9),
+                Radius.circular(t)),
+            Paint()..color = color);
+      case 'window':
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(r, Radius.circular(t)),
+            _stroke(color, t / 2));
+        canvas.drawRect(
+            Rect.fromLTWH(t / 2, t / 2, size.width - t, t * 2),
+            Paint()..color = color);
+        for (final (i, c) in [0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840].indexed) {
+          canvas.drawCircle(Offset(t * 1.5 + i * t * 1.3, t * 1.5), t * 0.45,
+              Paint()..color = Color(c));
+        }
+      case 'tape':
+        canvas.drawRect(full.deflate(t), _stroke(Colors.white, t));
+        canvas.drawRect(full.deflate(t / 2), _stroke(color, t / 10));
+        for (final (x, y, a) in [
+          (t * 1.4, t * 1.4, -pi / 4),
+          (size.width - t * 1.4, t * 1.4, pi / 4),
+          (t * 1.4, size.height - t * 1.4, pi / 4),
+          (size.width - t * 1.4, size.height - t * 1.4, -pi / 4),
+        ]) {
+          canvas
+            ..save()
+            ..translate(x, y)
+            ..rotate(a)
+            ..drawRect(
+                Rect.fromCenter(
+                    center: Offset.zero, width: t * 4.5, height: t * 1.4),
+                Paint()..color = color.withOpacity(0.55))
+            ..restore();
+        }
+      case 'ticket_frame':
+        var path = Path()..addRect(r);
+        for (final c in [
+          r.topLeft,
+          r.topRight,
+          r.bottomLeft,
+          r.bottomRight,
+          r.centerLeft,
+          r.centerRight,
+        ]) {
+          path = Path.combine(PathOperation.difference, path,
+              Path()..addOval(Rect.fromCircle(center: c, radius: t * 1.5)));
+        }
+        canvas.drawPath(path, _stroke(color, t / 2));
+      case 'confetti':
+      case 'balloons':
+      case 'floral':
+      case 'leaves':
+        _scatter(canvas, size, t);
+      case 'crescent':
+        canvas.drawRect(full.deflate(t), _stroke(color, t / 4));
+        final fill = Paint()..color = color;
+        final moon = Path.combine(
+            PathOperation.difference,
+            Path()
+              ..addOval(Rect.fromCircle(
+                  center: Offset(t * 3, t * 3), radius: t * 2.4)),
+            Path()
+              ..addOval(Rect.fromCircle(
+                  center: Offset(t * 4, t * 2.3), radius: t * 2)));
+        canvas.drawPath(moon, fill);
+        final star = _radial(Size(t * 1.4, t * 1.4), 5, 0.44);
+        for (var x = t * 6; x < size.width - t; x += t * 3.2) {
+          canvas.drawPath(star.shift(Offset(x, t * 0.3)), fill);
+          canvas.drawPath(
+              star.shift(Offset(size.width - x, size.height - t * 1.7)), fill);
+        }
       case 'mourning':
         canvas.drawRect(r, _stroke(Colors.black, t));
         canvas.drawPath(
@@ -1155,6 +1698,62 @@ class FramePainter extends CustomPainter {
         );
       default:
         canvas.drawRect(r, paint);
+    }
+  }
+
+  // زينة موزعة حول الأطراف
+  void _scatter(Canvas canvas, Size size, double t) {
+    final rect = (Offset.zero & size).deflate(t * 1.3);
+    const party = [0xFFE91E63, 0xFFFFC107, 0xFF00BCD4, 0xFF7C4DFF, 0xFF4CAF50];
+    if (type == 'floral' || type == 'leaves') {
+      canvas.drawRect(rect, _stroke(color.withOpacity(0.7), t / 6));
+    }
+    for (final m in (Path()..addRect(rect)).computeMetrics()) {
+      final step = t * (type == 'confetti' ? 1.6 : 3.4);
+      var i = 0;
+      for (var d = step / 2; d < m.length; d += step, i++) {
+        final at = m.getTangentForOffset(d)!.position;
+        final turn = (i * 37 % 100) / 100 * pi * 2;
+        canvas
+          ..save()
+          ..translate(at.dx + sin(i * 2.3) * t * 0.5,
+              at.dy + cos(i * 1.7) * t * 0.5)
+          ..rotate(turn);
+        final tone = Paint()..color = Color(party[i % party.length]);
+        switch (type) {
+          case 'confetti':
+            i.isEven
+                ? canvas.drawRect(
+                    Rect.fromCenter(
+                        center: Offset.zero, width: t * 0.9, height: t * 0.35),
+                    tone)
+                : canvas.drawCircle(Offset.zero, t * 0.28, tone);
+          case 'balloons':
+            canvas.rotate(-turn);
+            canvas.drawOval(
+                Rect.fromCenter(
+                    center: Offset.zero, width: t * 1.5, height: t * 1.9),
+                tone);
+            canvas.drawLine(Offset(0, t * 0.95), Offset(t * 0.25, t * 1.9),
+                _stroke(Colors.black45, t / 12));
+          case 'floral':
+            for (var k = 0; k < 5; k++) {
+              canvas.drawCircle(
+                  Offset.fromDirection(k * pi * 2 / 5, t * 0.55),
+                  t * 0.45,
+                  Paint()..color = color);
+            }
+            canvas.drawCircle(
+                Offset.zero, t * 0.35, Paint()..color = const Color(0xFFFFD54F));
+          default:
+            final leaf = Path()
+              ..moveTo(-t, 0)
+              ..quadraticBezierTo(0, -t * 0.9, t, 0)
+              ..quadraticBezierTo(0, t * 0.9, -t, 0);
+            canvas.drawPath(leaf, Paint()..color = color);
+        }
+        canvas.restore();
+      }
     }
   }
 

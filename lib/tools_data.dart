@@ -69,6 +69,18 @@ const gradients = <List<int>>[
   [0xFF0F2027, 0xFF2C5364],
   [0xFFEC008C, 0xFFFC6767],
   [0xFFBF953F, 0xFFFCF6BA],
+  [0xFFFF9A9E, 0xFFFAD0C4],
+  [0xFFA18CD1, 0xFFFBC2EB],
+  [0xFF00C6FF, 0xFF0072FF],
+  [0xFF232526, 0xFF414345],
+  [0xFFF7971E, 0xFFFFD200],
+  [0xFF7F00FF, 0xFFE100FF],
+  [0xFF134E5E, 0xFF71B280],
+  [0xFFED213A, 0xFF93291E],
+  [0xFFFDFBFB, 0xFFEBEDEE],
+  [0xFF0F0C29, 0xFF302B63, 0xFF24243E],
+  [0xFFFC466B, 0xFF3F5EFB],
+  [0xFF00B4DB, 0xFF83A4D4, 0xFFF5F7FA],
 ];
 
 const patterns = <String, String>{
@@ -77,6 +89,12 @@ const patterns = <String, String>{
   'dots': 'نقاط',
   'stripes': 'خطوط',
   'rays': 'أشعة إعلانية',
+  'grid': 'مربعات',
+  'waves': 'أمواج',
+  'circles': 'دوائر',
+  'confetti': 'قصاصات',
+  'hex': 'خلايا',
+  'corners': 'أقواس الأركان',
 };
 
 const shapes = <String, String>{

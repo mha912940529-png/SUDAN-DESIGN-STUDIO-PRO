@@ -276,6 +276,10 @@ const _iconGroups = <String, (Color, Map<String, IconData>)>{
       'العالم': Icons.public,
       'كاميرا': Icons.photo_camera,
       'ميكروفون': Icons.mic,
+      'فيديو': Icons.videocam,
+      'راديو': Icons.radio,
+      'تلفزيون': Icons.tv,
+      'إرسال': Icons.send,
     }
   ),
   'رياضة': (
@@ -289,6 +293,10 @@ const _iconGroups = <String, (Color, Map<String, IconData>)>{
       'سباحة': Icons.pool,
       'كرة طائرة': Icons.sports_volleyball,
       'لياقة': Icons.fitness_center,
+      'دراجة': Icons.directions_bike,
+      'ملاكمة': Icons.sports_mma,
+      'يد': Icons.sports_handball,
+      'صفارة': Icons.sports,
     }
   ),
   'اقتصاد': (
@@ -302,6 +310,10 @@ const _iconGroups = <String, (Color, Map<String, IconData>)>{
       'نسب': Icons.pie_chart,
       'أعمدة بيانية': Icons.bar_chart,
       'ادخار': Icons.savings,
+      'متجر': Icons.store,
+      'بطاقة': Icons.credit_card,
+      'مصنع': Icons.factory,
+      'زراعة': Icons.agriculture,
     }
   ),
   'تعليم وصحة': (
@@ -315,6 +327,10 @@ const _iconGroups = <String, (Color, Map<String, IconData>)>{
       'علوم': Icons.science,
       'لقاح': Icons.vaccines,
       'قلم': Icons.edit,
+      'تخرج': Icons.workspace_premium,
+      'حاسبة': Icons.calculate,
+      'صحة نفسية': Icons.spa,
+      'تبرع': Icons.volunteer_activism,
     }
   ),
   'مواصلات وطقس': (
@@ -328,6 +344,10 @@ const _iconGroups = <String, (Color, Map<String, IconData>)>{
       'سحاب': Icons.cloud,
       'مطر': Icons.water_drop,
       'عاصفة': Icons.thunderstorm,
+      'قطار': Icons.train,
+      'سفينة': Icons.directions_boat,
+      'ليل': Icons.nightlight,
+      'حرارة': Icons.thermostat,
     }
   ),
 };
@@ -344,6 +364,12 @@ final stockElements = <String, List<StockItem>>{
     _badge('خاص', 'shield', _navy, 1),
     _badge('عرض', 'burst24', _red, 1),
     _badge('شكر وتقدير', 'ribbon', _darkGold, 3),
+    _badge('بث مباشر', 'banner_slant', _red, 3),
+    _badge('تغطية خاصة', 'hex_flat', _navy, 3.2),
+    _badge('الآن', 'squircle', _orange, 1),
+    _badge('مؤكد', 'star_circle', _green, 1, 'وسام مؤكد'),
+    _badge('قريباً', 'banner_arch', _teal, 2.6),
+    _badge('مجاناً', 'wavy_circle', _purple, 1),
   ],
   'أشرطة العناوين': [
     for (final (i, t) in [
@@ -365,6 +391,12 @@ final stockElements = <String, List<StockItem>>{
     _stamp('نسخة أصلية', _navy),
     _stamp('مجاز', _blue),
     _stamp('منتهي', _ink),
+    _stamp('مدفوع', _green),
+    _stamp('مرفوض', _red),
+    _stamp('عرض خاص', _orange),
+    _stamp('أصلي', _darkGold),
+    _stamp('هام جداً', _red),
+    _stamp('تمت المراجعة', _purple),
   ],
   'فقاعات وتعليقات': [
     for (final (name, shape, color) in const [
@@ -375,6 +407,9 @@ final stockElements = <String, List<StockItem>>{
       ('تفكير', 'bubble_thought', _teal),
       ('صيحة', 'bubble_burst', _red),
       ('سحابة', 'cloud', _navy),
+      ('فقاعة مربعة', 'bubble_square', _blue),
+      ('فقاعة يمين', 'bubble_right', _green),
+      ('فقاعة اقتباس', 'bubble_quote', _purple),
     ])
       _shape(name, shape, color, Color.lerp(color, Colors.white, 0.35)!, 1.4),
   ],
@@ -389,6 +424,11 @@ final stockElements = <String, List<StockItem>>{
       ('شمس', 'sun'),
       ('ختم مسنن', 'seal'),
       ('تاج', 'crown'),
+      ('نجمة 16', 'star16'),
+      ('لمعتان', 'twinkle'),
+      ('بتلات', 'petals'),
+      ('وسام', 'ribbon_award'),
+      ('جوهرة', 'gem'),
     ])
       _shape(name, shape, const Color(0xFFF6E27A), _darkGold),
   ],
@@ -402,6 +442,10 @@ final stockElements = <String, List<StockItem>>{
       ('سهم خماسي', 'arrow_pentagon'),
       ('شيفرون', 'chevrons'),
       ('شيفرون ثلاثي', 'chevrons3'),
+      ('سهم مقوس', 'arrow_curve'),
+      ('سهم بذيل', 'arrow_tail'),
+      ('رأس سهم', 'arrow_triangle'),
+      ('صعود مزدوج', 'arrow_double_up'),
     ])
       _shape(name, shape, _red, const Color(0xFF7F0000), 1.6),
   ],
@@ -413,10 +457,15 @@ final stockElements = <String, List<StockItem>>{
       _divider(name, i, _ink),
     _divider('فاصل ذهبي', 0, _gold),
     _divider('موجة زرقاء', 3, _blue),
+    _divider('فاصل أحمر', 4, _red),
+    _divider('فاصل أخضر', 2, _green),
+    _divider('حلقة ذهبية', 1, _gold),
+    _divider('انسيابي ذهبي', 5, _gold),
   ],
   'زوايا': [
     for (var i = 0; i < 4; i++) cornerOrnament(i, _ink),
     for (var i = 0; i < 4; i++) cornerOrnament(i, _gold),
+    for (var i = 0; i < 4; i++) cornerOrnament(i, _blue),
   ],
   'إطارات صور': [
     _frame('إطار دائري', 0, _ink),
@@ -425,6 +474,34 @@ final stockElements = <String, List<StockItem>>{
     _frame('إطار مزدوج', 3, _ink),
     _frame('إطار ذهبي', 3, _gold),
     _frame('بولارويد', 4, const Color(0xFFF5F0E1)),
+    _frame('دائرة حمراء', 0, _red),
+    _frame('إطار أخضر', 2, _green),
+    _frame('مزدوج أزرق', 3, _blue),
+    _frame('دائرتان', 1, _ink),
+  ],
+  'أسعار وعروض': [
+    _badge('خصم ٥٠٪', 'burst', _red, 1),
+    _badge('خصم ٢٥٪', 'seal', _orange, 1),
+    _badge('تخفيضات', 'ribbon_ends', _red, 3),
+    _badge('السعر', 'tag', _blue, 2.4),
+    _badge('توصيل مجاني', 'pill', _green, 3.2),
+    _badge('الكمية محدودة', 'banner_wave', _purple, 3.4),
+    _badge('اطلب الآن', 'chevron', _orange, 3),
+    _badge('هدية', 'burst24', _teal, 1),
+  ],
+  'سوشيال': [
+    _badge('تابعنا', 'pill', _blue, 2.8),
+    _badge('اشترك', 'pill', _red, 2.8),
+    _badge('شارك', 'bubble', _green, 1.8),
+    _badge('اسحب للأعلى', 'banner_arch', _purple, 2.6),
+    _badge('رأيك؟', 'bubble_thought', _teal, 1.4),
+    _badge('سؤال اليوم', 'bubble_square', _navy, 1.8),
+    _icon('إعجاب', Icons.thumb_up, _blue),
+    _icon('تعليق', Icons.mode_comment, _teal),
+    _icon('حفظ', Icons.bookmark, _orange),
+    _icon('تنبيه', Icons.notifications_active, _red),
+    _icon('رابط', Icons.link, _purple),
+    _icon('تشغيل', Icons.play_arrow, _red),
   ],
   for (final g in _iconGroups.entries)
     g.key: [

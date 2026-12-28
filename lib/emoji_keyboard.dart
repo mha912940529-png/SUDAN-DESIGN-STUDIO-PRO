@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // كل عنصر: الإيموجي ثم كلمات البحث، مفصولة بـ ;
 const _data = <String, String>{
@@ -43,6 +44,23 @@ const _data = <String, String>{
       '🐐 ماعز;🐎 حصان;🦁 اسد;🕊️ حمامه سلام;🚗 سياره;🚌 باص;🛺 ركشه;🏍️ موتر;'
       '🚜 جرار;✈️ طائره سفر;🚢 سفينه;🏠 بيت منزل;🏨 فندق;🗺️ خريطه;🌍 ارض افريقيا;'
       '⚽ كره قدم;🏀 سله;🏋️ رياضه',
+  'إيماءات ومشاعر': '🤭 ضحكه خفيه;🫢 مفاجاه;🫡 تحيه احترام;🤨 استغراب;😐 محايد;😶 صامت;🙄 ملل;😬 توتر;'
+      '🤥 كذب;😪 نعاس;🤧 عطاس;🥴 دوخه;😵 دوار;🤠 قبعه;🥸 تنكر;😈 شرير;👻 شبح;💀 جمجمه;'
+      '🤖 روبوت;👽 فضائي;💩 ظريف;🙈 لا ارى;🙉 لا اسمع;🙊 لا اتكلم;😺 قط سعيد;😻 قط حب;'
+      '🫶 قلب يدين;🤌 اشاره;🤙 اتصل;👊 لكمه;🤜 قبضه;🙌 فرح;👐 ايدي;🫵 انت',
+  'إعلام وصحافة': '📰 صحيفه;🗞️ جرائد;🎙️ مايك استوديو;📡 بث قمر;🎬 تصوير;📸 صوره فلاش;🔴 مباشر;'
+      '🗣️ متحدث;💬 تعليق;💭 تفكير;🗯️ غضب;📋 لوحه;🗂️ ملفات;📁 مجلد;📑 فهرس;🔖 علامه;'
+      '🖋️ ريشه;✒️ قلم حبر;🖍️ تلوين;🔍 بحث;🔎 تدقيق;📌 دبوس;📎 مشبك;🧾 ايصال;⚖️ عدل ميزان;'
+      '🏛️ برلمان حكومه;🗳️ انتخابات;🤳 سيلفي;🎞️ فيلم;📻 راديو;⏺️ تسجيل;▶️ تشغيل;⏸️ ايقاف',
+  'أشكال ورموز': '⬛ مربع اسود;⬜ مربع ابيض;🟥 مربع احمر;🟧 برتقالي;🟨 اصفر;🟩 اخضر;🟦 ازرق;🟪 بنفسجي;'
+      '🔺 مثلث;🔻 مثلث مقلوب;🔶 معين برتقالي;🔷 معين ازرق;⚫ دائره سوداء;⚪ دائره بيضاء;🟡 دائره صفراء;'
+      '🟣 دائره بنفسجيه;✔️ علامه صح;✖️ ضرب;➕ زائد;➖ ناقص;➗ قسمه;♾️ لانهايه;💲 دولار;'
+      '↗️ صعود;↘️ هبوط;🔄 تحديث;🔁 تكرار;⤴️ منعطف;⤵️ نزول;🔜 قريبا;🔛 تشغيل;🆗 موافق;🆘 نجده;'
+      '1️⃣ واحد;2️⃣ اثنان;3️⃣ ثلاثه;4️⃣ اربعه;5️⃣ خمسه;#️⃣ وسم;*️⃣ نجمه',
+  'أدوات ومهن': '🛠️ ادوات;🪛 مفك;🪚 منشار;🧰 صندوق عده;🧱 طوب بناء;🏗️ رافعه;🚧 اشغال;⛑️ خوذه;'
+      '🧹 نظافه;🧺 غسيل;🧴 عنايه;💈 حلاق;💇 قص شعر;💅 تجميل;💄 مكياج;👗 فستان;👔 قميص;'
+      '🧵 خياطه;🪡 ابره;🛋️ اثاث;🛏️ سرير;🚿 سباكه;🔌 كهرباء;🔋 بطاريه;💾 حفظ;🖥️ شاشه;'
+      '⌚ ساعه;🎧 سماعه;🖼️ لوحه;🎨 رسم الوان;🖌️ فرشاه;📏 مسطره',
   'أعلام': '🇸🇩 السودان;🇪🇬 مصر;🇸🇦 السعوديه;🇦🇪 الامارات;🇶🇦 قطر;🇰🇼 الكويت;'
       '🇴🇲 عمان;🇧🇭 البحرين;🇾🇪 اليمن;🇯🇴 الاردن;🇵🇸 فلسطين;🇱🇧 لبنان;'
       '🇸🇾 سوريا;🇮🇶 العراق;🇱🇾 ليبيا;🇹🇳 تونس;🇩🇿 الجزائر;🇲🇦 المغرب;'
@@ -55,9 +73,15 @@ String _normalize(String s) => s
     .replaceAll('ى', 'ي')
     .trim();
 
+const _recentKey = 'recent_emoji';
+const _recent = 'الأحدث';
+
+int get emojiCount => _data.values.fold(0, (n, v) => n + v.split(';').length);
+
 Future<String?> pickEmoji(BuildContext context) => showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: const Color(0xFF151A22),
       builder: (_) => const EmojiKeyboard(),
     );
 
@@ -71,6 +95,24 @@ class EmojiKeyboard extends StatefulWidget {
 class _EmojiKeyboardState extends State<EmojiKeyboard> {
   String _category = _data.keys.first;
   String _query = '';
+  List<String> _used = [];
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) {
+        setState(() => _used = prefs.getStringList(_recentKey) ?? []);
+      }
+    });
+  }
+
+  Future<void> _choose(String emoji) async {
+    Navigator.pop(context, emoji);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+        _recentKey, [emoji, ..._used.where((e) => e != emoji)].take(28).toList());
+  }
 
   List<(String, String)> _items(String category) => [
         for (final item in _data[category]!.split(';'))
@@ -82,12 +124,38 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
 
   List<String> get _visible {
     final q = _normalize(_query);
-    if (q.isEmpty) return [for (final e in _items(_category)) e.$1];
+    if (q.isEmpty) {
+      return _category == _recent
+          ? _used
+          : [for (final e in _items(_category)) e.$1];
+    }
     return {
       for (final c in _data.keys)
         for (final e in _items(c))
           if (_normalize('${e.$2} $c').contains(q)) e.$1,
     }.toList();
+  }
+
+  Widget _tab(String name, String icon) {
+    final on = _query.isEmpty && name == _category;
+    return Tooltip(
+      message: name,
+      child: InkWell(
+        key: ValueKey('emoji-tab-$name'),
+        onTap: () => setState(() => _category = name),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 42,
+          height: 40,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: on ? const Color(0xFF1E6BFF) : const Color(0xFF1D2540),
+              borderRadius: BorderRadius.circular(12)),
+          child: Text(icon, style: const TextStyle(fontSize: 20)),
+        ),
+      ),
+    );
   }
 
   @override
@@ -96,56 +164,86 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
     final list = _visible;
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: SizedBox(
-        height: media.size.height * 0.45,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: TextField(
-                onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'ابحث: قلب، مطعم، السودان...',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-            ),
-            Expanded(
-              child: list.isEmpty
-                  ? const Center(child: Text('لا توجد نتائج'))
-                  : GridView.count(
-                      crossAxisCount: 7,
-                      children: [
-                        for (final e in list)
-                          InkWell(
-                            onTap: () => Navigator.pop(context, e),
-                            child: Center(
-                              child: Text(e,
-                                  style: const TextStyle(fontSize: 28)),
-                            ),
-                          ),
-                      ],
-                    ),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final c in _data.keys)
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: ChoiceChip(
-                        label: Text('${_items(c).first.$1} $c'),
-                        selected: _query.isEmpty && c == _category,
-                        onSelected: (_) => setState(() => _category = c),
+      child: SafeArea(
+        child: SizedBox(
+          height: media.size.height * 0.5,
+          child: Column(
+            children: [
+              Row(children: [
+                IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back, color: Colors.white)),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 10, 6),
+                    child: TextField(
+                      onChanged: (v) => setState(() => _query = v),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search, color: Colors.white54),
+                        hintText: 'ابحث: قلب، مطعم، السودان...',
+                        hintStyle: TextStyle(color: Colors.white38),
+                        border: OutlineInputBorder(),
+                        isDense: true,
                       ),
                     ),
-                ],
+                  ),
+                ),
+              ]),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  key: const ValueKey('emoji-tabs'),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  children: [
+                    _tab(_recent, '🕘'),
+                    for (final c in _data.keys) _tab(c, _items(c).first.$1),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(
+                    _query.isEmpty
+                        ? '$_category • ${list.length}'
+                        : 'نتائج البحث • ${list.length}',
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 12)),
+              ),
+              Expanded(
+                child: list.isEmpty
+                    ? Center(
+                        child: Text(
+                            _query.isEmpty
+                                ? 'ما تستخدمه يظهر هنا'
+                                : 'لا توجد نتائج',
+                            style: const TextStyle(color: Colors.white54)))
+                    : GridView.count(
+                        crossAxisCount: 6,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        mainAxisSpacing: 6,
+                        crossAxisSpacing: 6,
+                        children: [
+                          for (final e in list)
+                            Material(
+                              color: const Color(0xFF1D2540),
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => _choose(e),
+                                child: Center(
+                                  child: Text(e,
+                                      style: const TextStyle(fontSize: 28)),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -13,8 +13,11 @@ import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
 import 'element_library.dart';
-import 'color_studio.dart';
 import 'contour.dart';
+import 'shadow.dart';
+import 'story/controls.dart';
+import 'story/cutout.dart';
+import 'story/sizes.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
 import 'newspaper_painters.dart' show FlowPainter;
@@ -78,6 +81,9 @@ class Project {
     this.pattern = 'none',
     this.image,
     this.thumb,
+    this.px,
+    this.blur = 0,
+    this.dim = 0,
   });
 
   factory Project.blank(String studio, CanvasSize s) {
@@ -107,12 +113,15 @@ class Project {
         pattern: j['pattern'] as String,
         image: j['image'] as String?,
         thumb: j['thumb'] as String?,
+        px: j['px'] as int?,
+        blur: ((j['blur'] ?? 0) as num).toDouble(),
+        dim: ((j['dim'] ?? 0) as num).toDouble(),
       );
 
   final String id;
   String name;
-  final double w;
-  final double h;
+  double w;
+  double h;
   final List<Layer> layers;
   DateTime updated;
   int color;
@@ -120,6 +129,9 @@ class Project {
   String pattern;
   String? image;
   String? thumb;
+  // طول الضلع الأكبر بالبكسل عند التصدير
+  int? px;
+  double blur, dim;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -133,6 +145,9 @@ class Project {
         'pattern': pattern,
         'image': image,
         'thumb': thumb,
+        'px': px,
+        'blur': blur,
+        'dim': dim,
       };
 }
 
@@ -157,6 +172,20 @@ class _EditorScreenState extends State<EditorScreen> {
   DateTime _lastTime = DateTime.now();
 
   Project get p => widget.project;
+
+  // اللوحة المفتوحة أسفل الشاشة، و null يعني شريط الأدوات
+  String? _panel;
+  String _adjustTab = 'الحجم';
+  String? _effect;
+  String _backgroundTab = '';
+  double _step = 10;
+  Offset _from = Offset.zero;
+  double _fromScale = 1, _fromSize = 1, _fromAngle = 0;
+
+  void _open(String? panel) => setState(() {
+        _panel = panel;
+        _backgroundTab = '';
+      });
 
   String _snapshot() => jsonEncode(p.toJson());
 
@@ -190,6 +219,11 @@ class _EditorScreenState extends State<EditorScreen> {
       p.gradient = old.gradient;
       p.pattern = old.pattern;
       p.image = old.image;
+      p.w = old.w;
+      p.h = old.h;
+      p.px = old.px;
+      p.blur = old.blur;
+      p.dim = old.dim;
       _selected = null;
       _lastTag = null;
       _dirty = true;
@@ -276,7 +310,9 @@ class _EditorScreenState extends State<EditorScreen> {
       if (kind == 'png0') setState(() => _clear = true);
       final Uint8List png;
       try {
-        png = await _capture(3);
+        png = await _capture(p.px == null
+            ? 3
+            : (p.px! / max(p.w, p.h)).clamp(1, 5).toDouble());
       } finally {
         if (mounted) setState(() => _clear = false);
       }
@@ -376,64 +412,6 @@ class _EditorScreenState extends State<EditorScreen> {
     });
   }
 
-  Future<int?> _pickColor() => pickColorStudio(context);
-
-  Future<void> _color() async {
-    final c = await _pickColor();
-    if (c != null) _change(() => _selected?.data['color'] = c);
-  }
-
-  Future<void> _background() async {
-    final kind = await _pick({
-      'شفافة (PNG)': 'transparent',
-      'لون': 'color',
-      'تدرج': 'gradient',
-      'نمط': 'pattern',
-      'صورة من المعرض': 'gallery',
-      'صورة من رابط': 'url',
-      'إزالة صورة الخلفية': 'clear',
-    });
-    try {
-      if (kind == 'transparent') {
-        _change(() {
-          p.color = 0x00000000;
-          p.gradient = -1;
-          p.pattern = 'none';
-          p.image = null;
-        });
-      } else if (kind == 'color') {
-        final c = await _pickColor();
-        if (c != null) {
-          _change(() {
-            p.color = c;
-            p.gradient = -1;
-          });
-        }
-      } else if (kind == 'gradient') {
-        final g = await _pick({
-          for (var i = 0; i < gradients.length; i++) 'تدرج ${i + 1}': i,
-        });
-        if (g != null) _change(() => p.gradient = g);
-      } else if (kind == 'pattern') {
-        final v = await _pick({for (final e in patterns.entries) e.value: e.key});
-        if (v != null) _change(() => p.pattern = v);
-      } else if (kind == 'gallery') {
-        final path = await BackgroundManager.fromGallery();
-        if (path != null) _change(() => p.image = path);
-      } else if (kind == 'url') {
-        final url = await _ask('رابط الصورة');
-        if (url != null && url.isNotEmpty) {
-          final path = await BackgroundManager.fromUrl(url);
-          if (mounted) _change(() => p.image = path);
-        }
-      } else if (kind == 'clear') {
-        _change(() => p.image = null);
-      }
-    } catch (e) {
-      _message('$e');
-    }
-  }
-
   Future<void> _font() async {
     final current = _selected?.font;
     final f = await showModalBottomSheet<String>(
@@ -458,104 +436,6 @@ class _EditorScreenState extends State<EditorScreen> {
     if (f != null) _change(() => _selected?.data['font'] = f);
   }
 
-  Future<void> _weight() async {
-    final w = await _pick({
-      'رفيع': 300,
-      'وسط': 500,
-      'سميك': 700,
-      'سميك جداً': 900,
-    });
-    if (w != null) _change(() => _selected?.data['weight'] = w);
-  }
-
-  void _effects() {
-    const names = {
-      'stroke': 'حدود',
-      'shadow': 'ظل',
-      'bg': 'خلفية',
-      'gradient': 'تدرج',
-      'threeD': 'ثلاثي الأبعاد',
-      'wrap': 'التفاف النص حول الصور',
-    };
-    final layer = _selected!;
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => ListView(
-          shrinkWrap: true,
-          children: [
-            for (final e in names.entries)
-              SwitchListTile(
-                title: Text(e.value),
-                value: layer.flag(e.key),
-                onChanged: (v) {
-                  _change(() => layer.data[e.key] = v);
-                  setSheet(() {});
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _adjust() {
-    final layer = _selected!;
-    showModalBottomSheet<void>(
-      context: context,
-      barrierColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          Widget slider(String label, String key, double min, double max) {
-            return Row(
-              children: [
-                SizedBox(width: 70, child: Text(label)),
-                Expanded(
-                  child: Slider(
-                    min: min,
-                    max: max,
-                    value: layer.number(key).clamp(min, max).toDouble(),
-                    onChanged: (v) {
-                      _change(() => layer.data[key] = v,
-                          tag: '$key${layer.id}');
-                      setSheet(() {});
-                    },
-                  ),
-                ),
-              ],
-            );
-          }
-
-          return Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                slider('الحجم', 'scale', 0.2, 5),
-                slider('الدوران', 'rotation', -pi, pi),
-                slider('الشفافية', 'opacity', 0.05, 1),
-                slider('العرض', 'w', 40, p.w),
-                if (layer.type != 'text') slider('الارتفاع', 'h', 20, p.h),
-                if (layer.type == 'shape' || layer.type == 'frame')
-                  slider('السمك', 'thickness', 1, 40),
-                if (layer.type == 'shape')
-                  SwitchListTile(
-                    title: const Text('تعبئة'),
-                    value: layer.flag('filled'),
-                    onChanged: (v) {
-                      _change(() => layer.data['filled'] = v);
-                      setSheet(() {});
-                    },
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   void _move(int step) {
     final i = p.layers.indexOf(_selected!);
     final j = i + step;
@@ -566,21 +446,37 @@ class _EditorScreenState extends State<EditorScreen> {
     });
   }
 
+  Color? _tint(Layer l) =>
+      l.data['tint'] == null ? null : Color(l.data['tint'] as int);
+
+  List<Color>? _blend(Layer l) => l.data['blend'] == null
+      ? null
+      : [for (final c in l.data['blend'] as List) Color(c as int)];
+
+  static Gradient _linear(List<Color> colors, double degrees) {
+    final a = degrees * pi / 180;
+    return LinearGradient(
+        begin: Alignment(-cos(a), -sin(a)),
+        end: Alignment(cos(a), sin(a)),
+        colors: colors);
+  }
+
   Widget _content(Layer l) {
     final w = l.number('w');
     final h = l.number('h');
     final color = Color(l.color);
+    Widget child;
     switch (l.type) {
       case 'text':
         return _text(l, w);
       case 'emoji':
-        return SizedBox(
+        child = SizedBox(
           width: w,
           height: h,
           child: FittedBox(child: Text(l.value)),
         );
       case 'image':
-        return Image.file(
+        child = Image.file(
           File(l.value),
           width: w,
           height: h,
@@ -588,18 +484,54 @@ class _EditorScreenState extends State<EditorScreen> {
           errorBuilder: (_, __, ___) =>
               SizedBox(width: w, height: h, child: const Icon(Icons.broken_image)),
         );
+        final radius = ((l.data['radius'] ?? 0) as num).toDouble();
+        if (radius > 0) {
+          child = ClipRRect(
+              borderRadius: BorderRadius.circular(min(w, h) / 2 * radius),
+              child: child);
+        }
       case 'frame':
-        return CustomPaint(
+        child = CustomPaint(
           size: Size(w, h),
           painter: FramePainter(l.value, color, l.number('thickness')),
         );
       default:
-        return CustomPaint(
+        child = CustomPaint(
           size: Size(w, h),
           painter: ShapePainter(
               l.value, color, l.flag('filled'), l.number('thickness')),
         );
     }
+    final blend = _blend(l);
+    if (blend != null && (l.type == 'shape' || l.type == 'frame')) {
+      child = ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => _linear(blend, 45).createShader(r),
+        child: child,
+      );
+    }
+    final tint = _tint(l);
+    if (tint != null) {
+      child = ColorFiltered(
+        colorFilter:
+            ColorFilter.mode(tint.withOpacity(0.55), BlendMode.srcATop),
+        child: child,
+      );
+    }
+    return child;
+  }
+
+  // العنصر كما يظهر: قلبه وظله وشفافيته
+  Widget _look(Layer l) {
+    var child = _content(l);
+    if (l.flag('flipX') || l.flag('flipY')) {
+      child = Transform.flip(
+          flipX: l.flag('flipX'), flipY: l.flag('flipY'), child: child);
+    }
+    return Opacity(
+      opacity: l.number('opacity'),
+      child: withShadow(l.data, child, fit: StackFit.passthrough),
+    );
   }
 
   // مواضع الصور بإحداثيات مربع النص
@@ -659,42 +591,67 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _text(Layer l, double width) {
     final weight = FontWeight.values[l.weight ~/ 100 - 1];
+    final leading = l.data['leading'] as num?;
     Widget line(TextStyle style) {
-      final font =
-          FontManager.style(l.font, style.copyWith(fontWeight: weight));
+      final font = FontManager.style(
+          l.font,
+          style.copyWith(
+              fontWeight: weight, height: leading?.toDouble()));
       if (l.flag('wrap')) return _wrapped(l, width, font);
       return Text(l.value, textAlign: TextAlign.center, style: font);
     }
 
+    double number(String key, double other) =>
+        ((l.data[key] ?? other) as num).toDouble();
     final color = Color(l.color);
+    final glow = number('glowSize', 14);
+    final glowColor = Color((l.data['glowColor'] ?? l.color) as int);
     Widget face = line(TextStyle(
       fontSize: 40,
       color: color,
-      shadows: l.flag('shadow')
-          ? const [
-              Shadow(blurRadius: 8, offset: Offset(3, 3), color: Colors.black54)
-            ]
-          : null,
+      shadows: [
+        if (l.flag('glow')) ...[
+          Shadow(blurRadius: glow, color: glowColor),
+          Shadow(blurRadius: glow * 2, color: glowColor),
+        ],
+        if (l.flag('shadow'))
+          const Shadow(
+              blurRadius: 8, offset: Offset(3, 3), color: Colors.black54),
+      ],
     ));
-    if (l.flag('gradient')) {
+    final blend = _blend(l);
+    if (blend != null || l.flag('gradient')) {
       face = ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => LinearGradient(
-          colors: [color, const Color(0xFFFF4081)],
-        ).createShader(r),
+        shaderCallback: (r) => _linear(
+                blend ??
+                    [
+                      color,
+                      Color((l.data['gradientColor'] ?? 0xFFFF4081) as int)
+                    ],
+                number('gradientAngle', 0))
+            .createShader(r),
         child: face,
       );
     }
+    final depth = number('depth', 6).round();
+    final angle = number('depthAngle', 45) * pi / 180;
     return Container(
       width: width,
-      color: l.flag('bg') ? Colors.black54 : null,
+      decoration: l.flag('bg')
+          ? BoxDecoration(
+              color: l.data['bgColor'] == null
+                  ? Colors.black54
+                  : Color(l.data['bgColor'] as int),
+              borderRadius: BorderRadius.circular(number('bgRadius', 0)))
+          : null,
       child: Stack(
         fit: StackFit.passthrough,
         children: [
           if (l.flag('threeD'))
-            for (var i = 6; i > 0; i--)
+            for (var i = depth; i > 0; i--)
               Transform.translate(
-                offset: Offset(i.toDouble(), i.toDouble()),
+                offset: Offset(cos(angle), sin(angle)) * (i * 1.414),
                 child: line(TextStyle(
                     fontSize: 40,
                     color: Color.lerp(color, Colors.black, 0.6))),
@@ -704,10 +661,13 @@ class _EditorScreenState extends State<EditorScreen> {
               fontSize: 40,
               foreground: Paint()
                 ..style = PaintingStyle.stroke
-                ..strokeWidth = 5
-                ..color = color.computeLuminance() > 0.5
-                    ? Colors.black
-                    : Colors.white,
+                ..strokeJoin = StrokeJoin.round
+                ..strokeWidth = number('strokeWidth', 5)
+                ..color = l.data['strokeColor'] != null
+                    ? Color(l.data['strokeColor'] as int)
+                    : color.computeLuminance() > 0.5
+                        ? Colors.black
+                        : Colors.white,
             )),
           face,
         ],
@@ -720,8 +680,156 @@ class _EditorScreenState extends State<EditorScreen> {
     return box.globalToLocal(global);
   }
 
+  // مقدار تصغير اللوحة على الشاشة، لتبقى المقابض بحجم الإصبع
+  double get _viewScale {
+    final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return 0.6;
+    final d = (box.localToGlobal(Offset(p.w, 0)) -
+            box.localToGlobal(Offset.zero))
+        .distance;
+    return d > 0 ? d / p.w : 0.6;
+  }
+
+  void _dragStart(Layer l, DragStartDetails d) {
+    _from = _toCanvas(d.globalPosition) -
+        Offset(l.number('x'), l.number('y'));
+    _fromScale = l.number('scale');
+    _fromAngle = l.number('rotation');
+  }
+
+  // موضع اللمس بمحاور العنصر نفسه
+  Offset _local(Offset v, double angle) => Offset(
+      v.dx * cos(angle) + v.dy * sin(angle),
+      -v.dx * sin(angle) + v.dy * cos(angle));
+
+  void _handleDrag(Layer l, String kind, DragUpdateDetails d) {
+    final v = _toCanvas(d.globalPosition) -
+        Offset(l.number('x'), l.number('y'));
+    final a = l.number('rotation');
+    _change(() {
+      switch (kind) {
+        case 'scale':
+          if (_from.distance > 1) {
+            l.data['scale'] = (_fromScale * v.distance / _from.distance)
+                .clamp(0.1, 10.0)
+                .toDouble();
+          }
+        case 'rotate':
+          var r = _fromAngle + v.direction - _from.direction;
+          r = atan2(sin(r), cos(r));
+          // التقاط الزوايا القائمة
+          for (final snap in [-pi, -pi / 2, 0.0, pi / 2, pi]) {
+            if ((r - snap).abs() < 0.05) r = snap;
+          }
+          l.data['rotation'] = r;
+        case 'width':
+          final change =
+              (_local(v, a).dx.abs() - _local(_from, a).dx.abs()) * 2;
+          l.data['w'] = (_fromSize + change / l.number('scale'))
+              .clamp(30.0, p.w * 3)
+              .toDouble();
+        case 'height':
+          final change =
+              (_local(v, a).dy.abs() - _local(_from, a).dy.abs()) * 2;
+          l.data['h'] = (_fromSize + change / l.number('scale'))
+              .clamp(10.0, p.h * 3)
+              .toDouble();
+      }
+    }, tag: '$kind${l.id}');
+  }
+
+  Widget _handle(Layer l, String kind, IconData icon, Color color, double size,
+          {VoidCallback? onTap}) =>
+      GestureDetector(
+        key: ValueKey('handle-$kind'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onPanStart: onTap != null
+            ? null
+            : (d) {
+                _dragStart(l, d);
+                _fromSize = l.number(kind == 'height' ? 'h' : 'w');
+              },
+        onPanUpdate: onTap != null ? null : (d) => _handleDrag(l, kind, d),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: size * 0.07)),
+          child: Icon(icon, size: size * 0.6, color: Colors.white),
+        ),
+      );
+
   Widget _layer(Layer l) {
     final selected = _selected?.id == l.id;
+    final locked = l.flag('locked');
+    final size = selected ? 30 / _viewScale / l.number('scale') : 0.0;
+    const blue = Color(0xFF1E6BFF);
+    Widget body = _look(l);
+    if (selected) {
+      final canSize = l.type != 'emoji';
+      body = Stack(
+        children: [
+          Padding(
+            padding: EdgeInsets.all(size / 2),
+            child: Container(
+              foregroundDecoration: BoxDecoration(
+                  border: Border.all(
+                      color: locked ? Colors.orange : Colors.blueAccent,
+                      width: max(2, size * 0.07))),
+              child: body,
+            ),
+          ),
+          if (locked)
+            Positioned(
+              left: 0,
+              top: 0,
+              child: _handle(l, 'unlock', Icons.lock, Colors.orange, size,
+                  onTap: () => _change(() => l.data['locked'] = false)),
+            )
+          else ...[
+            Positioned(
+              left: 0,
+              top: 0,
+              child: _handle(l, 'delete', Icons.close, Colors.red, size,
+                  onTap: () => _delete(l)),
+            ),
+            Positioned(
+              right: 0,
+              top: 0,
+              child: _handle(l, 'copy', Icons.copy, Colors.teal, size,
+                  onTap: () => _duplicate(l)),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: _handle(l, 'scale', Icons.open_in_full, blue, size),
+            ),
+            Positioned(
+              left: 0,
+              bottom: 0,
+              child: _handle(l, 'rotate', Icons.rotate_right, blue, size),
+            ),
+            if (canSize)
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _handle(l, 'width', Icons.swap_horiz, blue, size),
+                ),
+              ),
+            if (canSize && l.type != 'text')
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _handle(l, 'height', Icons.swap_vert, blue, size),
+                ),
+              ),
+          ],
+        ],
+      );
+    }
     return Positioned(
       key: ValueKey(l.id),
       left: l.number('x'),
@@ -748,6 +856,7 @@ class _EditorScreenState extends State<EditorScreen> {
                 _startRotation = l.number('rotation');
               },
               onScaleUpdate: (d) {
+                if (l.flag('locked')) return;
                 final delta = _toCanvas(d.focalPoint) -
                     _toCanvas(d.focalPoint - d.focalPointDelta);
                 _change(() {
@@ -755,48 +864,681 @@ class _EditorScreenState extends State<EditorScreen> {
                   l.data['y'] = l.number('y') + delta.dy;
                   if (d.pointerCount > 1) {
                     l.data['scale'] =
-                        (_startScale * d.scale).clamp(0.2, 5.0).toDouble();
+                        (_startScale * d.scale).clamp(0.1, 10.0).toDouble();
                     final r = _startRotation + d.rotation;
                     l.data['rotation'] = atan2(sin(r), cos(r));
                   }
                 }, tag: 'drag${l.id}');
               },
-              child: Stack(
-                children: [
-                  Container(
-                    foregroundDecoration: selected
-                        ? BoxDecoration(
-                            border:
-                                Border.all(color: Colors.blueAccent, width: 2))
-                        : null,
-                    child: Opacity(
-                      opacity: l.number('opacity'),
-                      child: _content(l),
-                    ),
-                  ),
-                  if (selected)
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      child: Transform.scale(
-                        scale: 1 / l.number('scale'),
-                        alignment: Alignment.topLeft,
-                        child: GestureDetector(
-                          onTap: () => _delete(l),
-                          child: const CircleAvatar(
-                            radius: 22,
-                            backgroundColor: Colors.red,
-                            child: Icon(Icons.close, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              child: body,
             ),
           ),
         ),
       ),
+    );
+  }
+
+  void _duplicate(Layer l) => _change(() {
+        final data =
+            Map<String, dynamic>.from(jsonDecode(jsonEncode(l.data)) as Map);
+        data['id'] = DateTime.now().microsecondsSinceEpoch;
+        data['x'] = l.number('x') + 30;
+        data['y'] = l.number('y') + 30;
+        data['locked'] = false;
+        final copy = Layer(data);
+        p.layers.add(copy);
+        _selected = copy;
+      });
+
+  // ───── الأوامر واللوحات المدمجة ─────
+
+  void _openAdjust(String tab) {
+    _adjustTab = tab;
+    _open('adjust');
+  }
+
+  Future<void> _resizePage() async {
+    final size = await pickPageSize(context);
+    if (size == null || !mounted) return;
+    _change(() {
+      final sx = size.w / p.w, sy = size.h / p.h, k = min(sx, sy);
+      for (final l in p.layers) {
+        l.data['x'] = l.number('x') * sx;
+        l.data['y'] = l.number('y') * sy;
+        l.data['scale'] = l.number('scale') * k;
+      }
+      p.w = size.w;
+      p.h = size.h;
+      p.px = max(size.pxW, size.pxH);
+    });
+    _message('المقاس الآن ${size.pxW}×${size.pxH}');
+  }
+
+  Future<void> _reshape(Layer l) async {
+    final next = l.type == 'frame'
+        ? await pickFrame(context)
+        : await pickShape(context);
+    if (next != null) _change(() => l.data['value'] = next);
+  }
+
+  Future<void> _cutout(Layer l) async {
+    final path = await showCutout(context, l.value);
+    if (path == null || !mounted) return;
+    _change(() {
+      l.data['original'] ??= l.value;
+      l.data['value'] = path;
+    });
+  }
+
+  void _set(Layer l, String key, Object? value, [bool continuous = false]) =>
+      _change(() => l.data[key] = value,
+          tag: continuous ? '$key${l.id}' : null);
+
+  Widget _bar(Layer l, String key, IconData icon, String label, double min,
+          double max,
+          {double? other, String Function(double)? show, double? step}) {
+    final value = ((l.data[key] ?? other ?? min) as num).toDouble();
+    return ValueBar(
+      icon: icon,
+      label: label,
+      value: value,
+      min: min,
+      max: max,
+      step: step,
+      show: show?.call(value),
+      onChanged: (v) => _set(l, key, v, true),
+    );
+  }
+
+  Widget? _buildPanel() {
+    final s = _selected;
+    Widget shell(String title, Widget child, {double height = 190}) =>
+        PanelShell(
+            title: title,
+            height: height,
+            onBack: () => _open(null),
+            child: child);
+    switch (_panel) {
+      case 'background':
+        return _backgroundPanel();
+      case 'adjust':
+        return s == null ? null : shell('التحكم في العنصر', _adjustPanel(s));
+      case 'shadow':
+        return s == null
+            ? null
+            : shell('الظل', _shadowPanel(s), height: 232);
+      case 'effects':
+        return s == null || s.type != 'text'
+            ? null
+            : shell('تأثيرات النص', _effectsPanel(s), height: 232);
+      case 'color':
+        return s == null ? null : shell('الألوان', _colorPanel(s), height: 196);
+      default:
+        return null;
+    }
+  }
+
+  Widget _colorPanel(Layer s) {
+    // الصور والإيموجي تأخذ صبغة فوقها، والبقية يتغير لونها
+    final tinted = s.type == 'image' || s.type == 'emoji';
+    return Column(children: [
+      if (tinted)
+        TextButton.icon(
+          onPressed: () => _set(s, 'tint', null),
+          icon: const Icon(Icons.format_color_reset, size: 16),
+          label: const Text('إزالة التلوين'),
+        ),
+      Expanded(
+        child: ColorPanel(
+          key: ValueKey('color-${s.id}'),
+          color: s.color,
+          onColor: (c) => _change(() {
+            s.data[tinted ? 'tint' : 'color'] = c;
+            s.data.remove('blend');
+          }, tag: 'color${s.id}'),
+          onBlend: tinted
+              ? null
+              : (colors) => _change(() {
+                    s.data['gradient'] = false;
+                    colors == null
+                        ? s.data.remove('blend')
+                        : s.data['blend'] = List<int>.of(colors);
+                  }),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _adjustPanel(Layer s) {
+    final isText = s.type == 'text';
+    const tabs = {
+      'الحجم': Icons.photo_size_select_large,
+      'التحريك': Icons.open_with,
+      'التدوير': Icons.rotate_90_degrees_ccw,
+      'السمك': Icons.line_weight,
+      'الشفافية': Icons.opacity,
+    };
+    Widget act(IconData icon, String label, VoidCallback tap,
+            {bool on = false, Widget? preview}) =>
+        PickTile(
+            icon: preview == null ? icon : null,
+            preview: preview,
+            label: label,
+            on: on,
+            width: 56,
+            height: 50,
+            onTap: tap);
+    void move(double dx, double dy) {
+      if (s.flag('locked')) return;
+      _change(() {
+        s.data['x'] = s.number('x') + dx;
+        s.data['y'] = s.number('y') + dy;
+      }, tag: 'move${s.id}');
+    }
+
+    // نصف العرض والارتفاع الظاهرين، للمحاذاة إلى حواف الصفحة
+    final halfW = s.number('w') * s.number('scale') / 2;
+    final halfH = isText ? 30.0 : s.number('h') * s.number('scale') / 2;
+    final degrees = s.number('rotation') * 180 / pi;
+
+    Widget body() {
+      switch (_adjustTab) {
+        case 'التحريك':
+          return ListView(padding: EdgeInsets.zero, children: [
+            PickRow([
+              act(Icons.arrow_upward, 'أعلى', () => move(0, -_step)),
+              act(Icons.arrow_downward, 'أسفل', () => move(0, _step)),
+              act(Icons.arrow_back, 'يسار', () => move(-_step, 0)),
+              act(Icons.arrow_forward, 'يمين', () => move(_step, 0)),
+              for (final step in const [1.0, 10.0, 50.0])
+                act(Icons.straighten, 'خطوة ${step.round()}',
+                    () => setState(() => _step = step),
+                    on: _step == step),
+            ]),
+            PickRow([
+              act(
+                  Icons.filter_center_focus,
+                  'توسيط',
+                  () => move(
+                      p.w / 2 - s.number('x'), p.h / 2 - s.number('y'))),
+              act(Icons.align_vertical_center, 'وسط أفقي',
+                  () => move(p.w / 2 - s.number('x'), 0)),
+              act(Icons.align_horizontal_center, 'وسط رأسي',
+                  () => move(0, p.h / 2 - s.number('y'))),
+              act(Icons.align_horizontal_right, 'أقصى يمين',
+                  () => move(p.w - halfW - s.number('x'), 0)),
+              act(Icons.align_horizontal_left, 'أقصى يسار',
+                  () => move(halfW - s.number('x'), 0)),
+              act(Icons.align_vertical_top, 'أعلى الصفحة',
+                  () => move(0, halfH - s.number('y'))),
+              act(Icons.align_vertical_bottom, 'أسفل الصفحة',
+                  () => move(0, p.h - halfH - s.number('y'))),
+            ]),
+          ]);
+        case 'التدوير':
+          return ListView(padding: EdgeInsets.zero, children: [
+            ValueBar(
+              icon: Icons.rotate_right,
+              label: 'الزاوية',
+              value: degrees,
+              min: -180,
+              max: 180,
+              step: 1,
+              show: '${degrees.round()}°',
+              onChanged: (v) => _set(s, 'rotation', v * pi / 180, true),
+            ),
+            PickRow([
+              for (final a in const [0, 45, 90, 180, -90, -45])
+                act(Icons.rotate_right, '$a°',
+                    () => _set(s, 'rotation', a * pi / 180)),
+              act(Icons.flip, 'قلب أفقي',
+                  () => _set(s, 'flipX', !s.flag('flipX')),
+                  on: s.flag('flipX')),
+              act(Icons.flip_camera_android, 'قلب رأسي',
+                  () => _set(s, 'flipY', !s.flag('flipY')),
+                  on: s.flag('flipY')),
+            ]),
+          ]);
+        case 'السمك':
+          if (isText) {
+            return ListView(padding: EdgeInsets.zero, children: [
+              PickRow([
+                for (final (name, w) in const [
+                  ('رفيع', 300),
+                  ('وسط', 500),
+                  ('سميك', 700),
+                  ('سميك جداً', 900),
+                ])
+                  act(Icons.format_bold, name, () => _set(s, 'weight', w),
+                      on: s.weight == w,
+                      preview: Text('أبج',
+                          style: FontManager.style(
+                              s.font,
+                              TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.values[w ~/ 100 - 1])))),
+              ]),
+              _bar(s, 'leading', Icons.format_line_spacing, 'تباعد الأسطر',
+                  1, 3,
+                  other: 1.6, show: (v) => v.toStringAsFixed(1)),
+            ]);
+          }
+          if (s.type == 'shape' || s.type == 'frame') {
+            return ListView(padding: EdgeInsets.zero, children: [
+              _bar(s, 'thickness', Icons.line_weight, 'السمك', 1, 60, step: 1),
+              if (s.type == 'shape')
+                PickRow([
+                  act(Icons.square, 'معبأ', () => _set(s, 'filled', true),
+                      on: s.flag('filled')),
+                  act(Icons.check_box_outline_blank, 'مفرغ',
+                      () => _set(s, 'filled', false),
+                      on: !s.flag('filled')),
+                ]),
+            ]);
+          }
+          if (s.type == 'image') {
+            return _bar(s, 'radius', Icons.rounded_corner, 'استدارة', 0, 1,
+                other: 0, show: (v) => '${(v * 100).round()}%');
+          }
+          return const Center(
+              child: Text('هذا العنصر ليس له سمك',
+                  style: TextStyle(color: Colors.white54)));
+        case 'الشفافية':
+          return _bar(s, 'opacity', Icons.opacity, 'الظهور', 0.05, 1,
+              show: (v) => '${(v * 100).round()}%');
+        default:
+          return ListView(padding: EdgeInsets.zero, children: [
+            _bar(s, 'scale', Icons.zoom_out_map, 'التحجيم', 0.1, 6,
+                step: 0.05, show: (v) => '${(v * 100).round()}%'),
+            if (s.type != 'emoji')
+              _bar(s, 'w', Icons.swap_horiz, 'العرض', 30, max(p.w * 2, 100),
+                  step: 4),
+            if (s.type != 'text' && s.type != 'emoji')
+              _bar(s, 'h', Icons.swap_vert, 'الطول', 10, max(p.h * 2, 100),
+                  step: 4),
+            PickRow([
+              act(Icons.width_full, 'ملء العرض', () => _change(() {
+                    s.data['x'] = p.w / 2;
+                    s.data['scale'] = p.w / s.number('w');
+                  })),
+              if (s.type != 'text' && s.type != 'emoji')
+                act(Icons.fullscreen, 'ملء الصفحة', () => _change(() {
+                      s.data['x'] = p.w / 2;
+                      s.data['y'] = p.h / 2;
+                      s.data['w'] = p.w;
+                      s.data['h'] = p.h;
+                      s.data['scale'] = 1.0;
+                      s.data['rotation'] = 0.0;
+                    })),
+              act(Icons.restart_alt, 'الحجم الأصلي',
+                  () => _set(s, 'scale', 1.0)),
+            ]),
+          ]);
+      }
+    }
+
+    return Column(children: [
+      PickRow([
+        for (final t in tabs.entries)
+          PickTile(
+              key: ValueKey('tab-${t.key}'),
+              icon: t.value,
+              label: t.key,
+              on: _adjustTab == t.key,
+              width: 60,
+              height: 46,
+              onTap: () => setState(() => _adjustTab = t.key)),
+      ]),
+      Expanded(child: body()),
+    ]);
+  }
+
+  static const _arrows = <String, IconData>{
+    'أعلى يسار': Icons.north_west,
+    'أعلى': Icons.north,
+    'أعلى يمين': Icons.north_east,
+    'يسار': Icons.west,
+    'حول العنصر': Icons.blur_circular,
+    'يمين': Icons.east,
+    'أسفل يسار': Icons.south_west,
+    'أسفل': Icons.south,
+    'أسفل يمين': Icons.south_east,
+  };
+
+  Widget _shadowPanel(Layer s) {
+    void on(VoidCallback fn) => _change(() {
+          s.data['shadowOn'] = true;
+          s.data['shadow'] = false;
+          fn();
+        });
+    final enabled = s.flag('shadowOn');
+    final angle = s.data['shadowAngle'] as num?;
+    Widget bar(String key, IconData icon, String label, double max,
+            double other, String Function(double) show) =>
+        ValueBar(
+          icon: icon,
+          label: label,
+          value: ((s.data[key] ?? other) as num).toDouble(),
+          min: 0,
+          max: max,
+          show: show(((s.data[key] ?? other) as num).toDouble()),
+          onChanged: (v) => _change(() {
+            s.data['shadowOn'] = true;
+            s.data['shadow'] = false;
+            s.data.putIfAbsent('shadowAngle', () => 45);
+            s.data[key] = v;
+          }, tag: '$key${s.id}'),
+        );
+    return ListView(padding: EdgeInsets.zero, children: [
+      PickRow([
+        PickTile(
+            icon: Icons.not_interested,
+            label: 'بدون',
+            on: !enabled,
+            width: 52,
+            height: 46,
+            onTap: () => _change(() {
+                  s.data['shadowOn'] = false;
+                  s.data['shadow'] = false;
+                })),
+        for (final (name, a) in shadowDirections)
+          PickTile(
+              key: ValueKey('shadow-$name'),
+              icon: _arrows[name],
+              label: name,
+              on: enabled && angle?.toDouble() == a,
+              width: 62,
+              height: 46,
+              onTap: () => on(() => s.data['shadowAngle'] = a)),
+      ]),
+      bar('shadowDist', Icons.open_in_full, 'الامتداد', 60, 10,
+          (v) => '${v.round()}'),
+      bar('shadowSpread', Icons.line_weight, 'السماكة', 40, 0,
+          (v) => '${v.round()}'),
+      bar('shadowBlur', Icons.blur_on, 'النعومة', 40, 6, (v) => '${v.round()}'),
+      bar('shadowOpacity', Icons.contrast, 'الدرجة', 1, 0.45,
+          (v) => '${(v * 100).round()}%'),
+      Swatches(
+          current: s.data['shadowColor'] as int?,
+          onPick: (c) => on(() {
+                s.data.putIfAbsent('shadowAngle', () => 45);
+                s.data['shadowColor'] = c;
+              })),
+    ]);
+  }
+
+  static const _effectNames = <String, String>{
+    'stroke': 'حدود',
+    'glow': 'توهج',
+    'threeD': 'ثلاثي الأبعاد',
+    'gradient': 'تدرج',
+    'bg': 'خلفية',
+    'wrap': 'التفاف',
+  };
+
+  Widget _effectsPanel(Layer s) {
+    // معاينة مصغرة لكل تأثير بلون النص وخطه
+    Widget preview(String? key) {
+      final data = Map<String, dynamic>.from(s.data)
+        ..['value'] = 'أب'
+        ..['w'] = 90.0
+        ..['wrap'] = false
+        ..['bg'] = false
+        ..['shadow'] = false
+        ..['glow'] = false
+        ..['stroke'] = false
+        ..['threeD'] = false
+        ..['gradient'] = false
+        ..remove('blend');
+      if (key != null) data[key] = true;
+      return FittedBox(child: _text(Layer(data), 90));
+    }
+
+    void toggle(String key) {
+      _effect = key;
+      _change(() {
+        s.data[key] = !s.flag(key);
+        if (key == 'gradient' && s.flag(key)) s.data.remove('blend');
+      });
+    }
+
+    const directions = <(IconData, double)>[
+      (Icons.east, 0),
+      (Icons.south_east, 45),
+      (Icons.south, 90),
+      (Icons.south_west, 135),
+      (Icons.west, 180),
+      (Icons.north_west, 225),
+      (Icons.north, 270),
+      (Icons.north_east, 315),
+    ];
+    Widget arrows(String key, double other) => PickRow([
+          for (final (icon, a) in directions)
+            PickTile(
+                key: ValueKey('$key-${a.round()}'),
+                icon: icon,
+                label: '${a.round()}°',
+                on: ((s.data[key] ?? other) as num).toDouble() == a,
+                width: 40,
+                height: 42,
+                onTap: () => _set(s, key, a)),
+        ]);
+    Widget colors(String key) => Swatches(
+        current: s.data[key] as int?, onPick: (c) => _set(s, key, c));
+
+    return ListView(padding: EdgeInsets.zero, children: [
+      PickRow([
+        PickTile(
+            label: 'بدون',
+            preview: preview(null),
+            width: 60,
+            height: 62,
+            onTap: () => _change(() {
+                  for (final k in _effectNames.keys) {
+                    s.data[k] = false;
+                  }
+                  s.data['shadow'] = false;
+                  s.data['shadowOn'] = false;
+                  s.data.remove('blend');
+                  _effect = null;
+                })),
+        for (final e in _effectNames.entries)
+          PickTile(
+              key: ValueKey('effect-${e.key}'),
+              label: e.value,
+              preview: e.key == 'wrap'
+                  ? const Icon(Icons.wrap_text, color: Colors.white)
+                  : preview(e.key),
+              on: s.flag(e.key),
+              width: 66,
+              height: 62,
+              onTap: () => toggle(e.key)),
+        PickTile(
+            label: 'ظل',
+            preview: const Icon(Icons.blur_on, color: Colors.white),
+            on: s.flag('shadowOn'),
+            width: 60,
+            height: 62,
+            onTap: () => _open('shadow')),
+      ]),
+      if (_effect == 'stroke' && s.flag('stroke')) ...[
+        _bar(s, 'strokeWidth', Icons.line_weight, 'سمك الحد', 1, 20, other: 5),
+        colors('strokeColor'),
+      ],
+      if (_effect == 'glow' && s.flag('glow')) ...[
+        _bar(s, 'glowSize', Icons.flare, 'قوة التوهج', 2, 40, other: 14),
+        colors('glowColor'),
+      ],
+      if (_effect == 'threeD' && s.flag('threeD')) ...[
+        arrows('depthAngle', 45),
+        _bar(s, 'depth', Icons.open_in_full, 'الامتداد', 1, 30,
+            other: 6, step: 1),
+      ],
+      if (_effect == 'gradient' && s.flag('gradient')) ...[
+        arrows('gradientAngle', 0),
+        colors('gradientColor'),
+      ],
+      if (_effect == 'bg' && s.flag('bg')) ...[
+        _bar(s, 'bgRadius', Icons.rounded_corner, 'الاستدارة', 0, 40,
+            other: 0),
+        colors('bgColor'),
+      ],
+    ]);
+  }
+
+  // ───── الخلفية ─────
+
+  Future<void> _backgroundImage(Future<String?> Function() load) async {
+    try {
+      final path = await load();
+      if (path != null && mounted) _change(() => p.image = path);
+    } catch (e) {
+      _message('$e');
+    }
+  }
+
+  Widget _backgroundPanel() {
+    Widget tile(IconData icon, String label, VoidCallback tap,
+            {bool on = false}) =>
+        PickTile(
+            icon: icon,
+            label: label,
+            on: on,
+            width: 70,
+            height: 58,
+            onTap: tap);
+    Widget sample(
+            {required Widget child,
+            required VoidCallback onTap,
+            required String label,
+            Key? key,
+            bool on = false}) =>
+        PickTile(
+            key: key,
+            label: label,
+            on: on,
+            width: 62,
+            height: 92,
+            onTap: onTap,
+            preview: ClipRRect(
+                borderRadius: BorderRadius.circular(8), child: child));
+
+    Widget body;
+    switch (_backgroundTab) {
+      case 'لون':
+        body = ColorPanel(
+            color: p.color,
+            onColor: (c) => _change(() {
+                  p.color = c;
+                  p.gradient = -1;
+                }, tag: 'bgcolor'));
+      case 'تدرج':
+        body = PickRow([
+          for (var i = 0; i < gradients.length; i++)
+            sample(
+              key: ValueKey('gradient-$i'),
+              label: 'تدرج ${i + 1}',
+              on: p.gradient == i,
+              onTap: () => _change(() => p.gradient = i),
+              child: BackgroundView(
+                  color: 0xFFFFFFFF, gradient: i, pattern: 'none'),
+            ),
+        ]);
+      case 'نمط':
+        body = PickRow([
+          for (final e in patterns.entries)
+            sample(
+              key: ValueKey('pattern-${e.key}'),
+              label: e.value,
+              on: p.pattern == e.key,
+              onTap: () => _change(() => p.pattern = e.key),
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: 110,
+                  height: 160,
+                  child: BackgroundView(
+                      color: e.key == 'rays' ? 0xFF6C5CE7 : 0xFFFFFFFF,
+                      gradient: -1,
+                      pattern: e.key),
+                ),
+              ),
+            ),
+        ]);
+      case 'تحسين':
+        body = ListView(padding: EdgeInsets.zero, children: [
+          ValueBar(
+              icon: Icons.blur_on,
+              label: 'التمويه',
+              value: p.blur,
+              min: 0,
+              max: 20,
+              onChanged: (v) => _change(() => p.blur = v, tag: 'bgblur')),
+          ValueBar(
+              icon: Icons.brightness_4,
+              label: 'التعتيم',
+              value: p.dim,
+              min: 0,
+              max: 0.85,
+              show: '${(p.dim * 100).round()}%',
+              onChanged: (v) => _change(() => p.dim = v, tag: 'bgdim')),
+        ]);
+      default:
+        void needImage(VoidCallback fn) => p.image == null
+            ? _message('لا توجد صورة خلفية. لإزالة خلفية صورة أضفتها: '
+                'حددها ثم اضغط «تفريغ الخلفية»')
+            : fn();
+        body = SingleChildScrollView(
+          child: Wrap(alignment: WrapAlignment.center, children: [
+            tile(Icons.palette, 'لون',
+                () => setState(() => _backgroundTab = 'لون')),
+            tile(Icons.gradient, 'تدرج',
+                () => setState(() => _backgroundTab = 'تدرج')),
+            tile(Icons.texture, 'نمط',
+                () => setState(() => _backgroundTab = 'نمط')),
+            tile(Icons.photo_library, 'من المعرض',
+                () => _backgroundImage(BackgroundManager.fromGallery)),
+            tile(Icons.photo_camera, 'الكاميرا',
+                () => _backgroundImage(BackgroundManager.fromCamera)),
+            tile(Icons.link, 'من رابط', () async {
+              final url = await _ask('رابط الصورة');
+              if (url != null && url.isNotEmpty) {
+                await _backgroundImage(() => BackgroundManager.fromUrl(url));
+              }
+            }),
+            tile(Icons.tonality, 'تمويه وتعتيم',
+                () => needImage(
+                    () => setState(() => _backgroundTab = 'تحسين'))),
+            tile(Icons.auto_fix_high, 'تفريغ الصورة', () => needImage(() async {
+                  final path = await showCutout(context, p.image!);
+                  if (path != null && mounted) {
+                    _change(() => p.image = path);
+                  }
+                })),
+            tile(Icons.hide_image, 'إزالة الصورة',
+                () => needImage(() => _change(() => p.image = null))),
+            tile(Icons.grid_on, 'شفافة', () => _change(() {
+                  p.color = 0x00000000;
+                  p.gradient = -1;
+                  p.pattern = 'none';
+                  p.image = null;
+                })),
+            tile(Icons.restart_alt, 'بيضاء', () => _change(() {
+                  p.color = 0xFFFFFFFF;
+                  p.gradient = -1;
+                  p.pattern = 'none';
+                  p.image = null;
+                })),
+          ]),
+        );
+    }
+    return PanelShell(
+      title: _backgroundTab.isEmpty ? 'الخلفية' : 'الخلفية ‹ $_backgroundTab',
+      onBack: () => _backgroundTab.isEmpty
+          ? _open(null)
+          : setState(() => _backgroundTab = ''),
+      child: body,
     );
   }
 
@@ -829,10 +1571,16 @@ class _EditorScreenState extends State<EditorScreen> {
     }
     final s = _selected;
     final isText = s?.type == 'text';
+    final panel = _buildPanel();
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+        // زر الرجوع يغلق اللوحة أولاً
+        if (_buildPanel() != null) {
+          _open(null);
+          return;
+        }
         final navigator = Navigator.of(context);
         try {
           if (_dirty) await _save();
@@ -879,6 +1627,7 @@ class _EditorScreenState extends State<EditorScreen> {
                         width: p.w,
                         height: p.h,
                         child: Stack(
+                          key: const ValueKey('page'),
                           children: [
                             if (!_clear)
                               Positioned.fill(
@@ -887,6 +1636,8 @@ class _EditorScreenState extends State<EditorScreen> {
                                 gradient: p.gradient,
                                 pattern: p.pattern,
                                 image: p.image,
+                                blur: p.blur,
+                                dim: p.dim,
                               ),
                             ),
                             for (final l in p.layers) _layer(l),
@@ -901,36 +1652,77 @@ class _EditorScreenState extends State<EditorScreen> {
           ),
         ),
         bottomNavigationBar: SafeArea(
-          child: GroupedToolBar({
-            'إضافة': [
-              ToolItem(Icons.title, 'نص', _addText),
-              ToolItem(Icons.image, 'صورة', _addImage),
-              ToolItem(Icons.collections_bookmark, 'عناصر PNG', _addElement),
-              ToolItem(Icons.category, 'شكل', _addShape),
-              ToolItem(Icons.crop_square, 'برواز', _addFrame),
-              ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),
-              ToolItem(Icons.wallpaper, 'خلفية', _background),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (panel != null) panel,
+              Offstage(
+                offstage: panel != null,
+                child: GroupedToolBar({
+                  'إضافة': [
+                    ToolItem(Icons.title, 'نص', _addText),
+                    ToolItem(Icons.image, 'صورة', _addImage),
+                    ToolItem(
+                        Icons.collections_bookmark, 'عناصر PNG', _addElement),
+                    ToolItem(Icons.category, 'شكل', _addShape),
+                    ToolItem(Icons.crop_square, 'برواز', _addFrame),
+                    ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),
+                    ToolItem(Icons.wallpaper, 'خلفية',
+                        () => _open('background')),
+                    ToolItem(Icons.aspect_ratio, 'المقاس', _resizePage),
+                  ],
+                  'النص': [
+                    ToolItem(Icons.font_download, 'خط', isText ? _font : null),
+                    ToolItem(Icons.format_bold, 'سمك',
+                        isText ? () => _openAdjust('السمك') : null),
+                    ToolItem(Icons.auto_awesome, 'تأثير',
+                        isText ? () => _open('effects') : null),
+                    ToolItem(Icons.palette, 'لون',
+                        s == null ? null : () => _open('color')),
+                  ],
+                  'العنصر': [
+                    ToolItem(Icons.tune, 'ضبط',
+                        s == null ? null : () => _openAdjust('الحجم')),
+                    ToolItem(Icons.flip_to_front, 'للأمام',
+                        s == null ? null : () => _move(1)),
+                    ToolItem(Icons.flip_to_back, 'للخلف',
+                        s == null ? null : () => _move(-1)),
+                    ToolItem(Icons.blur_on, 'الظل',
+                        s == null ? null : () => _open('shadow')),
+                    ToolItem(Icons.color_lens, 'لون العنصر',
+                        s == null ? null : () => _open('color')),
+                    ToolItem(Icons.copy, 'نسخ',
+                        s == null ? null : () => _duplicate(s)),
+                    ToolItem(
+                        s?.flag('locked') == true
+                            ? Icons.lock
+                            : Icons.lock_open,
+                        'قفل',
+                        s == null
+                            ? null
+                            : () => _change(() =>
+                                s.data['locked'] = !s.flag('locked'))),
+                    ToolItem(
+                        Icons.change_circle,
+                        'تغيير الشكل',
+                        s?.type != 'shape' && s?.type != 'frame'
+                            ? null
+                            : () => _reshape(s!)),
+                    ToolItem(Icons.photo_filter, 'تعديل الصورة',
+                        s?.type != 'image' ? null : () => _editImage(s!)),
+                    ToolItem(
+                        Icons.crop,
+                        'قص الصورة',
+                        s?.type != 'image'
+                            ? null
+                            : () => _editImage(s!, tab: 'crop')),
+                    ToolItem(Icons.auto_fix_high, 'تفريغ الخلفية',
+                        s?.type != 'image' ? null : () => _cutout(s!)),
+                  ],
+                }),
+              ),
             ],
-            'النص': [
-              ToolItem(Icons.font_download, 'خط', isText ? _font : null),
-              ToolItem(Icons.format_bold, 'سمك', isText ? _weight : null),
-              ToolItem(Icons.auto_awesome, 'تأثير', isText ? _effects : null),
-              ToolItem(Icons.palette, 'لون', s == null ? null : _color),
-            ],
-            'العنصر': [
-              ToolItem(Icons.photo_filter, 'تعديل الصورة',
-                  s?.type != 'image' ? null : () => _editImage(s!)),
-              ToolItem(Icons.crop, 'قص الصورة',
-                  s?.type != 'image' ? null : () => _editImage(s!, tab: 'crop')),
-              ToolItem(Icons.tune, 'ضبط', s == null ? null : _adjust),
-              ToolItem(Icons.color_lens, 'لون العنصر',
-                  s == null ? null : _color),
-              ToolItem(Icons.flip_to_front, 'للأمام',
-                  s == null ? null : () => _move(1)),
-              ToolItem(Icons.flip_to_back, 'للخلف',
-                  s == null ? null : () => _move(-1)),
-            ],
-          }),
+          ),
         ),
       )
       ),

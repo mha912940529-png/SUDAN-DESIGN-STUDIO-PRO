@@ -27,7 +27,7 @@ Offset shadowOffset(Json e) {
   return Offset(cos(a), sin(a)) * num_(e, 'shadowDist', 10);
 }
 
-Widget withShadow(Json e, Widget child) {
+Widget withShadow(Json e, Widget child, {StackFit fit = StackFit.expand}) {
   if (e['shadowOn'] != true) return child;
   final size = 1 + num_(e, 'shadowSpread') / 100;
   final blur = num_(e, 'shadowBlur', 6);
@@ -45,7 +45,7 @@ Widget withShadow(Json e, Widget child) {
     );
   }
   return Stack(
-    fit: StackFit.expand,
+    fit: fit,
     clipBehavior: Clip.none,
     children: [
       IgnorePointer(

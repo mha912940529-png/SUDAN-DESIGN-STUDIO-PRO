@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -48,12 +49,16 @@ class BackgroundView extends StatelessWidget {
     required this.gradient,
     required this.pattern,
     this.image,
+    this.blur = 0,
+    this.dim = 0,
   });
 
   final int color;
   final int gradient;
   final String pattern;
   final String? image;
+  // تمويه صورة الخلفية وتعتيمها حتى يبرز النص
+  final double blur, dim;
 
   @override
   Widget build(BuildContext context) {
@@ -73,11 +78,20 @@ class BackgroundView extends StatelessWidget {
           ),
         ),
         if (image != null)
-          Image.file(
-            File(image!),
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const SizedBox(),
+          ClipRect(
+            child: ImageFiltered(
+              enabled: blur > 0,
+              imageFilter: ui.ImageFilter.blur(
+                  sigmaX: blur, sigmaY: blur, tileMode: TileMode.clamp),
+              child: Image.file(
+                File(image!),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox(),
+              ),
+            ),
           ),
+        if (image != null && dim > 0)
+          ColoredBox(color: Colors.black.withOpacity(dim)),
         if (pattern != 'none') CustomPaint(painter: PatternPainter(pattern)),
       ],
     );
@@ -120,6 +134,71 @@ class PatternPainter extends CustomPainter {
       );
       for (var i = 0; i < 24; i += 2) {
         canvas.drawArc(rect, i * pi / 12, pi / 12, true, paint);
+      }
+    } else if (type == 'grid') {
+      paint.strokeWidth = 1.5;
+      for (var x = 0.0; x < size.width; x += 30) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+      }
+      for (var y = 0.0; y < size.height; y += 30) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      }
+    } else if (type == 'waves') {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      for (var y = 20.0; y < size.height; y += 34) {
+        final path = Path()..moveTo(0, y);
+        for (var x = 0.0; x <= size.width; x += 6) {
+          path.lineTo(x, y + sin(x / 24) * 8);
+        }
+        canvas.drawPath(path, paint);
+      }
+    } else if (type == 'circles') {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4;
+      for (var r = 40.0; r < size.longestSide; r += 46) {
+        canvas.drawCircle(size.topRight(Offset.zero), r, paint);
+      }
+    } else if (type == 'confetti') {
+      final r = Random(11);
+      const tones = [0xAAE91E63, 0xAAFFC107, 0xAA00BCD4, 0xAA7C4DFF];
+      for (var i = 0; i < 160; i++) {
+        canvas
+          ..save()
+          ..translate(
+              r.nextDouble() * size.width, r.nextDouble() * size.height)
+          ..rotate(r.nextDouble() * pi)
+          ..drawRect(const Rect.fromLTWH(-6, -2.5, 12, 5),
+              Paint()..color = Color(tones[i % tones.length]))
+          ..restore();
+      }
+    } else if (type == 'hex') {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      const side = 22.0;
+      final step = side * sqrt(3);
+      for (var row = 0; row * side * 1.5 < size.height + side; row++) {
+        for (var x = row.isOdd ? step / 2 : 0.0; x < size.width + step; x += step) {
+          final c = Offset(x, row * side * 1.5);
+          canvas.drawPath(
+              Path()
+                ..addPolygon([
+                  for (var k = 0; k < 6; k++)
+                    c + Offset.fromDirection(pi / 6 + k * pi / 3, side)
+                ], true),
+              paint);
+        }
+      }
+    } else if (type == 'corners') {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14;
+      for (var r = 50.0; r <= 140; r += 45) {
+        canvas.drawCircle(Offset.zero, r, paint);
+        canvas.drawCircle(size.bottomRight(Offset.zero), r, paint);
       }
     }
   }
