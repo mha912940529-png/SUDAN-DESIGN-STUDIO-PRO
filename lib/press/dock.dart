@@ -241,7 +241,7 @@ class _DockPanelState extends State<DockPanel> {
     ];
   }
 
-  static const _arrows = <double?, IconData>{
+  static final _arrows = <double?, IconData>{
     225: Icons.north_west,
     270: Icons.north,
     315: Icons.north_east,
