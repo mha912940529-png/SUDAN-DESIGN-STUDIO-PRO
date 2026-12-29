@@ -5,11 +5,13 @@ import '../newspaper_model.dart';
 import '../shapes.dart';
 import '../shadow.dart';
 import '../story/controls.dart';
+import 'masks.dart';
 import 'perspective.dart';
 
 // لوحات أدوات العنصر المحدد أسفل صفحة الصحيفة
 
 const dockTools = <(String, String, IconData)>[
+  ('mask', 'القناع', Icons.interests),
   ('opacity', 'الشفافية', Icons.opacity),
   ('persp', 'المنظور', Icons.crop_rotate),
   ('position', 'الموضع', Icons.open_with),
@@ -34,7 +36,17 @@ class DockHost {
     required this.straighten,
     required this.reset,
     required this.pickImage,
+    required this.maskMode,
+    required this.setMaskMode,
+    required this.node,
+    required this.pickNode,
   });
+  // وضع التحكم على الصفحة: shapes أو nodes أو draw أو image
+  final String maskMode;
+  final ValueChanged<String> setMaskMode;
+  // العقدة المحددة: المسار ثم ترتيبها فيه
+  final (int, int)? node;
+  final ValueChanged<(int, int)?> pickNode;
   final NewsDoc doc;
   final Json element;
   // الوسم يجمع تغييرات السحب الواحد في خطوة تراجع واحدة
@@ -118,16 +130,17 @@ class _DockPanelState extends State<DockPanel> {
           {double other = 0,
           double step = 1,
           String Function(double)? show,
-          ValueChanged<double>? change}) =>
+          ValueChanged<double>? change,
+          double? value}) =>
       ValueBar(
         key: ValueKey('dock-bar-$key'),
         icon: icon,
         label: label,
-        value: num_(e, key, other),
+        value: value ?? num_(e, key, other),
         min: min,
         max: max,
         step: step,
-        show: show?.call(num_(e, key, other)),
+        show: show?.call(value ?? num_(e, key, other)),
         onChanged: change ?? (v) => _set(key, v),
       );
 
@@ -138,6 +151,192 @@ class _DockPanelState extends State<DockPanel> {
           visualDensity: VisualDensity.compact,
           onPressed: onTap,
           icon: Icon(icon, color: const Color(0xFF8FB8FF)));
+
+  // ───── القناع ─────
+
+  String _group = 'أقواس';
+
+  Map<String, dynamic>? get _maskData =>
+      (e['mask'] as Map?)?.cast<String, dynamic>();
+
+  void _shape(String? shape) => host.edit('shape$shape', () {
+        e.remove('mask');
+        shape == null ? e.remove('clipShape') : e['clipShape'] = shape;
+      });
+
+  void _apply(Map<String, dynamic> mask, String tag) => host.edit(tag, () {
+        final old = _maskData;
+        if (old?['feather'] != null) mask['feather'] = old!['feather'];
+        e['mask'] = mask;
+        e.remove('clipShape');
+        e.remove('radius');
+      });
+
+  // يعدل نسخة من المسارات ثم يحفظها
+  void _paths(String tag, void Function(List<Contour>) change) =>
+      host.edit(tag, () {
+        final mask = _maskData!;
+        final paths = contoursOf(mask);
+        change(paths);
+        e['mask'] = <String, dynamic>{...mask, 'paths': paths};
+      });
+
+  // مفاتيح الصورة التي داخل هذا العنصر
+  String? get _inside => e['type'] == 'image'
+      ? 'img'
+      : e['fillImage'] != null
+          ? 'fillImage'
+          : e['paperImage'] != null
+              ? 'paperImage'
+              : null;
+
+  Widget _mask() {
+    final mode = host.maskMode;
+    return Column(children: [
+      _chips(const {
+        'shapes': 'الأشكال',
+        'image': 'الصورة داخله',
+        'nodes': 'تعديل النقاط',
+        'draw': 'ارسم بإصبعك',
+      }, mode, (v) {
+        if (v == 'nodes' && _maskData == null) {
+          // بلا قناع: يبدأ بمستطيل تعدل نقاطه
+          _apply(
+              maskOf('مستطيل', [polygon([0, 0, 1, 0, 1, 1, 0, 1])]), 'rect');
+        }
+        host.setMaskMode(v);
+      }, 'mask'),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.only(top: 4),
+          children: switch (mode) {
+            'image' => _inImage(),
+            'nodes' => _nodes(),
+            'draw' => const [
+                Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                      'ارسم الشكل بإصبعك فوق العنصر على الصفحة، '
+                      'وعند رفع إصبعك يصير قناعاً. ثم عدّل نقاطه إن أردت.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            _ => _shapes(),
+          },
+        ),
+      ),
+    ]);
+  }
+
+  List<Widget> _shapes() {
+    final mask = _maskData;
+    return [
+      _chips({for (final g in maskCatalog.keys) g: g}, _group,
+          (v) => setState(() => _group = v), 'group'),
+      const SizedBox(height: 4),
+      PickRow([
+        PickTile(
+          key: const ValueKey('dock-mask-none'),
+          label: 'بدون',
+          icon: Icons.block,
+          on: mask == null,
+          onTap: () => _set('mask', null, 'mask-none'),
+        ),
+        for (final (i, m) in maskCatalog[_group]!.entries.indexed)
+          PickTile(
+            key: ValueKey('dock-mask-$i'),
+            label: m.key,
+            on: mask?['name'] == m.key,
+            preview: CustomPaint(
+                size: const Size(30, 26), painter: MaskIcon(m.key, m.value)),
+            onTap: () => _apply(maskOf(m.key, m.value()), 'mask${m.key}'),
+          ),
+      ]),
+      if (mask != null) ...[
+        _bar('feather', 'تنعيم الحواف', Icons.blur_circular, 0, 20,
+            change: (v) => host.edit(
+                'feather', () => e['mask'] = {...mask, 'feather': v}),
+            value: ((mask['feather'] ?? 0) as num).toDouble()),
+        Center(
+          child: FilterChip(
+            key: const ValueKey('dock-mask-invert'),
+            label: const Text('عكس القناع', style: TextStyle(fontSize: 11)),
+            selected: mask['invert'] == true,
+            onSelected: (v) => host.edit(
+                'invert', () => e['mask'] = {...mask, 'invert': v}),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _inImage() {
+    final key = _inside;
+    return [
+      Center(
+        child: FilledButton.icon(
+          key: const ValueKey('dock-mask-pick'),
+          onPressed: () => _choose(e['type'] == 'image'
+              ? 'path'
+              : e['type'] == 'clipping'
+                  ? 'paperImage'
+                  : 'fillImage'),
+          icon: const Icon(Icons.photo_library, size: 18),
+          label: Text(key == null ? 'ضع صورة داخل الشكل' : 'استبدال الصورة'),
+        ),
+      ),
+      if (key != null) ...[
+        const Center(
+            child: Text('اسحب لتحريك الصورة، وبإصبعين لتكبيرها',
+                style: TextStyle(fontSize: 11))),
+        _bar('${key}Zoom', 'تكبير', Icons.zoom_in, 0.5, 5,
+            other: 1, step: 0.05, show: (v) => '${(v * 100).round()}%'),
+        _bar('${key}X', 'يمين/يسار', Icons.swap_horiz, -1.5, 1.5, step: 0.02),
+        _bar('${key}Y', 'أعلى/أسفل', Icons.swap_vert, -1.5, 1.5, step: 0.02),
+        if (key == 'img')
+          _bar('imgAngle', 'تدوير', Icons.rotate_right, -180, 180,
+              show: (v) => '${v.round()}°'),
+      ],
+    ];
+  }
+
+  List<Widget> _nodes() {
+    final mask = _maskData;
+    if (mask == null) return const [];
+    final picked = host.node;
+    final paths = contoursOf(mask);
+    final ok = picked != null &&
+        picked.$1 < paths.length &&
+        picked.$2 < paths[picked.$1].length;
+    Widget tile(String key, String label, IconData icon, VoidCallback onTap) =>
+        PickTile(
+            key: ValueKey('dock-node-$key'),
+            label: label,
+            icon: icon,
+            onTap: onTap);
+    return [
+      Center(
+          child: Text(
+              ok
+                  ? 'اسحب النقطة، أو مقبضيها لضبط الانحناء'
+                  : 'المس نقطة على الشكل لتعديلها',
+              style: const TextStyle(fontSize: 11))),
+      const SizedBox(height: 6),
+      if (ok)
+        PickRow([
+          tile('add', 'نقطة جديدة', Icons.add_circle_outline,
+              () => _paths('add', (p) => splitAfter(p[picked.$1], picked.$2))),
+          tile('smooth', 'ناعمة/حادة', Icons.gesture,
+              () => _paths('smooth', (p) => toggleSmooth(p[picked.$1], picked.$2))),
+          tile('delete', 'حذف النقطة', Icons.remove_circle_outline, () {
+            if (paths[picked.$1].length <= 3) return;
+            host.pickNode(null);
+            _paths('delete', (p) => p[picked.$1].removeAt(picked.$2));
+          }),
+        ]),
+    ];
+  }
 
   // ───── الشفافية ─────
 
@@ -815,7 +1014,7 @@ class _DockPanelState extends State<DockPanel> {
               label: 'بدون',
               icon: Icons.block,
               on: e['clipShape'] == null,
-              onTap: () => _set('clipShape', null)),
+              onTap: () => _shape(null)),
           for (final shape in const [
             'circle', 'rounded', 'triangle', 'diamond', 'hexagon', 'star', //
             'heart', 'arch', 'shield', 'bubble',
@@ -827,7 +1026,7 @@ class _DockPanelState extends State<DockPanel> {
               on: e['clipShape'] == shape,
               preview: CustomPaint(
                   size: const Size.square(26), painter: _ShapeIcon(shape)),
-              onTap: () => _set('clipShape', shape),
+              onTap: () => _shape(shape),
             ),
           PickTile(
               key: const ValueKey('dock-shape-all'),
@@ -835,7 +1034,7 @@ class _DockPanelState extends State<DockPanel> {
               icon: Icons.grid_view,
               onTap: () async {
                 final shape = await pickShape(context);
-                if (shape != null && mounted) _set('clipShape', shape);
+                if (shape != null && mounted) _shape(shape);
               }),
         ]),
         Center(
@@ -881,6 +1080,7 @@ class _DockPanelState extends State<DockPanel> {
             ),
             Expanded(
               child: switch (widget.tool) {
+                'mask' => _mask(),
                 'opacity' => _opacity(),
                 'persp' => _perspective(),
                 'position' => _position(),

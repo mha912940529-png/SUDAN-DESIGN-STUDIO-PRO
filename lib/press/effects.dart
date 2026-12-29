@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../clippings/painter.dart';
 import '../shapes.dart';
+import 'masks.dart';
 import 'perspective.dart';
 
 // ما يطبق على أي عنصر: المنظور والقص بالشكل والزوايا والصبغة والحدود
@@ -12,6 +13,8 @@ double _n(Map<String, dynamic> e, String k, [double other = 0]) =>
     ((e[k] ?? other) as num).toDouble();
 
 Path outlineOf(Map<String, dynamic> e, Size size) {
+  final mask = e['mask'] as Map?;
+  if (mask != null) return maskPath(mask, size);
   final shape = e['clipShape'] as String?;
   if (shape != null) {
     return shapePath(shape, size, size.shortestSide * 0.04);
@@ -22,7 +25,7 @@ Path outlineOf(Map<String, dynamic> e, Size size) {
 }
 
 class _OutlineClipper extends CustomClipper<Path> {
-  _OutlineClipper(this.e) : key = '${e['clipShape']}|${e['radius']}';
+  _OutlineClipper(this.e) : key = '${e['clipShape']}|${e['radius']}|${e['mask']}';
   final Map<String, dynamic> e;
   final String key;
 
@@ -36,7 +39,7 @@ class _OutlineClipper extends CustomClipper<Path> {
 class StrokePainter extends CustomPainter {
   StrokePainter(this.e)
       : key = '${e['border']}|${e['borderColor']}|${e['borderStyle']}|'
-            '${e['innerShadow']}|${e['radius']}|${e['clipShape']}';
+            '${e['innerShadow']}|${e['radius']}|${e['clipShape']}|${e['mask']}';
   final Map<String, dynamic> e;
   final String key;
 
@@ -112,7 +115,20 @@ Widget decorate(Map<String, dynamic> e, Widget child) {
       child: content,
     );
   }
-  if (e['clipShape'] != null || _n(e, 'radius') > 0) {
+  final feather = _n((e['mask'] as Map?)?.cast<String, dynamic>() ?? const {},
+      'feather');
+  if (feather > 0) {
+    final key = '${e['mask']}';
+    final inner = content;
+    content = ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) =>
+          featherShader(outlineOf(e, rect.size), rect, feather, key),
+      child: inner,
+    );
+  } else if (e['mask'] != null ||
+      e['clipShape'] != null ||
+      _n(e, 'radius') > 0) {
     content = ClipPath(clipper: _OutlineClipper(e), child: content);
   }
   if (_n(e, 'border') > 0 || _n(e, 'innerShadow') > 0) {
@@ -187,7 +203,7 @@ Widget extruded(Map<String, dynamic> e, Widget child) {
 
 // كل خصائص المظهر التي يزيلها زر «إعادة الأصل»
 const lookKeys = [
-  'opacity', 'persp', 'border', 'borderColor', 'borderStyle', 'radius', //
+  'mask', 'imgZoom', 'imgX', 'imgY', 'imgAngle', 'opacity', 'persp', 'border', 'borderColor', 'borderStyle', 'radius', //
   'innerShadow', 'shadow', 'tint', 'tintAmount', 'clipShape',
   'flipX', 'flipY', 'angle', 'gradient', 'fade', 'tiltX', 'tiltY', 'depth',
   'depthAngle', 'shadowOn', 'shadowAngle', 'shadowDist', 'shadowBlur',

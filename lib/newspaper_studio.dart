@@ -32,6 +32,7 @@ import 'emoji_keyboard.dart';
 import 'export_sheet.dart';
 import 'press/dock.dart';
 import 'press/layers.dart';
+import 'press/masks.dart';
 import 'press/output.dart';
 import 'press/perspective.dart';
 import 'press/straighten.dart';
@@ -98,6 +99,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   bool _multi = false;
   String? _dock; // أداة العنصر المفتوحة
   String? _dockTarget;
+  String _maskMode = 'shapes';
+  (int, int)? _node; // عقدة القناع المحددة
+  final _sketch = <Offset>[]; // رسم القناع بالإصبع
+  double? _insidePinch; // تكبير الصورة داخل القناع عند بدء الإصبعين
   bool _dockImage = false, _side = false;
   String _editTag = '';
   DateTime _editAt = DateTime(0);
@@ -1304,6 +1309,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     _fingers[d.pointer] = d.localPosition;
     if (_fingers.length != 2) return;
     final p = _fingers.values.toList();
+    final inside = _insideKey;
+    _insidePinch = inside == null ? null : num_(_sel!, '${inside}Zoom', 1);
+    if (inside != null) _doc.checkpoint();
     _pinchStart = _zoom.value.clone();
     _pinchSpan = max(1.0, (p[0] - p[1]).distance);
     _pinchCenter = (p[0] + p[1]) / 2;
@@ -1332,6 +1340,12 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     final start = _pinchStart;
     if (start == null || _fingers.length < 2) return;
     final p = _fingers.values.toList();
+    final pinch = _insidePinch, inside = _insideKey;
+    if (pinch != null && inside != null) {
+      setState(() => _sel!['${inside}Zoom'] =
+          (pinch * (p[0] - p[1]).distance / _pinchSpan).clamp(0.5, 5.0));
+      return;
+    }
     final from = start.getMaxScaleOnAxis();
     final to =
         (from * (p[0] - p[1]).distance / _pinchSpan).clamp(0.5, 8.0).toDouble();
@@ -1345,11 +1359,235 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   void _fingerUp(PointerEvent d) {
     _fingers.remove(d.pointer);
-    if (_fingers.length < 2) _pinchStart = null;
+    if (_fingers.length < 2) {
+      _pinchStart = null;
+      if (_insidePinch != null) {
+        _insidePinch = null;
+        _persist();
+      }
+    }
     if (_fingers.isEmpty) {
       _dragFrom.clear();
       if (_pinching) setState(() => _pinching = false);
     }
+  }
+
+  bool get _maskOpen =>
+      _dock == 'mask' && _sel != null && !_multi && _sel!['locked'] != true;
+
+  // مفاتيح الصورة القابلة للتحريك الآن داخل العنصر المحدد
+  String? get _insideKey {
+    if (!_maskOpen || _maskMode != 'image') return null;
+    final e = _sel!;
+    return e['type'] == 'image'
+        ? 'img'
+        : e['fillImage'] != null
+            ? 'fillImage'
+            : e['paperImage'] != null
+                ? 'paperImage'
+                : null;
+  }
+
+  // طبقة التحكم بالقناع فوق العنصر: النقاط أو الرسم أو تحريك الصورة
+  Widget _maskLayer(Json e) {
+    return ValueListenableBuilder<Matrix4>(
+      valueListenable: _zoom,
+      builder: (context, _, __) {
+        final hs = (24 / _viewScale).clamp(8.0, 60.0).toDouble();
+        final w = max(1.0, num_(e, 'w')), h = max(1.0, num_(e, 'h'));
+        final pad = hs * 2;
+        final fx = e['flipX'] == true, fy = e['flipY'] == true;
+        Offset place(double x, double y) =>
+            Offset(pad + (fx ? 1 - x : x) * w, pad + (fy ? 1 - y : y) * h);
+        final mask = e['mask'] as Map?;
+        final paths = mask == null ? <Contour>[] : contoursOf(mask);
+
+        void write() => e['mask'] = <String, dynamic>{...mask!, 'paths': paths};
+
+        // part: صفر للنقطة، و2 لمقبض الدخول، و4 لمقبض الخروج
+        Widget handle(int c, int i, int part) {
+          final n = paths[c][i];
+          final at = place(n[part], n[part + 1]);
+          final anchor = part == 0;
+          final picked = _node == (c, i);
+          final side = anchor ? hs * 1.3 : hs;
+          return Positioned(
+            left: at.dx - side / 2,
+            top: at.dy - side / 2,
+            width: side,
+            height: side,
+            child: _FineDrag(
+              child: GestureDetector(
+                key: ValueKey('node-$c-$i-$part'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _node = (c, i)),
+                onPanStart: (_) {
+                  _doc.checkpoint();
+                  setState(() => _node = (c, i));
+                },
+                onPanUpdate: (d) => setState(() {
+                  final dx = (fx ? -1 : 1) * d.delta.dx / w;
+                  final dy = (fy ? -1 : 1) * d.delta.dy / h;
+                  // سحب النقطة يحمل مقبضيها معها
+                  for (final k in anchor ? const [0, 2, 4] : [part]) {
+                    n[k] = (n[k] + dx).clamp(-0.3, 1.3);
+                    n[k + 1] = (n[k + 1] + dy).clamp(-0.3, 1.3);
+                  }
+                  write();
+                }),
+                onPanEnd: (_) => _persist(),
+                child: Center(
+                  child: Container(
+                    width: anchor ? hs * 0.6 : hs * 0.4,
+                    height: anchor ? hs * 0.6 : hs * 0.4,
+                    decoration: BoxDecoration(
+                        color: anchor
+                            ? (picked ? const Color(0xFFFF9500) : _blue)
+                            : Colors.white,
+                        shape: anchor ? BoxShape.circle : BoxShape.rectangle,
+                        border: Border.all(
+                            color: anchor ? Colors.white : _blue,
+                            width: hs * 0.08)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        final picked = _node;
+        return Stack(children: [
+          Positioned(
+            left: 16 + num_(e, 'x') - pad,
+            top: 16 + num_(e, 'y') - pad,
+            width: w + pad * 2,
+            height: h + pad * 2,
+            child: Transform.rotate(
+              angle: num_(e, 'angle') * pi / 180,
+              child: Stack(children: [
+                if (_maskMode == 'draw') ...[
+                  Positioned(
+                    left: pad,
+                    top: pad,
+                    width: w,
+                    height: h,
+                    child: _FineDrag(
+                      child: GestureDetector(
+                        key: const ValueKey('mask-sketch'),
+                        behavior: HitTestBehavior.opaque,
+                        onPanStart: (d) => setState(() => _sketch
+                          ..clear()
+                          ..add(d.localPosition)),
+                        onPanUpdate: (d) =>
+                            setState(() => _sketch.add(d.localPosition)),
+                        onPanEnd: (_) => _finishSketch(e),
+                        child:
+                            CustomPaint(painter: LivePainter(List.of(_sketch))),
+                      ),
+                    ),
+                  ),
+                ] else if (_maskMode == 'image') ...[
+                  Positioned(
+                    left: pad,
+                    top: pad,
+                    width: w,
+                    height: h,
+                    child: _FineDrag(
+                      child: GestureDetector(
+                        key: const ValueKey('mask-pan'),
+                        behavior: HitTestBehavior.opaque,
+                        onPanStart: (_) => _doc.checkpoint(),
+                        onPanUpdate: (d) => setState(() {
+                          final key = _insideKey;
+                          if (key == null || _pinching) return;
+                          e['${key}X'] = (num_(e, '${key}X') +
+                                  (fx ? -1 : 1) * d.delta.dx / w)
+                              .clamp(-1.5, 1.5);
+                          e['${key}Y'] = (num_(e, '${key}Y') +
+                                  (fy ? -1 : 1) * d.delta.dy / h)
+                              .clamp(-1.5, 1.5);
+                        }),
+                        onPanEnd: (_) => _persist(),
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                border: Border.all(
+                                    color: _blue, width: hs * 0.08))),
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  Positioned(
+                    left: pad,
+                    top: pad,
+                    width: w,
+                    height: h,
+                    child: IgnorePointer(
+                      child: Transform.flip(
+                        flipX: fx,
+                        flipY: fy,
+                        child: CustomPaint(
+                            painter: _MaskOutline(paths, _blue, hs * 0.08,
+                                picked, '${e['mask']}')),
+                      ),
+                    ),
+                  ),
+                  for (var c = 0; c < paths.length; c++)
+                    for (var i = 0; i < paths[c].length; i++) handle(c, i, 0),
+                  if (picked != null &&
+                      picked.$1 < paths.length &&
+                      picked.$2 < paths[picked.$1].length) ...[
+                    for (final part in const [2, 4])
+                      if (paths[picked.$1][picked.$2][part] !=
+                              paths[picked.$1][picked.$2][0] ||
+                          paths[picked.$1][picked.$2][part + 1] !=
+                              paths[picked.$1][picked.$2][1])
+                        handle(picked.$1, picked.$2, part),
+                  ],
+                ],
+              ]),
+            ),
+          ),
+        ]);
+      },
+    );
+  }
+
+  void _finishSketch(Json e) {
+    final w = max(1.0, num_(e, 'w')), h = max(1.0, num_(e, 'h'));
+    final mask = freehandMask([
+      for (final p in _sketch)
+        Offset(
+            (e['flipX'] == true ? 1 - p.dx / w : p.dx / w).clamp(0.0, 1.0),
+            (e['flipY'] == true ? 1 - p.dy / h : p.dy / h).clamp(0.0, 1.0))
+    ]);
+    setState(_sketch.clear);
+    if (mask == null) return;
+    _change(() {
+      e['mask'] = mask;
+      e.remove('clipShape');
+      e.remove('radius');
+    });
+    setState(() => _maskMode = 'nodes');
+  }
+
+  // صورة من الاستديو داخل قناع مباشرة
+  Future<void> _maskedImage() async {
+    final path = await BackgroundManager.fromGallery();
+    if (path == null || !mounted) return;
+    final side = _doc.w * 0.6;
+    _insert([
+      box('image', (_doc.w - side) / 2, (_doc.h - side) / 2, side, side, {
+        'path': path,
+        'fit': 'cover',
+        'tight': false,
+        'mask': maskOf('دائرة', maskCatalog['دوائر']!['دائرة']!()),
+      })
+    ]);
+    setState(() {
+      _dock = 'mask';
+      _maskMode = 'shapes';
+      _cat = null;
+    });
   }
 
   void _zoomTo(double scale) {
@@ -1691,6 +1929,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         _dockTarget = null;
         _dockImage = false;
         _side = false;
+        _maskMode = 'shapes';
+        _node = null;
         _cat = null;
         _showPanel = false;
         _align = false;
@@ -1745,6 +1985,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         zoomView: (k) => k == 0 ? _zoomTo(1) : _zoomBy(k),
         cropImage: _crop,
         pickImage: BackgroundManager.fromGallery,
+        maskMode: _maskMode,
+        setMaskMode: (m) => setState(() {
+          _maskMode = m;
+          _node = null;
+          _sketch.clear();
+        }),
+        node: _node,
+        pickNode: (n) => setState(() => _node = n),
         straighten: () => _straighten(e),
         eyedropper: () async {
           final png = await _capture(1.5);
@@ -2339,7 +2587,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               _sel != null &&
               _sel!['hidden'] != true &&
               _doc.items.contains(_sel))
-            Positioned.fill(child: _overlay(_sel!)),
+            Positioned.fill(
+                child: _maskOpen && _maskMode != 'shapes'
+                    ? _maskLayer(_sel!)
+                    : _overlay(_sel!)),
           if (_drawing)
             Positioned(
               left: 16,
@@ -2734,6 +2985,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       'font' => _fontTools(),
       'images' => [
           _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
+          _tool(Icons.interests, 'صورة بقناع', _maskedImage),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
           _tool(Icons.swap_horiz, 'استبدال الصورة', _replaceImage),
           _tool(Icons.palette, 'تلوين العنصر',
@@ -4102,6 +4354,37 @@ class _Head extends StatelessWidget {
 }
 
 // المقبض يستجيب لأصغر حركة: مهلة السحب المعتادة تضيع الضبط الدقيق
+// حدود القناع أثناء تعديل نقاطه، وأذرع مقبضي النقطة المحددة
+class _MaskOutline extends CustomPainter {
+  _MaskOutline(this.paths, this.color, this.width, this.picked, this.key);
+  final List<Contour> paths;
+  final Color color;
+  final double width;
+  final (int, int)? picked;
+  final String key;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..color = color;
+    canvas.drawPath(contourPath(paths, size), line);
+    final at = picked;
+    if (at == null || at.$1 >= paths.length || at.$2 >= paths[at.$1].length) {
+      return;
+    }
+    final n = paths[at.$1][at.$2];
+    Offset p(int k) => Offset(n[k] * size.width, n[k + 1] * size.height);
+    canvas.drawLine(p(2), p(0), line);
+    canvas.drawLine(p(0), p(4), line);
+  }
+
+  @override
+  bool shouldRepaint(_MaskOutline old) =>
+      old.key != key || old.picked != picked || old.width != width;
+}
+
 class _FineDrag extends StatelessWidget {
   const _FineDrag({required this.child});
   final Widget child;

@@ -14,6 +14,7 @@ import 'newspaper_model.dart';
 import 'press/effects.dart';
 import 'quote_marks.dart';
 import 'scenes.dart';
+import 'press/masks.dart';
 import 'shadow.dart';
 import 'shapes.dart';
 
@@ -41,7 +42,10 @@ List<Rect> _obstacles(Json text, List<dynamic> items) {
     final base = (item['base'] as List?)?.cast<num>();
     final bw = base?[0].toDouble() ?? w;
     final bh = base?[1].toDouble() ?? h;
-    var parts = contour
+    final mask = item['mask'] as Map?;
+    var parts = mask != null
+        ? _maskParts(mask, Size(w, h))
+        : contour
             ?.rects(Size(bw, bh), contain: item['fit'] == 'contain')
             .map((r) => Rect.fromLTRB(r.left * w / bw, r.top * h / bh,
                 r.right * w / bw, r.bottom * h / bh))
@@ -126,6 +130,46 @@ int fittedWords(Json e, List<dynamic> items) => _flowOf(e, items, _styleOf(e))
         max(1.0, num_(e, 'h') - num_(e, 'pad') * 2)))
     .placed;
 
+// الصورة داخل إطارها أو قناعها: تكبير وتحريك وتدوير دون تغيير الإطار
+Widget _placed(Json e, Widget child) {
+  final zoom = num_(e, 'imgZoom', 1), angle = num_(e, 'imgAngle');
+  final x = num_(e, 'imgX'), y = num_(e, 'imgY');
+  if (zoom == 1 && angle == 0 && x == 0 && y == 0) return child;
+  return ClipRect(
+    child: LayoutBuilder(
+      builder: (context, box) => Transform.translate(
+        offset: Offset(x * box.maxWidth, y * box.maxHeight),
+        child: Transform.rotate(
+          angle: angle * pi / 180,
+          child: Transform.scale(
+              scale: zoom, child: SizedBox.expand(child: child)),
+        ),
+      ),
+    ),
+  );
+}
+
+// مقاطع أفقية لشكل القناع حتى يلتف النص حول حدوده الفعلية
+List<Rect> _maskParts(Map mask, Size size) {
+  const rows = 24, cols = 40;
+  final path = maskPath(mask, size);
+  final parts = <Rect>[];
+  for (var r = 0; r < rows; r++) {
+    final y = size.height * (r + 0.5) / rows;
+    double? from, to;
+    for (var c = 0; c < cols; c++) {
+      if (!path.contains(Offset(size.width * (c + 0.5) / cols, y))) continue;
+      from ??= size.width * c / cols;
+      to = size.width * (c + 1) / cols;
+    }
+    if (from != null) {
+      parts.add(Rect.fromLTRB(
+          from, size.height * r / rows, to!, size.height * (r + 1) / rows));
+    }
+  }
+  return parts;
+}
+
 // يمد المحتوى مع المربع دون أن يقص منه شيئاً
 Widget _stretched(Json e, Widget child) {
   final base = (e['base'] as List?)?.cast<num>();
@@ -184,12 +228,15 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
     case 'image':
       return _stretched(
         e,
-        Image.file(
-          File(e['path'] as String),
-          fit: e['fit'] == 'contain' ? BoxFit.contain : BoxFit.cover,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) =>
-              const Icon(Icons.broken_image, color: Colors.grey),
+        _placed(
+          e,
+          Image.file(
+            File(e['path'] as String),
+            fit: e['fit'] == 'contain' ? BoxFit.contain : BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, __, ___) =>
+                const Icon(Icons.broken_image, color: Colors.grey),
+          ),
         ),
       );
     case 'scene':

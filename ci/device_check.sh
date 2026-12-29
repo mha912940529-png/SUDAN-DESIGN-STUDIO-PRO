@@ -78,6 +78,11 @@ tap_text 'القص'
 tap_text 'المنظور'; tap_text '3D مجسم'; tap_text 'طائر'; shot dock-7-solid
 tap_text 'الظل'; shot dock-8-shade
 tap_text 'المنظور'
+# الأقنعة: شكل جاهز ثم تعديل نقاطه
+tap_text 'القناع'; tap_text 'نافذة مقوسة'; shot mask-1-arch
+tap_text 'تعديل النقاط'; shot mask-2-nodes
+tap_text 'الأشكال'; tap_text 'عضوية'; tap_text 'قطرة'; shot mask-3-drop
+tap_text 'بدون'; tap_text 'القناع'
 # الطبقات في آخر الشريط: يسحب الشريط ثم يضغطها
 tap_text 'الشفافية'; tap_text 'الشفافية'
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
