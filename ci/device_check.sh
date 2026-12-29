@@ -74,6 +74,26 @@ tap_text 'الحدود'; shot dock-4-stroke
 tap_text 'تلوين'; shot dock-5-color
 tap_text 'القص'; shot dock-6-cut
 tap_text 'القص'
+# المجسم والظل
+tap_text 'المنظور'; tap_text '3D مجسم'; tap_text 'طائر'; shot dock-7-solid
+tap_text 'الظل'; shot dock-8-shade
+tap_text 'المنظور'
+# الطبقات في آخر الشريط: يسحب الشريط ثم يضغطها
+tap_text 'الشفافية'; tap_text 'الشفافية'
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+adb pull /sdcard/u.xml device/u.xml >/dev/null 2>&1
+row=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('device/u.xml').iter('node'):
+    if 'الموضع' in (n.get('content-desc', '') + '\n' + n.get('text', '')).split('\n'):
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((b + d) // 2)
+        break
+PY
+)
+[ -n "$row" ] && adb shell input swipe 150 $row 950 $row 300 && sleep 2
+tap_text 'الطبقات'; shot dock-9-layers
+tap_text 'إغلاق'
 alive "أدوات العنصر"
 
 # التصدير: الشاشة ثم WEBP وJPG بالمشاركة (يختبر الترميز على أندرويد)
