@@ -259,6 +259,166 @@ final maskCatalog = <String, Map<String, List<MaskContour> Function()>>{
   },
 };
 
+// ───── أشكال إضافية ─────
+
+MaskContour _star(int points, double inner) => polygon([
+      for (var i = 0; i < points * 2; i++) ...[
+        0.5 + (i.isEven ? 0.5 : 0.5 * inner) * cos(-pi / 2 + pi * i / points),
+        0.5 + (i.isEven ? 0.5 : 0.5 * inner) * sin(-pi / 2 + pi * i / points),
+      ]
+    ]);
+
+MaskContour _heart() => [
+      [0.5, 0.24, 0.5, 0.24, 0.5, 0.24],
+      [0.76, 0.03, 0.6, 0.03, 0.92, 0.03],
+      [1, 0.31, 1, 0.14, 1, 0.56],
+      [0.5, 1, 0.78, 0.76, 0.22, 0.76],
+      [0, 0.31, 0, 0.56, 0, 0.14],
+      [0.24, 0.03, 0.08, 0.03, 0.4, 0.03],
+    ];
+
+MaskContour _cloud() => smooth(const [
+      Offset(0.28, 0.24),
+      Offset(0.48, 0.06),
+      Offset(0.68, 0.2),
+      Offset(0.9, 0.3),
+      Offset(0.97, 0.58),
+      Offset(0.82, 0.82),
+      Offset(0.6, 0.78),
+      Offset(0.42, 0.94),
+      Offset(0.2, 0.8),
+      Offset(0.04, 0.6),
+      Offset(0.1, 0.36),
+    ]);
+
+// حافة ورق ممزق: أسنان غير منتظمة ثابتة لكل رقم
+MaskContour _torn(int seed, {bool top = false, bool bottom = true}) {
+  final random = Random(seed);
+  double jag() => random.nextDouble() * 0.07;
+  return polygon([
+    if (top)
+      for (var i = 0; i <= 22; i++) ...[i / 22, jag()]
+    else ...[0, 0, 1, 0],
+    if (bottom)
+      for (var i = 22; i >= 0; i--) ...[i / 22, 1 - jag()]
+    else ...[1, 1, 0, 1],
+  ]);
+}
+
+final extraMasks = <String, Map<String, List<MaskContour> Function()>>{
+  'أقواس': {
+    'قوسان متقابلان': () => [
+          band(0.5, 0.48, 0.5, 0.3, 180, 360, 0.95),
+          band(0.5, 0.52, 0.5, 0.3, 0, 180, 0.95),
+        ],
+    'قوس أيسر': () => [
+          _mirrorX(_turn(band(0.5, 0.95, 0.5, 0.28, 180, 360, 1.85)))
+        ],
+    'أقواس متتالية': () => [
+          band(0.5, 1, 0.5, 0.4, 180, 360, 1.9),
+          band(0.5, 1, 0.33, 0.23, 180, 360, 1.9),
+          band(0.5, 1, 0.16, 0.06, 180, 360, 1.9),
+        ],
+    'بوابة': () => [
+          [corner(0, 1), ..._arc(0.5, 0.38, 0.5, 0.38, 180, 360), corner(1, 1)],
+          [
+            corner(0.22, 1),
+            ..._arc(0.5, 0.45, 0.28, 0.24, 180, 360),
+            corner(0.78, 1)
+          ],
+        ],
+  },
+  'قلوب ونجوم': {
+    'قلب': () => [_heart()],
+    'نجمة خماسية': () => [_star(5, 0.45)],
+    'نجمة ثمانية': () => [_star(8, 0.7)],
+    'انفجار خبر': () => [_star(14, 0.76)],
+    'ختم': () => [_star(28, 0.9)],
+    'سحابة': () => [_cloud()],
+    'فقاعة كلام': () => [
+          polygon([
+            0, 0, 1, 0, 1, 0.76, 0.42, 0.76, 0.2, 1, 0.24, 0.76, 0, 0.76 //
+          ])
+        ],
+    'درع': () => [
+          [
+            corner(0, 0),
+            corner(1, 0),
+            [1, 0.55, 1, 0.55, 1, 0.78],
+            [0.5, 1, 0.8, 0.94, 0.2, 0.94],
+            [0, 0.55, 0, 0.78, 0, 0.55],
+          ]
+        ],
+  },
+  'هندسية': {
+    'زائد': () => [
+          polygon([
+            0.32, 0, 0.68, 0, 0.68, 0.32, 1, 0.32, 1, 0.68, 0.68, 0.68, //
+            0.68, 1, 0.32, 1, 0.32, 0.68, 0, 0.68, 0, 0.32, 0.32, 0.32,
+          ])
+        ],
+    'حرف L': () => [polygon([0, 0, 0.45, 0, 0.45, 0.55, 1, 0.55, 1, 1, 0, 1])],
+    'سهم': () => [
+          polygon([0, 0.28, 0.6, 0.28, 0.6, 0, 1, 0.5, 0.6, 1, 0.6, 0.72, 0, 0.72])
+        ],
+  },
+  'موجات': {
+    'ورق ممزق سفلي': () => [_torn(5)],
+    'ورق ممزق علوي': () => [_torn(9, top: true, bottom: false)],
+    'ورق ممزق من الجهتين': () => [_torn(13, top: true)],
+  },
+  'عضوية': {
+    'شكل حر ٥': () => [_blob(61, 7)],
+    'شكل حر ٦': () => [_blob(73, 10)],
+    'شكل حر ٧': () => [_blob(89, 5)],
+    'شكل حر ٨': () => [_blob(97, 8)],
+  },
+  'تقسيمات': {
+    'شبكة ٤': () => [
+          for (final y in const [0.0, 0.52])
+            for (final x in const [0.0, 0.52])
+              polygon([x, y, x + .48, y, x + .48, y + .48, x, y + .48]),
+        ],
+    'أربع دوائر': () => [
+          for (final y in const [0.25, 0.75])
+            for (final x in const [0.25, 0.75]) ellipse(x, y, 0.24, 0.24),
+        ],
+    'رئيسية وثلاث': () => [
+          polygon([0, 0, 1, 0, 1, 0.64, 0, 0.64]),
+          for (final x in const [0.0, 0.345, 0.69])
+            polygon([x, .68, x + .31, .68, x + .31, 1, x, 1]),
+        ],
+    'تقسيم مائل': () => [
+          polygon([0, 0, 0.62, 0, 0.36, 1, 0, 1]),
+          polygon([0.66, 0, 1, 0, 1, 1, 0.4, 1]),
+        ],
+    'دائرة وحلقة': () => [
+          ellipse(0.5, 0.5, 0.5, 0.5),
+          ellipse(0.5, 0.5, 0.4, 0.4),
+          ellipse(0.5, 0.5, 0.34, 0.34),
+        ],
+    'مثلثات متقابلة': () => [
+          polygon([0, 0, 0.47, 0.5, 0, 1]),
+          polygon([0.04, 0, 0.96, 0, 0.5, 0.47]),
+          polygon([1, 0, 1, 1, 0.53, 0.5]),
+          polygon([0.04, 1, 0.5, 0.53, 0.96, 1]),
+        ],
+  },
+};
+
+MaskContour _mirrorX(MaskContour c) => [
+      for (final n in c) [1 - n[0], n[1], 1 - n[2], n[3], 1 - n[4], n[5]]
+    ];
+
+// المكتبة كاملة: الأساسية ثم الإضافية داخل أقسامها
+final allMasks = <String, Map<String, List<MaskContour> Function()>>{
+  for (final group in {...maskCatalog.keys, ...extraMasks.keys})
+    group: {...?maskCatalog[group], ...?extraMasks[group]},
+};
+
+Map<String, dynamic> namedMask(String name) => maskOf(
+    name, allMasks.values.firstWhere((g) => g.containsKey(name))[name]!());
+
 Map<String, dynamic> maskOf(String name, List<MaskContour> paths) =>
     <String, dynamic>{'name': name, 'paths': paths};
 

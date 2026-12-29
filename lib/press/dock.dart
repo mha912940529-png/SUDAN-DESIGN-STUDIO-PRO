@@ -170,6 +170,8 @@ class _DockPanelState extends State<DockPanel> {
         e['mask'] = mask;
         e.remove('clipShape');
         e.remove('radius');
+        // النص داخل الشكل: يملأ الشكل كاملاً
+        if (e['type'] == 'text') e['auto'] ??= 'size';
       });
 
   // يعدل نسخة من المسارات ثم يحفظها
@@ -232,7 +234,7 @@ class _DockPanelState extends State<DockPanel> {
   List<Widget> _shapes() {
     final mask = _maskData;
     return [
-      _chips({for (final g in maskCatalog.keys) g: g}, _group,
+      _chips({for (final g in allMasks.keys) g: g}, _group,
           (v) => setState(() => _group = v), 'group'),
       const SizedBox(height: 4),
       PickRow([
@@ -243,7 +245,7 @@ class _DockPanelState extends State<DockPanel> {
           on: mask == null,
           onTap: () => _set('mask', null, 'mask-none'),
         ),
-        for (final (i, m) in maskCatalog[_group]!.entries.indexed)
+        for (final (i, m) in allMasks[_group]!.entries.indexed)
           PickTile(
             key: ValueKey('dock-mask-$i'),
             label: m.key,

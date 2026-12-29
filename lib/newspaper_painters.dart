@@ -108,12 +108,16 @@ FlowPainter _flowOf(Json e, List<dynamic> items, TextStyle style,
       style: style,
       align: e['align'] as String,
       lineHeight: num_(e, 'size') * num_(e, 'spacing', 1.5),
-      obstacles: e['wrap'] == true
-          ? [
-              for (final o in _obstacles(e, items))
-                o.shift(Offset(-num_(e, 'pad'), -num_(e, 'pad')))
-            ]
-          : const [],
+      obstacles: [
+        // النص داخل شكل: ما خارج الشكل عائق
+        if (e['mask'] != null)
+          for (final o in _outside(e['mask'] as Map,
+              Size(max(1.0, num_(e, 'w')), max(1.0, num_(e, 'h')))))
+            o.shift(Offset(-num_(e, 'pad'), -num_(e, 'pad'))),
+        if (e['wrap'] == true)
+          for (final o in _obstacles(e, items))
+            o.shift(Offset(-num_(e, 'pad'), -num_(e, 'pad')))
+      ],
       wordSpace: num_(e, 'wordSpace', 1),
       paragraphGap: num_(e, 'paraGap'),
       showOverflow: selected,
@@ -129,6 +133,151 @@ int fittedWords(Json e, List<dynamic> items) => _flowOf(e, items, _styleOf(e))
     .layout(Size(max(1.0, num_(e, 'w') - num_(e, 'pad') * 2),
         max(1.0, num_(e, 'h') - num_(e, 'pad') * 2)))
     .placed;
+
+final _outsideCache = <String, List<Rect>>{};
+
+// مستطيلات ما خارج الشكل داخل مربعه، شرائح رفيعة أفقية
+List<Rect> _outside(Map mask, Size size) {
+  final id = '$mask|${size.width}|${size.height}';
+  final old = _outsideCache[id];
+  if (old != null) return old;
+  const rows = 96, cols = 90;
+  final path = maskPath(mask, size);
+  final out = <Rect>[];
+  for (var r = 0; r < rows; r++) {
+    final top = size.height * r / rows, bottom = size.height * (r + 1) / rows;
+    int? from;
+    for (var c = 0; c <= cols; c++) {
+      final outside = c < cols &&
+          !path.contains(
+              Offset(size.width * (c + 0.5) / cols, (top + bottom) / 2));
+      if (outside) {
+        from ??= c;
+      } else if (from != null) {
+        out.add(Rect.fromLTRB(
+            from == 0 ? -1000 : size.width * from / cols,
+            top,
+            c == cols ? size.width + 1000 : size.width * c / cols,
+            bottom));
+        from = null;
+      }
+    }
+  }
+  if (_outsideCache.length > 40) {
+    _outsideCache.remove(_outsideCache.keys.first);
+  }
+  return _outsideCache[id] = out;
+}
+
+// ───── احتواء النص كله تلقائياً ─────
+
+// هل يظهر النص كله بهذا الحجم وهذه المساحة؟
+bool textFits(Json e, List<dynamic> items,
+    {double? size, double? w, double? h}) {
+  final t = Map<String, dynamic>.from(e);
+  final cx = num_(e, 'x') + num_(e, 'w') / 2;
+  if (size != null) t['size'] = size;
+  if (w != null) {
+    t['w'] = w;
+    t['x'] = cx - w / 2;
+  }
+  if (h != null) t['h'] = h;
+  final pad = num_(t, 'pad');
+  return !_flowOf(t, items, _styleOf(t))
+      .layout(Size(
+          max(1.0, num_(t, 'w') - pad * 2), max(1.0, num_(t, 'h') - pad * 2)))
+      .overflow;
+}
+
+// أصغر أو أكبر قيمة تحقق الشرط، بالتنصيف
+double _search(double low, double high, bool Function(double) ok,
+    {required bool largest}) {
+  for (var i = 0; i < 11; i++) {
+    final mid = (low + high) / 2;
+    if (ok(mid) == largest) {
+      low = mid;
+    } else {
+      high = mid;
+    }
+  }
+  return largest ? low : high;
+}
+
+void _bestSize(Json e, List<dynamic> items) => e['size'] = (_search(
+                3, 200, (v) => textFits(e, items, size: v), largest: true) *
+            10)
+        .floor() /
+    10;
+
+// يضبط النصوص ذات الاحتواء التلقائي. ما يغيره المستخدم يبقى، والآخر يتكيف:
+// غيّر الخط فيتكيف المربع، أو اسحب المربع فيتكيف الخط.
+// يعيد true إن تغير شيء
+bool fitTexts(List<dynamic> items, double pageHeight) {
+  var changed = false;
+  for (final raw in items) {
+    final e = raw as Json;
+    if (e['type'] != 'text' || e['auto'] == null || e['hidden'] == true) {
+      continue;
+    }
+    final last = (e['fitBox'] as List?)?.cast<num>();
+    if (last != null) {
+      final sized = (num_(e, 'size', 14) - (e['fitSize'] as num)).abs() > 0.01;
+      final boxed = (num_(e, 'h') - last[1]).abs() > 0.5;
+      if (boxed) {
+        e['auto'] = 'size';
+      } else if (sized) {
+        e['auto'] = 'height';
+      }
+    }
+    final key = [
+      e['auto'], e['text'].hashCode, e['size'], e['w'], e['h'], e['x'], //
+      e['y'], e['font'], e['spacing'], e['columns'], e['colGap'], e['pad'],
+      '${e['mask']}', e['bold'], e['italic'], e['stretch'], e['wordSpace'],
+      e['paraGap'], e['spacingLetters'], e['align'], e['dir'],
+      if (e['wrap'] == true) _obstacles(e, items).join(),
+    ].join('|');
+    if (key == e['fitKey']) continue;
+    if (e['auto'] == 'size') {
+      _bestSize(e, items);
+    } else {
+      final limit = max(40.0, pageHeight - num_(e, 'y') - 4);
+      if (e['mask'] != null) {
+        // الشكل يكبر أو يصغر بنسبته
+        final w = num_(e, 'w'), h = num_(e, 'h');
+        final most = limit / h;
+        if (textFits(e, items, w: w * most, h: h * most)) {
+          final k = _search(
+              0.05, most, (k) => textFits(e, items, w: w * k, h: h * k),
+              largest: false);
+          e['x'] = num_(e, 'x') + (w - w * k) / 2;
+          e['w'] = w * k;
+          e['h'] = h * k;
+        } else {
+          _bestSize(e, items);
+        }
+      } else if (textFits(e, items, h: limit)) {
+        e['h'] = _search(8, limit, (v) => textFits(e, items, h: v),
+                largest: false)
+            .ceilToDouble();
+      } else {
+        // لا يسعه ما بقي من الصفحة: يصغر الخط حتى يظهر كله
+        e['h'] = limit;
+        _bestSize(e, items);
+      }
+    }
+    e['fitSize'] = num_(e, 'size', 14);
+    e['fitBox'] = [num_(e, 'w'), num_(e, 'h')];
+    e['fitKey'] = [
+      e['auto'], e['text'].hashCode, e['size'], e['w'], e['h'], e['x'], //
+      e['y'], e['font'], e['spacing'], e['columns'], e['colGap'], e['pad'],
+      '${e['mask']}', e['bold'], e['italic'], e['stretch'], e['wordSpace'],
+      e['paraGap'], e['spacingLetters'], e['align'], e['dir'],
+      if (e['wrap'] == true) _obstacles(e, items).join(),
+    ].join('|');
+    changed = true;
+  }
+  return changed;
+}
 
 // الصورة داخل إطارها أو قناعها: تكبير وتحريك وتدوير دون تغيير الإطار
 Widget _placed(Json e, Widget child) {

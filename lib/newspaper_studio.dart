@@ -170,6 +170,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   Future<void> _persist() async {
+    // النص ذو الاحتواء التلقائي يضبط قبل الحفظ
+    if (fitTexts(_doc.items, _doc.h) && mounted) setState(() {});
     // النص المرتبط يعاد توزيعه بعد كل تغيير في المربعات
     if (reflowChains(_doc, fittedWords) && mounted) setState(() {});
     final prefs = await SharedPreferences.getInstance();
@@ -379,7 +381,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         selected['columns'] = count;
         selected['rule'] = true;
       });
-      return _offerPour(selected);
+      return _fitColumns(selected);
     }
     final text = await _ask('الصق النص ليتوزع على $count أعمدة', '', 4);
     if (text == null || text.trim().isEmpty) return;
@@ -390,7 +392,117 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ..['columns'] = count
       ..['rule'] = true;
     _insert([element]);
-    await _offerPour(element);
+    await _fitColumns(element);
+  }
+
+  // النص كله في الأعمدة: يطول المربع بقدره، وإن ضاقت الصفحة نسأل
+  Future<void> _fitColumns(Json e) async {
+    if (textFits(e, _doc.items, h: max(40.0, _doc.h - num_(e, 'y') - 4))) {
+      _autoFit(e, 'height');
+      return;
+    }
+    final choice = await _menu('النص أطول من الصفحة', [
+      (Icons.text_decrease, 'صغّر الخط ليظهر كله هنا', 'size'),
+      (Icons.auto_stories, 'أكمل الباقي في صفحات جديدة', 'pour'),
+    ]);
+    if (choice == 'pour') {
+      _change(() => e.remove('auto'));
+      _pour(e);
+    } else if (choice == 'size') {
+      _autoFit(e, 'height');
+    }
+  }
+
+  void _autoFit(Json e, String? mode) {
+    _change(() {
+      for (final k in ['fitBox', 'fitSize', 'fitKey']) {
+        e.remove(k);
+      }
+      mode == null ? e.remove('auto') : e['auto'] = mode;
+    });
+  }
+
+  // حوار أو مقال في ثلاثة أعمدة يظهر كله
+  Future<void> _interview() async {
+    final selected = _sel?['type'] == 'text' ? _sel! : null;
+    if (selected != null) {
+      _change(() => selected
+        ..['columns'] = 3
+        ..['rule'] = true
+        ..['align'] = 'justify');
+      return _fitColumns(selected);
+    }
+    final text = await _ask('الصق نص الحوار: يتوزع كله على ٣ أعمدة', '', 6);
+    if (text == null || text.trim().isEmpty || !mounted) return;
+    final top = _doc.h * 0.2;
+    final element = textBox(pageMargin, top, _doc.contentWidth, 200, text,
+        size: 11)
+      ..['columns'] = 3
+      ..['rule'] = true
+      ..['align'] = 'justify';
+    _insert([element]);
+    await _fitColumns(element);
+  }
+
+  // النص كتلة واحدة داخل دائرة أو أي شكل
+  Future<void> _shapedText() async {
+    final selected = _sel?['type'] == 'text' ? _sel! : null;
+    final name = await _menu('شكل كتلة النص', [
+      (Icons.circle_outlined, 'دائرة', 'دائرة'),
+      (Icons.egg_outlined, 'بيضاوي', 'بيضاوي'),
+      (Icons.favorite_border, 'قلب', 'قلب'),
+      (Icons.diamond_outlined, 'معين', 'معين'),
+      (Icons.hexagon_outlined, 'سداسي', 'سداسي'),
+      (Icons.change_history, 'مثلث', 'مثلث'),
+      (Icons.looks, 'نصف دائرة', 'نصف علوي'),
+      (Icons.cloud_outlined, 'شكل حر', 'شكل حر ١'),
+    ]);
+    if (name == null || !mounted) return;
+    String? text;
+    if (selected == null) {
+      text = await _ask('اكتب أو الصق النص', '', 5);
+      if (text == null || text.trim().isEmpty || !mounted) return;
+    }
+    final side = _doc.contentWidth * 0.75;
+    final e = selected ??
+        textBox((_doc.w - side) / 2, (_doc.h - side) / 2, side, side, text!,
+            size: 12);
+    void shape() {
+      final cx = num_(e, 'x') + num_(e, 'w') / 2;
+      final cy = num_(e, 'y') + num_(e, 'h') / 2;
+      // مربع متساوي الأضلاع حتى تظهر الدائرة دائرة
+      final s = min(side, max(num_(e, 'w'), num_(e, 'h')));
+      e
+        ..['w'] = s
+        ..['h'] = s
+        ..['x'] = cx - s / 2
+        ..['y'] = max(0.0, cy - s / 2)
+        ..['mask'] = namedMask(name)
+        ..['columns'] = 1
+        ..['rule'] = false
+        ..['align'] = 'justify'
+        ..['auto'] = 'size';
+      for (final k in ['fitBox', 'fitSize', 'fitKey']) {
+        e.remove(k);
+      }
+    }
+
+    if (selected == null) {
+      shape();
+      _insert([e]);
+      _persist();
+    } else {
+      _change(shape);
+    }
+  }
+
+  Future<void> _fitMenu(Json e) async {
+    final mode = await _menu('احتواء النص كله', [
+      (Icons.format_size, 'الخط يتكيف مع المربع', 'size'),
+      (Icons.height, 'المربع يتكيف مع الخط', 'height'),
+      (Icons.block, 'بدون احتواء تلقائي', 'off'),
+    ]);
+    if (mode != null) _autoFit(e, mode == 'off' ? null : mode);
   }
 
   Future<void> _images() async {
@@ -1580,7 +1692,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         'path': path,
         'fit': 'cover',
         'tight': false,
-        'mask': maskOf('دائرة', maskCatalog['دوائر']!['دائرة']!()),
+        'mask': namedMask('دائرة'),
       })
     ]);
     setState(() {
@@ -2957,6 +3069,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.edit, 'تعديل النص',
               () => _needSelection(_editText, 'text')),
           _tool(Icons.view_column, 'أعمدة', _columns),
+          _tool(Icons.record_voice_over, 'حوار ٣ أعمدة', _interview),
+          _tool(Icons.circle_outlined, 'نص في شكل', _shapedText),
+          _tool(Icons.fit_screen, 'احتواء النص',
+              () => _needSelection(_fitMenu, 'text')),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.newspaper, 'قوالب نصية', _titles),
           _tool(Icons.content_cut, 'قصاصات صحفية', _clippings),
@@ -4205,6 +4321,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   @override
   Widget build(BuildContext context) {
     _loadContours();
+    if (_ready) fitTexts(_doc.items, _doc.h);
     if (!_ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

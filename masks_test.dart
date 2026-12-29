@@ -3,9 +3,11 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
+import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/press/masks.dart';
 import 'package:sudan_design_studio/settings/store.dart';
@@ -56,9 +58,9 @@ void main() {
   testWidgets('كل الأقنعة الجاهزة لها شكل حقيقي، وورقة معاينة', (tester) async {
     await tester.runAsync(() async {
       final all = [
-        for (final g in maskCatalog.values) ...g.entries
+        for (final g in allMasks.values) ...g.entries
       ];
-      expect(all.length, greaterThanOrEqualTo(35));
+      expect(all.length, greaterThanOrEqualTo(70));
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
       const cell = 110.0, cols = 7;
@@ -72,7 +74,7 @@ void main() {
             if (path.contains(Offset(x.toDouble(), y.toDouble()))) inside++;
           }
         }
-        expect(inside, inExclusiveRange(40, 600), reason: m.key);
+        expect(inside, inExclusiveRange(40, 620), reason: m.key);
         canvas.drawPath(
             path.shift(Offset(i % cols * cell + 5, i ~/ cols * cell + 5)),
             Paint()..color = const Color(0xFF0F52D9));
@@ -168,6 +170,92 @@ void main() {
     final mask = (await first())['mask'] as Map;
     expect(mask['name'], 'رسم حر');
     expect(contoursOf(mask)[0].length, greaterThanOrEqualTo(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  final long = List.generate(
+          90, (i) => 'سؤال عن العمل؟ أجاب الضيف بأن المرحلة الأولى اكتملت.')
+      .join(' ');
+
+  test('حوار طويل في ٣ أعمدة يظهر كله مهما تغير الخط أو المربع', () {
+    final e = textBox(20, 40, 550, 200, long, size: 11)
+      ..['columns'] = 3
+      ..['auto'] = 'height';
+    final items = <dynamic>[e];
+    expect(textFits(e, items), isFalse);
+    expect(fitTexts(items, 842), isTrue);
+    expect(textFits(e, items), isTrue);
+    final tall = num_(e, 'h');
+    // لا حاجة لإعادة الحساب دون تغيير
+    expect(fitTexts(items, 842), isFalse);
+    // خط أصغر: المربع يقصر
+    e['size'] = 8.0;
+    fitTexts(items, 842);
+    expect(num_(e, 'h'), lessThan(tall));
+    expect(textFits(e, items), isTrue);
+    // خط أكبر من أن تسعه الصفحة: يصغر حتى يظهر كله
+    e['size'] = 40.0;
+    fitTexts(items, 842);
+    expect(num_(e, 'size'), lessThan(40));
+    expect(textFits(e, items), isTrue);
+    // سحب المربع: الخط يتكيف معه
+    e['h'] = 300.0;
+    fitTexts(items, 842);
+    expect(e['auto'], 'size');
+    expect(num_(e, 'h'), 300);
+    expect(textFits(e, items), isTrue);
+    expect(textFits(e, items, size: num_(e, 'size') + 1), isFalse);
+  });
+
+  testWidgets('النص كتلة داخل دائرة يملؤها', (tester) async {
+    final e = textBox(100, 200, 400, 400, long, size: 12)
+      ..['mask'] = namedMask('دائرة')
+      ..['align'] = 'justify'
+      ..['auto'] = 'size';
+    final items = <dynamic>[e];
+    fitTexts(items, 842);
+    expect(textFits(e, items), isTrue);
+    final square = Map<String, dynamic>.from(e)..remove('mask');
+    // الدائرة أصغر من المربع فخطها أصغر
+    final other = <dynamic>[square..remove('fitBox')..remove('fitKey')];
+    fitTexts(other, 842);
+    expect(num_(e, 'size'), lessThan(num_(square, 'size')));
+    await tester.pumpWidget(MaterialApp(
+        home: Center(
+            child: SizedBox(
+                width: 400,
+                height: 400,
+                child: RepaintBoundary(
+                    key: const ValueKey('shot'),
+                    child: ColoredBox(
+                        color: Colors.white,
+                        child: elementContent(e, items)))))));
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('shot')));
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      Directory('build/previews').createSync(recursive: true);
+      File('build/previews/circle-text.png')
+          .writeAsBytesSync(data!.buffer.asUint8List());
+    });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('من الأدوات: حوار ٣ أعمدة ثم نص في دائرة', (tester) async {
+    await open(tester);
+    await key(tester, 'dock-back');
+    await tap(tester, find.text('تم'));
+    await tap(tester, find.text('النصوص'));
+    await tap(tester, find.text('حوار ٣ أعمدة'));
+    await tester.enterText(find.byType(TextField).last, long);
+    await tap(tester, find.text('موافق'));
+    final draft =
+        (await SharedPreferences.getInstance()).getString('paper_draft')!;
+    final doc = NewsDoc()..load(draft);
+    final text = doc.items.cast<Json>().firstWhere((i) => i['type'] == 'text');
+    expect(text['columns'], 3);
+    expect(textFits(text, doc.items), isTrue);
     expect(tester.takeException(), isNull);
   });
 }
