@@ -303,6 +303,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('تراكب الألوان والتعبئة بصورة والشفافية بأرقام', (tester) async {
+    final p = Project.blank('قصة', story);
+    final l = layer('shape', 'rect');
+    p.layers.add(l);
+    await open(tester, p);
+    await select(tester, l);
+    await tester.tap(find.text('العنصر'));
+    await tester.pumpAndSettle();
+    await tool(tester, 'لون العنصر');
+    await tap(tester, find.text('مركبة'));
+    await tap(tester, find.byKey(const ValueKey('blend-0')));
+    await tap(tester, find.byKey(const ValueKey('color-mix')));
+    await tap(tester, find.byKey(const ValueKey('mix-radial')));
+    expect(l.data['blendType'], 'radial');
+    await tap(tester, find.byKey(const ValueKey('mix-back')));
+    expect(find.byKey(const ValueKey('color-fill')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('panel-back')));
+    await tool(tester, 'ضبط');
+    await tap(tester, find.text('الشفافية'));
+    await tap(tester, find.byKey(const ValueKey('opacity-60')));
+    expect(l.number('opacity'), 0.6);
+    // القيم الجديدة تحفظ مع المشروع
+    final back = Project.fromJson(p.toJson());
+    expect(back.layers.single.data['blendType'], 'radial');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('خلفية بألوان متراكبة ودرجة، والخطوط بسهم رجوع', (tester) async {
+    final p = Project.blank('قصة', story);
+    final l = layer('text', 'مرحبا');
+    p.layers.add(l);
+    await open(tester, p);
+    await tool(tester, 'خلفية');
+    await tap(tester, find.text('لون'));
+    await tap(tester, find.text('مركبة'));
+    await tap(tester, find.byKey(const ValueKey('blend-0')));
+    expect(p.blend, colorBlends.values.first);
+    await tap(tester, find.byKey(const ValueKey('bg-blend-sweep')));
+    expect(p.blendType, 'sweep');
+    expect(Project.fromJson(p.toJson()).blend, p.blend);
+    await tap(tester, find.byKey(const ValueKey('panel-back')));
+    await tap(tester, find.byKey(const ValueKey('panel-back')));
+
+    await select(tester, l);
+    await tester.tap(find.text('النص'));
+    await tester.pumpAndSettle();
+    await tool(tester, 'خط');
+    expect(find.byKey(const ValueKey('font-back')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('font-Amiri')));
+    expect(l.font, 'Amiri');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('نوافذ المقاس والبراويز والأشكال والإيموجي بسهم رجوع',
       (tester) async {
     final p = Project.blank('قصة', story);

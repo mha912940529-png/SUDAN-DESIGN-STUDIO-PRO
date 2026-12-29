@@ -78,7 +78,7 @@ ui.Shader blendShader(Map blend, Rect r, [double strength = 1]) {
 }
 
 // الصورة تملأ المساحة كلها
-ui.Shader _imageShader(ui.Image image, Rect r) {
+ui.Shader imageShader(ui.Image image, Rect r) {
   final k = max(r.width / image.width, r.height / image.height);
   final matrix = Matrix4.translationValues(
       r.center.dx - image.width * k / 2, r.center.dy - image.height * k / 2, 0)
@@ -213,7 +213,7 @@ class ClippingPainter extends CustomPainter {
         ? null
         : ClipPhotos.instance[element['accentImage'] as String];
     _accentShader = picture != null
-        ? _imageShader(picture, whole)
+        ? imageShader(picture, whole)
         : blend != null
             ? blendShader(blend, whole)
             : null;

@@ -291,6 +291,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('زر رجوع الهاتف يغلق اللوحة ولا يغادر المحرر', (tester) async {
+    await open(tester, [shape('مربع', 250)]);
+    await select(tester, 'مربع');
+    await dock(tester, 'opacity');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(NewspaperStudio), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-back')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('مدير الطبقات: إخفاء وقفل وتسمية وتجميع ونسخ وحذف',
       (tester) async {
     await open(tester, [shape('أ', 100), shape('ب', 300), shape('ج', 500)]);

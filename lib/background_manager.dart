@@ -3,6 +3,8 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import 'clippings/painter.dart' show blendShader;
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -51,7 +53,15 @@ class BackgroundView extends StatelessWidget {
     this.image,
     this.blur = 0,
     this.dim = 0,
+    this.blend,
+    this.blendType = 'linear',
+    this.blendAngle = 45,
+    this.intensity = 1,
   });
+  // ألوان متراكبة من اختيار المستخدم، ودرجة اللون
+  final List<int>? blend;
+  final String blendType;
+  final double blendAngle, intensity;
 
   final int color;
   final int gradient;
@@ -67,7 +77,7 @@ class BackgroundView extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: Color(color),
+            color: Color.lerp(Colors.white, Color(color), intensity),
             gradient: gradient < 0
                 ? null
                 : LinearGradient(
@@ -77,6 +87,10 @@ class BackgroundView extends StatelessWidget {
                   ),
           ),
         ),
+        if (blend != null)
+          CustomPaint(
+              painter: _BlendPainter(
+                  blend!, blendType, blendAngle, intensity)),
         if (image != null)
           ClipRect(
             child: ImageFiltered(
@@ -96,6 +110,30 @@ class BackgroundView extends StatelessWidget {
       ],
     );
   }
+}
+
+class _BlendPainter extends CustomPainter {
+  _BlendPainter(this.colors, this.type, this.angle, this.intensity);
+  final List<int> colors;
+  final String type;
+  final double angle, intensity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = blendShader(
+              {'colors': colors, 'type': type, 'angle': angle},
+              rect,
+              intensity));
+  }
+
+  @override
+  bool shouldRepaint(_BlendPainter old) =>
+      '${old.colors}${old.type}${old.angle}${old.intensity}' !=
+      '$colors$type$angle$intensity';
 }
 
 class PatternPainter extends CustomPainter {

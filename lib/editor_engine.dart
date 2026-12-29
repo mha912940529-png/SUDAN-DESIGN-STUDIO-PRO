@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
+import 'clippings/painter.dart' show ClipPhotos, blendShader, imageShader;
 import 'element_library.dart';
 import 'contour.dart';
 import 'shadow.dart';
@@ -84,6 +85,10 @@ class Project {
     this.px,
     this.blur = 0,
     this.dim = 0,
+    this.blend,
+    this.blendType = 'linear',
+    this.blendAngle = 45,
+    this.intensity = 1,
   });
 
   factory Project.blank(String studio, CanvasSize s) {
@@ -116,6 +121,10 @@ class Project {
         px: j['px'] as int?,
         blur: ((j['blur'] ?? 0) as num).toDouble(),
         dim: ((j['dim'] ?? 0) as num).toDouble(),
+        blend: (j['blend'] as List?)?.cast<int>(),
+        blendType: (j['blendType'] ?? 'linear') as String,
+        blendAngle: ((j['blendAngle'] ?? 45) as num).toDouble(),
+        intensity: ((j['intensity'] ?? 1) as num).toDouble(),
       );
 
   final String id;
@@ -132,8 +141,16 @@ class Project {
   // طول الضلع الأكبر بالبكسل عند التصدير
   int? px;
   double blur, dim;
+  // الألوان المتراكبة للخلفية ودرجة لونها
+  List<int>? blend;
+  String blendType;
+  double blendAngle, intensity;
 
   Map<String, dynamic> toJson() => {
+        if (blend != null) 'blend': blend,
+        'blendType': blendType,
+        'blendAngle': blendAngle,
+        'intensity': intensity,
         'id': id,
         'name': name,
         'w': w,
@@ -152,8 +169,10 @@ class Project {
 }
 
 class EditorScreen extends StatefulWidget {
-  const EditorScreen({super.key, required this.project});
+  const EditorScreen({super.key, required this.project, this.pickImage});
   final Project project;
+  // اختيار صورة التعبئة (المعرض افتراضياً)
+  final Future<String?> Function()? pickImage;
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -176,6 +195,7 @@ class _EditorScreenState extends State<EditorScreen> {
   // اللوحة المفتوحة أسفل الشاشة، و null يعني شريط الأدوات
   String? _panel;
   String _adjustTab = 'الحجم';
+  bool _mixing = false; // تحكم تراكب الألوان مفتوح
   String? _effect;
   String _backgroundTab = '';
   double _step = 10;
@@ -183,6 +203,7 @@ class _EditorScreenState extends State<EditorScreen> {
   double _fromScale = 1, _fromSize = 1, _fromAngle = 0;
 
   void _open(String? panel) => setState(() {
+        _mixing = false;
         _panel = panel;
         _backgroundTab = '';
       });
@@ -284,6 +305,11 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<Uint8List> _capture(double ratio) async {
     setState(() => _selected = null);
+    for (final l in p.layers) {
+      if (l.data['fill'] != null) {
+        await ClipPhotos.instance.load(l.data['fill'] as String);
+      }
+    }
     await WidgetsBinding.instance.endOfFrame;
     final boundary = _canvasKey.currentContext!.findRenderObject()!
         as RenderRepaintBoundary;
@@ -416,22 +442,46 @@ class _EditorScreenState extends State<EditorScreen> {
     final current = _selected?.font;
     final f = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => ListView.builder(
-        itemCount: FontManager.all.length,
-        itemBuilder: (ctx, i) {
-          final name = FontManager.all[i];
-          return ListTile(
-            title: Text(
-              'أبجد هوز - $name',
-              style: FontManager.style(name, const TextStyle(fontSize: 20)),
-            ),
-            trailing: name == current
-                ? const Icon(Icons.check_circle, color: Colors.green)
-                : null,
-            onTap: () => Navigator.pop(ctx, name),
-          );
-        },
-      ),
+      builder: (ctx) => Column(children: [
+        Row(children: [
+          IconButton(
+              key: const ValueKey('font-back'),
+              tooltip: 'رجوع',
+              onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.arrow_back)),
+          const Text('الخط', style: TextStyle(fontWeight: FontWeight.w800)),
+        ]),
+        Expanded(
+          child: GridView.count(
+            crossAxisCount: 4,
+            childAspectRatio: 2.4,
+            padding: const EdgeInsets.all(8),
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+            children: [
+              for (final name in FontManager.all)
+                OutlinedButton(
+                  key: ValueKey('font-$name'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
+                    backgroundColor: name == current
+                        ? Colors.blue.withValues(alpha: 0.25)
+                        : null,
+                  ),
+                  onPressed: () => Navigator.pop(ctx, name),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(name,
+                        style: FontManager.style(
+                            name, const TextStyle(fontSize: 12))),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ]),
     );
     if (f != null) _change(() => _selected?.data['font'] = f);
   }
@@ -449,16 +499,47 @@ class _EditorScreenState extends State<EditorScreen> {
   Color? _tint(Layer l) =>
       l.data['tint'] == null ? null : Color(l.data['tint'] as int);
 
-  List<Color>? _blend(Layer l) => l.data['blend'] == null
-      ? null
-      : [for (final c in l.data['blend'] as List) Color(c as int)];
-
   static Gradient _linear(List<Color> colors, double degrees) {
     final a = degrees * pi / 180;
     return LinearGradient(
         begin: Alignment(-cos(a), -sin(a)),
         end: Alignment(cos(a), sin(a)),
         colors: colors);
+  }
+
+  // صورة تملأ العنصر، أو ألوان متراكبة بنوعها واتجاهها
+  ui.Shader? _fillShader(Layer l, Rect r) {
+    final path = l.data['fill'] as String?;
+    final image = path == null ? null : ClipPhotos.instance[path];
+    if (image != null) return imageShader(image, r);
+    final colors = l.data['blend'] as List?;
+    if (colors == null) return null;
+    return blendShader({
+      'colors': colors,
+      'type': l.data['blendType'],
+      'angle': l.data['blendAngle'],
+      'mid': l.data['blendMid'],
+    }, r);
+  }
+
+  Widget _filled(Layer l, Widget child, {Gradient? fallback}) {
+    final path = l.data['fill'] as String?;
+    if (path == null && l.data['blend'] == null && fallback == null) {
+      return child;
+    }
+    if (path != null) ClipPhotos.instance.load(path);
+    return ListenableBuilder(
+      listenable: ClipPhotos.instance,
+      builder: (context, _) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) =>
+            _fillShader(l, r) ??
+            fallback?.createShader(r) ??
+            LinearGradient(colors: [Color(l.color), Color(l.color)])
+                .createShader(r),
+        child: child,
+      ),
+    );
   }
 
   Widget _content(Layer l) {
@@ -502,14 +583,7 @@ class _EditorScreenState extends State<EditorScreen> {
               l.value, color, l.flag('filled'), l.number('thickness')),
         );
     }
-    final blend = _blend(l);
-    if (blend != null && (l.type == 'shape' || l.type == 'frame')) {
-      child = ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => _linear(blend, 45).createShader(r),
-        child: child,
-      );
-    }
+    if (l.type == 'shape' || l.type == 'frame') child = _filled(l, child);
     final tint = _tint(l);
     if (tint != null) {
       child = ColorFiltered(
@@ -619,21 +693,13 @@ class _EditorScreenState extends State<EditorScreen> {
               blurRadius: 8, offset: Offset(3, 3), color: Colors.black54),
       ],
     ));
-    final blend = _blend(l);
-    if (blend != null || l.flag('gradient')) {
-      face = ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => _linear(
-                blend ??
-                    [
-                      color,
-                      Color((l.data['gradientColor'] ?? 0xFFFF4081) as int)
-                    ],
-                number('gradientAngle', 0))
-            .createShader(r),
-        child: face,
-      );
-    }
+    face = _filled(l, face,
+        fallback: l.flag('gradient')
+            ? _linear([
+                color,
+                Color((l.data['gradientColor'] ?? 0xFFFF4081) as int)
+              ], number('gradientAngle', 0))
+            : null);
     final depth = number('depth', 6).round();
     final angle = number('depthAngle', 45) * pi / 180;
     return Container(
@@ -982,10 +1048,93 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
+  Future<void> _fillImage(Layer s) async {
+    final path = await (widget.pickImage ?? BackgroundManager.fromGallery)();
+    if (path == null || !mounted) return;
+    await ClipPhotos.instance.load(path);
+    if (mounted) _set(s, 'fill', path);
+  }
+
+  Widget _mixPanel(Layer s) {
+    final angle = ((s.data['blendAngle'] ?? 45) as num).toDouble();
+    final mid = ((s.data['blendMid'] ?? 0.5) as num).toDouble();
+    return ListView(padding: EdgeInsets.zero, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton(
+          key: const ValueKey('mix-back'),
+          tooltip: 'رجوع للألوان',
+          onPressed: () => setState(() => _mixing = false),
+          icon: const Icon(Icons.arrow_back, size: 18),
+        ),
+        for (final (type, name) in const [
+          ('linear', 'خطي'),
+          ('radial', 'دائري'),
+          ('sweep', 'زاوي'),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: ChoiceChip(
+              key: ValueKey('mix-$type'),
+              visualDensity: VisualDensity.compact,
+              label: Text(name, style: const TextStyle(fontSize: 11)),
+              selected: (s.data['blendType'] ?? 'linear') == type,
+              onSelected: (_) => _set(s, 'blendType', type),
+            ),
+          ),
+      ]),
+      ValueBar(
+          icon: Icons.rotate_right,
+          label: 'الاتجاه',
+          value: angle,
+          min: 0,
+          max: 360,
+          step: 15,
+          show: '${angle.round()}°',
+          onChanged: (v) => _set(s, 'blendAngle', v, true)),
+      ValueBar(
+          icon: Icons.gradient,
+          label: 'موضع المزج',
+          value: mid,
+          min: 0,
+          max: 1,
+          step: 0.05,
+          show: '${(mid * 100).round()}%',
+          onChanged: (v) => _set(s, 'blendMid', v, true)),
+    ]);
+  }
+
   Widget _colorPanel(Layer s) {
     // الصور والإيموجي تأخذ صبغة فوقها، والبقية يتغير لونها
     final tinted = s.type == 'image' || s.type == 'emoji';
+    if (_mixing && s.data['blend'] != null) return _mixPanel(s);
     return Column(children: [
+      if (!tinted)
+        SizedBox(
+          height: 30,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton.icon(
+              key: const ValueKey('color-mix'),
+              onPressed: s.data['blend'] == null
+                  ? null
+                  : () => setState(() => _mixing = true),
+              icon: const Icon(Icons.gradient, size: 16),
+              label: const Text('تحكم التراكب'),
+            ),
+            TextButton.icon(
+              key: const ValueKey('color-fill'),
+              onPressed: () => _fillImage(s),
+              icon: const Icon(Icons.wallpaper, size: 16),
+              label: const Text('تعبئة بصورة'),
+            ),
+            if (s.data['fill'] != null)
+              IconButton(
+                tooltip: 'إزالة الصورة',
+                padding: EdgeInsets.zero,
+                onPressed: () => _set(s, 'fill', null),
+                icon: const Icon(Icons.hide_image, size: 18),
+              ),
+          ]),
+        ),
       if (tinted)
         TextButton.icon(
           onPressed: () => _set(s, 'tint', null),
@@ -999,11 +1148,13 @@ class _EditorScreenState extends State<EditorScreen> {
           onColor: (c) => _change(() {
             s.data[tinted ? 'tint' : 'color'] = c;
             s.data.remove('blend');
+            s.data.remove('fill');
           }, tag: 'color${s.id}'),
           onBlend: tinted
               ? null
               : (colors) => _change(() {
                     s.data['gradient'] = false;
+                    s.data.remove('fill');
                     colors == null
                         ? s.data.remove('blend')
                         : s.data['blend'] = List<int>.of(colors);
@@ -1149,8 +1300,21 @@ class _EditorScreenState extends State<EditorScreen> {
               child: Text('هذا العنصر ليس له سمك',
                   style: TextStyle(color: Colors.white54)));
         case 'الشفافية':
-          return _bar(s, 'opacity', Icons.opacity, 'الظهور', 0.05, 1,
-              show: (v) => '${(v * 100).round()}%');
+          return ListView(padding: EdgeInsets.zero, children: [
+            _bar(s, 'opacity', Icons.opacity, 'الظهور', 0.05, 1,
+                show: (v) => '${(v * 100).round()}%'),
+            PickRow([
+              for (var i = 100; i >= 10; i -= 10)
+                PickTile(
+                  key: ValueKey('opacity-$i'),
+                  label: '$i%',
+                  width: 44,
+                  height: 34,
+                  on: (s.number('opacity') * 100).round() == i,
+                  onTap: () => _set(s, 'opacity', i / 100),
+                ),
+            ]),
+          ]);
         default:
           return ListView(padding: EdgeInsets.zero, children: [
             _bar(s, 'scale', Icons.zoom_out_map, 'التحجيم', 0.1, 6,
@@ -1431,12 +1595,52 @@ class _EditorScreenState extends State<EditorScreen> {
     Widget body;
     switch (_backgroundTab) {
       case 'لون':
-        body = ColorPanel(
-            color: p.color,
-            onColor: (c) => _change(() {
-                  p.color = c;
-                  p.gradient = -1;
-                }, tag: 'bgcolor'));
+        body = Column(children: [
+          Expanded(
+            child: ColorPanel(
+              color: p.color,
+              onColor: (c) => _change(() {
+                p.color = c;
+                p.gradient = -1;
+                p.blend = null;
+              }, tag: 'bgcolor'),
+              onBlend: (colors) => _change(() {
+                p.gradient = -1;
+                p.blend = colors == null ? null : List<int>.of(colors);
+              }),
+            ),
+          ),
+          ValueBar(
+              key: const ValueKey('bg-intensity'),
+              icon: Icons.tonality,
+              label: 'درجة اللون',
+              value: p.intensity,
+              min: 0.05,
+              max: 1,
+              step: 0.05,
+              show: '${(p.intensity * 100).round()}%',
+              onChanged: (v) =>
+                  _change(() => p.intensity = v, tag: 'intensity')),
+          if (p.blend != null)
+            PickRow([
+              for (final (type, name) in const [
+                ('linear', 'خطي'),
+                ('radial', 'دائري'),
+                ('sweep', 'زاوي'),
+              ])
+                PickTile(
+                    key: ValueKey('bg-blend-$type'),
+                    label: name,
+                    height: 30,
+                    on: p.blendType == type,
+                    onTap: () => _change(() => p.blendType = type)),
+              PickTile(
+                  label: 'تدوير 45°',
+                  height: 30,
+                  onTap: () => _change(
+                      () => p.blendAngle = (p.blendAngle + 45) % 360)),
+            ]),
+        ]);
       case 'تدرج':
         body = PickRow([
           for (var i = 0; i < gradients.length; i++)
@@ -1642,6 +1846,10 @@ class _EditorScreenState extends State<EditorScreen> {
                                 image: p.image,
                                 blur: p.blur,
                                 dim: p.dim,
+                                blend: p.blend,
+                                blendType: p.blendType,
+                                blendAngle: p.blendAngle,
+                                intensity: p.intensity,
                               ),
                             ),
                             for (final l in p.layers) _layer(l),

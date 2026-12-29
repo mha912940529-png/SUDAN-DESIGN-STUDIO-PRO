@@ -3961,6 +3961,17 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     if (selected == null) _dock = null;
     return Theme(
       data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
+      child: PopScope(
+      canPop: _dock == null && _cat == null && !_showPanel,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          setState(() {
+            _dock = null;
+            _cat = null;
+            _showPanel = false;
+          });
+        }
+      },
       child: Scaffold(
         backgroundColor: _bg,
         resizeToAvoidBottomInset: false,
@@ -4006,7 +4017,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
