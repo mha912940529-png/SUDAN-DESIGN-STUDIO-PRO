@@ -90,18 +90,34 @@ MaskContour _regular(int sides) => polygon([
       ]
     ]);
 
-// حافة موجية بين x=0 و x=1
-Node _wave(double x, double y, double slope) =>
-    [x, y, x - 0.09, y - slope, x + 0.09, y + slope];
-
-MaskContour _waveBottom() => [
-      corner(0, 0),
-      corner(1, 0),
-      _wave(1, 0.85, 0),
-      _wave(0.67, 0.75, -0.0),
-      _wave(0.33, 0.98, 0),
-      _wave(0, 0.85, 0),
+// حافة موجية تمر بالنقاط: المماس أفقي عند القمم، والطرفان يتصلان بالأضلاع
+// المستقيمة. المقابض تتبع اتجاه السير (من اليمين لليسار أو العكس)
+MaskContour _wave(List<Offset> points) => [
+      for (var i = 0; i < points.length; i++)
+        () {
+          final p = points[i];
+          final back = i == 0 ? 0.0 : (points[i - 1].dx - p.dx) * 0.45;
+          final next = i == points.length - 1
+              ? 0.0
+              : (points[i + 1].dx - p.dx) * 0.45;
+          return [p.dx, p.dy, p.dx + back, p.dy, p.dx + next, p.dy];
+        }()
     ];
+
+const _lower = [
+  Offset(1, 0.86),
+  Offset(0.73, 0.74),
+  Offset(0.28, 0.98),
+  Offset(0, 0.86),
+];
+const _upper = [
+  Offset(0, 0.14),
+  Offset(0.28, 0.02),
+  Offset(0.73, 0.26),
+  Offset(1, 0.14),
+];
+
+MaskContour _waveBottom() => [corner(0, 0), corner(1, 0), ..._wave(_lower)];
 
 MaskContour _mirrorY(MaskContour c) => [
       for (final n in c) [n[0], 1 - n[1], n[2], 1 - n[3], n[4], 1 - n[5]]
@@ -172,16 +188,7 @@ final maskCatalog = <String, Map<String, List<MaskContour> Function()>>{
     'موجة علوية': () => [_mirrorY(_waveBottom())],
     'موجة جانبية': () => [_turn(_waveBottom())],
     'موجتان': () => [
-          [
-            _wave(0, 0.15, 0),
-            _wave(0.33, 0.02, 0),
-            _wave(0.67, 0.25, 0),
-            _wave(1, 0.15, 0),
-            _wave(1, 0.85, 0),
-            _wave(0.67, 0.75, 0),
-            _wave(0.33, 0.98, 0),
-            _wave(0, 0.85, 0),
-          ]
+          [..._wave(_upper), ..._wave(_lower)]
         ],
     'حافة متعرجة': () => [
           polygon([
