@@ -47,6 +47,46 @@ adb shell input tap 540 2120
 sleep 5; shot clip-4-editor
 alive "القصاصات"
 
+# يضغط العنصر الذي يحمل النص المطلوب
+tap_text() {
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  adb pull /sdcard/u.xml device/u.xml >/dev/null 2>&1
+  xy=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse('device/u.xml').iter('node'):
+    words = (n.get('content-desc', '') + '\n' + n.get('text', '')).split('\n')
+    if sys.argv[1] in words:
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((a + c) // 2, (b + d) // 2)
+        break
+PY
+)
+  [ -n "$xy" ] || { echo "::warning title=Device::لم يوجد: $1"; return 1; }
+  adb shell input tap $xy
+  sleep 2
+}
+
+# أدوات العنصر الجديدة
+tap_text 'الشفافية'; shot dock-1-opacity
+tap_text 'المنظور'; shot dock-2-perspective
+tap_text 'الموضع'; shot dock-3-position
+tap_text 'الحدود'; shot dock-4-stroke
+tap_text 'تلوين'; shot dock-5-color
+tap_text 'القص'; shot dock-6-cut
+tap_text 'القص'
+alive "أدوات العنصر"
+
+# التصدير: الشاشة ثم WEBP وJPG بالمشاركة (يختبر الترميز على أندرويد)
+for format in WEBP JPG TIFF; do
+  tap_text 'تصدير'; shot export-$format-1
+  tap_text "$format"
+  tap_text 'مشاركة'
+  sleep 6; shot export-$format-2
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+  alive "تصدير $format"
+done
+
 # محرر القصاصة: نقرتان على القصاصة ثم الأقسام وفروعها وزر الرجوع
 adb shell "input tap 530 460 & sleep 0.1; input tap 530 460"
 sleep 3; shot clip-5-editor-sections
