@@ -287,8 +287,19 @@ class _DockPanelState extends State<DockPanel> {
   List<Widget> _shade() {
     final on = e['shadowOn'] == true;
     return [
-      const Center(
-          child: Text('اتجاه الظل', style: TextStyle(fontSize: 11))),
+      SizedBox(
+        height: 30,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Text('اتجاه الظل', style: TextStyle(fontSize: 11)),
+          if (on)
+            TextButton.icon(
+              key: const ValueKey('dock-shadow-off'),
+              onPressed: () => _set('shadowOn', null),
+              icon: const Icon(Icons.block, size: 16),
+              label: const Text('بدون ظل', style: TextStyle(fontSize: 11)),
+            ),
+        ]),
+      ),
       _directions(
           'shadow',
           on ? (e['shadowAngle'] as num?)?.toDouble() : -1,
@@ -301,14 +312,6 @@ class _DockPanelState extends State<DockPanel> {
         _bar('shadowBlur', 'نعومته', Icons.blur_on, 0, 40, other: 6),
         _bar('shadowOpacity', 'قوته', Icons.opacity, 0, 1,
             other: 0.45, step: 0.05, show: (v) => '${(v * 100).round()}%'),
-        Center(
-          child: TextButton.icon(
-            key: const ValueKey('dock-shadow-off'),
-            onPressed: () => _set('shadowOn', null),
-            icon: const Icon(Icons.block, size: 16),
-            label: const Text('بدون ظل'),
-          ),
-        ),
       ],
     ];
   }
