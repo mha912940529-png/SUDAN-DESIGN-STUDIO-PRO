@@ -320,7 +320,11 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('mix-back')));
     expect(find.byKey(const ValueKey('color-fill')), findsOneWidget);
     await tap(tester, find.byKey(const ValueKey('panel-back')));
-    await tool(tester, 'ضبط');
+    // «ضبط» أول الشريط فنرجع إليه
+    final row = find.descendant(
+        of: find.byType(ToolRow), matching: find.byType(Scrollable));
+    await tester.scrollUntilVisible(find.text('ضبط'), -80, scrollable: row);
+    await tap(tester, find.text('ضبط'));
     await tap(tester, find.text('الشفافية'));
     await tap(tester, find.byKey(const ValueKey('opacity-60')));
     expect(l.number('opacity'), 0.6);
