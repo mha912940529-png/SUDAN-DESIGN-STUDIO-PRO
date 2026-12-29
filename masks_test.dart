@@ -90,7 +90,7 @@ void main() {
   test('إضافة نقطة لا تغير الشكل، والزاوية تصير ناعمة والعكس', () {
     final paths = maskCatalog['دوائر']!['دائرة']!();
     final before = contourPath(paths, const Size(100, 100));
-    splitAfter(paths[0], 0);
+    splitNode(paths[0], 0);
     expect(paths[0].length, 5);
     final after = contourPath(paths, const Size(100, 100));
     for (var x = 5; x < 100; x += 10) {

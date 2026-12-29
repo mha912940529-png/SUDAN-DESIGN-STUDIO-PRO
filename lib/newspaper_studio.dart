@@ -1400,7 +1400,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         Offset place(double x, double y) =>
             Offset(pad + (fx ? 1 - x : x) * w, pad + (fy ? 1 - y : y) * h);
         final mask = e['mask'] as Map?;
-        final paths = mask == null ? <Contour>[] : contoursOf(mask);
+        final paths = mask == null ? <MaskContour>[] : contoursOf(mask);
 
         void write() => e['mask'] = <String, dynamic>{...mask!, 'paths': paths};
 
@@ -4357,7 +4357,7 @@ class _Head extends StatelessWidget {
 // حدود القناع أثناء تعديل نقاطه، وأذرع مقبضي النقطة المحددة
 class _MaskOutline extends CustomPainter {
   _MaskOutline(this.paths, this.color, this.width, this.picked, this.key);
-  final List<Contour> paths;
+  final List<MaskContour> paths;
   final Color color;
   final double width;
   final (int, int)? picked;

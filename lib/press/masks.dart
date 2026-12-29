@@ -7,16 +7,16 @@ import 'package:flutter/material.dart';
 // العقدة ست قيم بنسب من مربع العنصر: النقطة، ثم مقبض الدخول، ثم مقبض الخروج
 
 typedef Node = List<double>;
-typedef Contour = List<Node>;
+typedef MaskContour = List<Node>;
 
 const _kappa = 0.5522847498;
 
 Node corner(double x, double y) => [x, y, x, y, x, y];
 
-Contour polygon(List<double> xy) =>
+MaskContour polygon(List<double> xy) =>
     [for (var i = 0; i < xy.length; i += 2) corner(xy[i], xy[i + 1])];
 
-Contour ellipse(double cx, double cy, double rx, double ry) {
+MaskContour ellipse(double cx, double cy, double rx, double ry) {
   final kx = rx * _kappa, ky = ry * _kappa;
   return [
     [cx, cy - ry, cx - kx, cy - ry, cx + kx, cy - ry],
@@ -27,7 +27,7 @@ Contour ellipse(double cx, double cy, double rx, double ry) {
 }
 
 // قوس من زاوية إلى أخرى (بالدرجات، 0 يمين و90 أسفل) على قطع لا تتجاوز 90
-Contour _arc(
+MaskContour _arc(
     double cx, double cy, double rx, double ry, double from, double to) {
   final count = max(1, ((to - from).abs() / 90).ceil());
   final step = (to - from) / count * pi / 180;
@@ -50,7 +50,7 @@ Contour _arc(
 }
 
 // قطاع حلقي: قوس خارجي ثم داخلي بالعكس
-Contour band(double cx, double cy, double outer, double inner, double from,
+MaskContour band(double cx, double cy, double outer, double inner, double from,
         double to,
         [double squash = 1]) =>
     [
@@ -59,7 +59,7 @@ Contour band(double cx, double cy, double outer, double inner, double from,
     ];
 
 // منحنى ناعم يمر بالنقاط كلها
-Contour smooth(List<Offset> points) {
+MaskContour smooth(List<Offset> points) {
   final n = points.length;
   return [
     for (var i = 0; i < n; i++)
@@ -71,7 +71,7 @@ Contour smooth(List<Offset> points) {
   ];
 }
 
-Contour _blob(int seed, int count) {
+MaskContour _blob(int seed, int count) {
   final random = Random(seed);
   return smooth([
     for (var i = 0; i < count; i++)
@@ -83,7 +83,7 @@ Contour _blob(int seed, int count) {
   ]);
 }
 
-Contour _regular(int sides) => polygon([
+MaskContour _regular(int sides) => polygon([
       for (var i = 0; i < sides; i++) ...[
         0.5 + 0.5 * cos(-pi / 2 + 2 * pi * i / sides),
         0.5 + 0.5 * sin(-pi / 2 + 2 * pi * i / sides),
@@ -94,7 +94,7 @@ Contour _regular(int sides) => polygon([
 Node _wave(double x, double y, double slope) =>
     [x, y, x - 0.09, y - slope, x + 0.09, y + slope];
 
-Contour _waveBottom() => [
+MaskContour _waveBottom() => [
       corner(0, 0),
       corner(1, 0),
       _wave(1, 0.85, 0),
@@ -103,14 +103,14 @@ Contour _waveBottom() => [
       _wave(0, 0.85, 0),
     ];
 
-Contour _mirrorY(Contour c) => [
+MaskContour _mirrorY(MaskContour c) => [
       for (final n in c) [n[0], 1 - n[1], n[2], 1 - n[3], n[4], 1 - n[5]]
     ];
 
-Contour _turn(Contour c) =>
+MaskContour _turn(MaskContour c) =>
     [for (final n in c) [n[1], n[0], n[3], n[2], n[5], n[4]]];
 
-final maskCatalog = <String, Map<String, List<Contour> Function()>>{
+final maskCatalog = <String, Map<String, List<MaskContour> Function()>>{
   'أقواس': {
     'نافذة مقوسة': () => [
           [
@@ -252,11 +252,11 @@ final maskCatalog = <String, Map<String, List<Contour> Function()>>{
   },
 };
 
-Map<String, dynamic> maskOf(String name, List<Contour> paths) =>
+Map<String, dynamic> maskOf(String name, List<MaskContour> paths) =>
     <String, dynamic>{'name': name, 'paths': paths};
 
 // نسخة قابلة للتعديل من مسارات قناع محفوظ
-List<Contour> contoursOf(Map mask) => [
+List<MaskContour> contoursOf(Map mask) => [
       for (final c in mask['paths'] as List)
         [
           for (final n in c as List)
@@ -264,7 +264,7 @@ List<Contour> contoursOf(Map mask) => [
         ]
     ];
 
-Path contourPath(List<Contour> paths, Size s) {
+Path contourPath(List<MaskContour> paths, Size s) {
   final path = Path()..fillType = PathFillType.evenOdd;
   for (final c in paths) {
     if (c.length < 2) continue;
@@ -287,7 +287,7 @@ Path maskPath(Map mask, Size s) {
 }
 
 // نقطة جديدة في منتصف القطعة التالية للعقدة، دون تغيير الشكل
-void splitAfter(Contour c, int i) {
+void splitNode(MaskContour c, int i) {
   final a = c[i], b = c[(i + 1) % c.length];
   Offset mid(Offset p, Offset q) => (p + q) / 2;
   final p0 = Offset(a[0], a[1]), p1 = Offset(a[4], a[5]);
@@ -303,7 +303,7 @@ void splitAfter(Contour c, int i) {
 }
 
 // ناعمة ↔ زاوية حادة
-void toggleSmooth(Contour c, int i) {
+void toggleSmooth(MaskContour c, int i) {
   final n = c[i];
   final sharp = n[0] == n[2] && n[1] == n[3] && n[0] == n[4] && n[1] == n[5];
   if (!sharp) {
@@ -389,7 +389,7 @@ ui.Shader featherShader(Path path, Rect r, double sigma, String key) {
 class MaskIcon extends CustomPainter {
   const MaskIcon(this.name, this.paths);
   final String name;
-  final List<Contour> Function() paths;
+  final List<MaskContour> Function() paths;
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(

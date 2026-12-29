@@ -173,7 +173,7 @@ class _DockPanelState extends State<DockPanel> {
       });
 
   // يعدل نسخة من المسارات ثم يحفظها
-  void _paths(String tag, void Function(List<Contour>) change) =>
+  void _paths(String tag, void Function(List<MaskContour>) change) =>
       host.edit(tag, () {
         final mask = _maskData!;
         final paths = contoursOf(mask);
@@ -326,7 +326,7 @@ class _DockPanelState extends State<DockPanel> {
       if (ok)
         PickRow([
           tile('add', 'نقطة جديدة', Icons.add_circle_outline,
-              () => _paths('add', (p) => splitAfter(p[picked.$1], picked.$2))),
+              () => _paths('add', (p) => splitNode(p[picked.$1], picked.$2))),
           tile('smooth', 'ناعمة/حادة', Icons.gesture,
               () => _paths('smooth', (p) => toggleSmooth(p[picked.$1], picked.$2))),
           tile('delete', 'حذف النقطة', Icons.remove_circle_outline, () {
