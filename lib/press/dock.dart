@@ -195,9 +195,9 @@ class _DockPanelState extends State<DockPanel> {
     return Column(children: [
       _chips(const {
         'shapes': 'الأشكال',
-        'image': 'الصورة داخله',
-        'nodes': 'تعديل النقاط',
-        'draw': 'ارسم بإصبعك',
+        'image': 'الصورة',
+        'nodes': 'النقاط',
+        'draw': 'ارسم',
       }, mode, (v) {
         if (v == 'nodes' && _maskData == null) {
           // بلا قناع: يبدأ بمستطيل تعدل نقاطه

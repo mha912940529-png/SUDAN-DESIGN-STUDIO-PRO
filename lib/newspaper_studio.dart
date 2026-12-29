@@ -2029,12 +2029,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       height: 50,
       margin: const EdgeInsets.fromLTRB(6, 2, 6, 4),
       decoration: _card,
-      child: ListView(
+      // «تم» ثابت خارج الشريط المنزلق حتى يبقى ظاهراً دائماً
+      child: Row(children: [
+        item('done', Icons.check_circle, 'تم',
+            () => setState(() => _sel = _dock = null)),
+        Expanded(
+          child: ListView(
         key: const ValueKey('dock'),
         scrollDirection: Axis.horizontal,
         children: [
-          item('done', Icons.check_circle, 'تم',
-              () => setState(() => _sel = _dock = null)),
           for (final (key, label, icon) in dockTools)
             item(key, icon, label, () => _openDock(key)),
           if (e['type'] == 'text')
@@ -2048,7 +2051,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             item('clip', Icons.edit_note, 'القصاصة', () => _editClipping(e)),
           item('layers', Icons.layers, 'الطبقات', _openLayers),
         ],
-      ),
+          ),
+        ),
+      ]),
     );
   }
 

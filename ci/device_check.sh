@@ -80,7 +80,7 @@ tap_text 'الظل'; shot dock-8-shade
 tap_text 'المنظور'
 # الأقنعة: شكل جاهز ثم تعديل نقاطه
 tap_text 'القناع'; tap_text 'نافذة مقوسة'; shot mask-1-arch
-tap_text 'تعديل النقاط'; shot mask-2-nodes
+tap_text 'النقاط'; shot mask-2-nodes
 tap_text 'الأشكال'; tap_text 'عضوية'; tap_text 'قطرة'; shot mask-3-drop
 tap_text 'بدون'; tap_text 'القناع'
 # الطبقات في آخر الشريط: يسحب الشريط ثم يضغطها
