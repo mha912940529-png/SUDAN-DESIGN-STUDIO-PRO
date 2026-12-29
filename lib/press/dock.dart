@@ -253,24 +253,36 @@ class _DockPanelState extends State<DockPanel> {
     45: Icons.south_east,
   };
 
+  // بوصلة 3×3: كل سهم في موضعه الحقيقي حتى مع اتجاه العربية
   Widget _directions(
           String name, double? current, ValueChanged<double?> pick,
           {bool center = true}) =>
-      Wrap(alignment: WrapAlignment.center, children: [
-        for (final (i, d) in shadowDirections.indexed)
-          if (center || d.$2 != null)
-            IconButton(
-              key: ValueKey('dock-$name-dir-$i'),
-              tooltip: d.$1,
-              visualDensity: VisualDensity.compact,
-              isSelected: current == d.$2,
-              style: IconButton.styleFrom(
-                  backgroundColor:
-                      current == d.$2 ? activeColor : Colors.white10),
-              onPressed: () => pick(d.$2),
-              icon: Icon(_arrows[d.$2], size: 18, color: Colors.white),
-            ),
-      ]);
+      Center(
+        child: SizedBox(
+          width: 132,
+          child: Wrap(textDirection: TextDirection.ltr, children: [
+            for (final (i, d) in shadowDirections.indexed)
+              SizedBox(
+                width: 44,
+                height: 34,
+                child: !center && d.$2 == null
+                    ? null
+                    : IconButton(
+                        key: ValueKey('dock-$name-dir-$i'),
+                        tooltip: d.$1,
+                        padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                            backgroundColor: current == d.$2
+                                ? activeColor
+                                : Colors.white10),
+                        onPressed: () => pick(d.$2),
+                        icon: Icon(_arrows[d.$2],
+                            size: 18, color: Colors.white),
+                      ),
+              ),
+          ]),
+        ),
+      );
 
   List<Widget> _shade() {
     final on = e['shadowOn'] == true;

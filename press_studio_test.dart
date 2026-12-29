@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudan_design_studio/clippings/painter.dart';
+import 'package:sudan_design_studio/clippings/catalog.dart';
 import 'package:sudan_design_studio/export_sheet.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
@@ -354,6 +356,34 @@ void main() {
     e = (await onPage()).first;
     expect(e['persp'], isNull);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الصورة تأخذ شكل العنصر وورق القصاصة', (tester) async {
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('fill');
+      final file = File('${dir.path}/half.png')
+        ..writeAsBytesSync(img.encodePng(img.Image.fromBytes(
+            width: 200,
+            height: 200,
+            bytes: half(200, 200).buffer,
+            numChannels: 4)));
+      Directory('build/previews').createSync(recursive: true);
+      final design = clipDesigns.indexWhere((d) => d.name == 'كشف جديد');
+      final e = clippingElement(design < 0 ? 0 : design, 0, 0, 300);
+      final plain = await renderClipping(e, 600);
+      e['paperImage'] = file.path;
+      final filled = await renderClipping(e, 600);
+      File('build/previews/fill-plain.png').writeAsBytesSync(plain);
+      File('build/previews/fill-paper.png').writeAsBytesSync(filled);
+      final a = img.decodePng(plain)!, b = img.decodePng(filled)!;
+      var changed = 0;
+      for (var y = 0; y < a.height; y += 4) {
+        for (var x = 0; x < a.width; x += 4) {
+          if ((a.getPixel(x, y).g - b.getPixel(x, y).g).abs() > 60) changed++;
+        }
+      }
+      expect(changed, greaterThan(200));
+    });
   });
 
   testWidgets('الطبقات شريط جانبي والصفحة ظاهرة', (tester) async {
