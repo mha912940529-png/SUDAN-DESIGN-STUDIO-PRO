@@ -148,9 +148,11 @@ List<Rect> _outside(Map mask, Size size) {
     final top = size.height * r / rows, bottom = size.height * (r + 1) / rows;
     int? from;
     for (var c = 0; c <= cols; c++) {
+      // الخانة داخل الشكل إن كان أعلاها وأسفلها فيه، فلا تُقص الحروف
+      final x = size.width * (c + 0.5) / cols;
       final outside = c < cols &&
-          !path.contains(
-              Offset(size.width * (c + 0.5) / cols, (top + bottom) / 2));
+          !(path.contains(Offset(x, top + 0.3)) &&
+              path.contains(Offset(x, bottom - 0.3)));
       if (outside) {
         from ??= c;
       } else if (from != null) {
