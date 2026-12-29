@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../clippings/painter.dart';
 import '../shapes.dart';
 import 'perspective.dart';
 
@@ -131,9 +132,66 @@ Widget tilted(Map<String, dynamic> e, Widget child) {
   );
 }
 
+// صورة المستخدم تأخذ شكل العنصر نفسه. [mask] هو ما تُقص الصورة على شكله
+Widget imageFilled(Map<String, dynamic> e, Widget child, {Widget? mask}) {
+  final path = e['fillImage'] as String?;
+  if (path == null) return child;
+  return AnimatedBuilder(
+    animation: ClipPhotos.instance,
+    builder: (context, _) {
+      final image = ClipPhotos.instance[path];
+      if (image == null) {
+        ClipPhotos.instance.load(path);
+        return child;
+      }
+      return Stack(fit: StackFit.expand, children: [
+        child,
+        Opacity(
+          opacity: _n(e, 'fillImageOpacity', 1),
+          child: ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (rect) =>
+                placedShader(e, 'fillImage', image, rect),
+            child: mask ?? child,
+          ),
+        ),
+      ]);
+    },
+  );
+}
+
+// العمق المجسم: نسخ معتمة من شكل العنصر خلفه باتجاه مختار
+Widget extruded(Map<String, dynamic> e, Widget child) {
+  final depth = _n(e, 'depth');
+  if (depth <= 0) return child;
+  final a = _n(e, 'depthAngle', 45) * pi / 180;
+  final step = Offset(cos(a), sin(a));
+  final count = depth.ceil().clamp(1, 24);
+  return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
+    for (var i = count; i > 0; i--)
+      IgnorePointer(
+        child: Transform.translate(
+          offset: step * (depth * i / count),
+          child: ColorFiltered(
+            colorFilter: ColorFilter.mode(
+                Color.lerp(const Color(0xFF6B6B6B), const Color(0xFF262626),
+                    i / count)!,
+                BlendMode.srcIn),
+            child: child,
+          ),
+        ),
+      ),
+    child,
+  ]);
+}
+
 // كل خصائص المظهر التي يزيلها زر «إعادة الأصل»
 const lookKeys = [
   'opacity', 'persp', 'border', 'borderColor', 'borderStyle', 'radius', //
-  'innerShadow', 'shadow', 'shadowOn', 'tint', 'tintAmount', 'clipShape',
-  'flipX', 'flipY', 'angle', 'gradient', 'fade',
+  'innerShadow', 'shadow', 'tint', 'tintAmount', 'clipShape',
+  'flipX', 'flipY', 'angle', 'gradient', 'fade', 'tiltX', 'tiltY', 'depth',
+  'depthAngle', 'shadowOn', 'shadowAngle', 'shadowDist', 'shadowBlur',
+  'shadowOpacity', 'fillImage', 'fillImageZoom', 'fillImageX', 'fillImageY',
+  'fillImageOpacity', 'paperImage', 'paperImageZoom', 'paperImageX',
+  'paperImageY', 'paperImageOpacity',
 ];

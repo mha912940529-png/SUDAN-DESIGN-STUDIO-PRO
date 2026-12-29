@@ -335,7 +335,7 @@ class _ClippingEditorState extends State<ClippingEditor> {
         onColor: (c) => setState(() {
           _e[colorKey] = c;
           _e.remove(blendKey);
-          if (colorKey == 'color') _e.remove('accentImage');
+          _e.remove(colorKey == 'color' ? 'accentImage' : 'paperImage');
         }),
         onBlend: (colors) => setState(() {
           if (colors == null) {
@@ -350,7 +350,7 @@ class _ClippingEditorState extends State<ClippingEditor> {
             ...?old,
             'colors': colors,
           };
-          if (colorKey == 'color') _e.remove('accentImage');
+          _e.remove(colorKey == 'color' ? 'accentImage' : 'paperImage');
         }),
       );
 

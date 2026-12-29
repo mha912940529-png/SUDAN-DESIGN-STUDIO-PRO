@@ -97,6 +97,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   Json? _sel;
   bool _multi = false;
   String? _dock; // أداة العنصر المفتوحة
+  String? _dockTarget;
+  bool _dockImage = false, _side = false;
   String _editTag = '';
   DateTime _editAt = DateTime(0);
   Json? _linkFrom; // مربع ينتظر اختيار تكملته
@@ -430,8 +432,17 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   // صورة مكان أخرى بنفس الموضع والمقاس
   Future<void> _replaceImage() async {
     final e = _sel;
-    if (e == null || (e['type'] != 'image' && e['type'] != 'scene')) {
-      _message('حدد صورة أولاً');
+    if (e == null) {
+      _message('حدد عنصراً أولاً');
+      return;
+    }
+    if (e['type'] != 'image' && e['type'] != 'scene') {
+      // صورة داخل شكل العنصر، وبعدها تظهر أدوات التحكم فيها
+      final key = e['type'] == 'clipping' ? 'paperImage' : 'fillImage';
+      final path = await BackgroundManager.fromGallery();
+      if (path == null || !mounted) return;
+      _change(() => e[key] = path);
+      _showColor(e['type'] == 'clipping' ? 'paper' : 'color', image: true);
       return;
     }
     final path = await BackgroundManager.fromGallery();
@@ -443,6 +454,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ..remove('scene')
       ..remove('seed'));
   }
+
+  void _showColor(String? target, {bool image = false}) => setState(() {
+        _dock = 'color';
+        _dockTarget = target;
+        _dockImage = image;
+        _cat = null;
+        _showPanel = false;
+        _side = false;
+      });
 
   // ───── القصاصات الصحفية ─────
 
@@ -1417,6 +1437,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           await ClipPhotos.instance.load(path);
         }
       }
+      if (e['fillImage'] != null) {
+        await ClipPhotos.instance.load(e['fillImage'] as String);
+      }
     }
     await WidgetsBinding.instance.endOfFrame;
     final boundary =
@@ -1665,6 +1688,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   void _openDock(String tool) => setState(() {
         _dock = _dock == tool ? null : tool;
+        _dockTarget = null;
+        _dockImage = false;
+        _side = false;
         _cat = null;
         _showPanel = false;
         _align = false;
@@ -1694,21 +1720,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     _loadContours();
   }
 
-  Future<void> _openLayers() async {
-    await Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-            builder: (_) => LayersManager(
-                  doc: _doc,
-                  edit: _change,
-                  select: (e) => setState(() {
-                    _multi = false;
-                    _sel = e;
-                  }),
-                  delete: _delete,
-                )));
-    if (mounted) setState(() {});
-  }
+  // شريط جانبي بجوار الصفحة حتى يبقى التصميم ظاهراً
+  void _openLayers() => setState(() {
+        _side = !_side;
+        _dock = null;
+        _cat = null;
+        _showPanel = false;
+      });
 
   DockHost _host(Json e) => DockHost(
         doc: _doc,
@@ -1726,6 +1744,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             }),
         zoomView: (k) => k == 0 ? _zoomTo(1) : _zoomBy(k),
         cropImage: _crop,
+        pickImage: BackgroundManager.fromGallery,
         straighten: () => _straighten(e),
         eyedropper: () async {
           final png = await _capture(1.5);
@@ -2006,6 +2025,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 .clamp(-0.45, 0.45);
             p[i * 2 + 1] = (p[i * 2 + 1] + (fy ? -1 : 1) * d.delta.dy / h)
                 .clamp(-0.45, 0.45);
+            e..remove('tiltX')..remove('tiltY');
             e['persp'] = p;
           }),
           onPanEnd: (_) => _persist(),
@@ -2716,6 +2736,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.add_photo_alternate, 'إضافة صورة', _images),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
           _tool(Icons.swap_horiz, 'استبدال الصورة', _replaceImage),
+          _tool(Icons.palette, 'تلوين العنصر',
+              () => _needSelection((_) => _showColor(null))),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
           _tool(Icons.gradient, 'تلاشي',
               () => _needSelection(_fadeSheet, 'image')),
@@ -3962,13 +3984,14 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     return Theme(
       data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
       child: PopScope(
-      canPop: _dock == null && _cat == null && !_showPanel,
+      canPop: _dock == null && _cat == null && !_showPanel && !_side,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           setState(() {
             _dock = null;
             _cat = null;
             _showPanel = false;
+            _side = false;
           });
         }
       },
@@ -3985,6 +4008,24 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(child: canvas),
+                    if (_side && !_full)
+                      SizedBox(
+                        width: min(170, size.width * 0.45),
+                        child: Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: LayersManager(
+                            doc: _doc,
+                            selected: selected,
+                            edit: _change,
+                            select: (e) => setState(() {
+                              _multi = false;
+                              _sel = e;
+                            }),
+                            delete: _delete,
+                            close: () => setState(() => _side = false),
+                          ),
+                        ),
+                      ),
                     if (!portrait && !_full)
                       _properties(width: min(200, size.width * 0.23)),
                   ],
@@ -4000,9 +4041,18 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 _dockBar(selected),
               if (selected != null && _dock != null && _cat == null)
                 SizedBox(
-                  height: min(portrait ? 250.0 : 150.0, size.height * 0.34),
+                  height: min(
+                      !portrait
+                          ? 150.0
+                          : _dock == 'position'
+                              ? 185.0
+                              : 250.0,
+                      size.height * 0.34),
                   child: DockPanel(
-                      key: ValueKey('panel-$_dock-${identityHashCode(selected)}'),
+                      key: ValueKey(
+                          'panel-$_dock-$_dockTarget-$_dockImage-${identityHashCode(selected)}'),
+                      target: _dockTarget,
+                      imageMode: _dockImage,
                       tool: _dock!,
                       host: _host(selected)),
                 ),

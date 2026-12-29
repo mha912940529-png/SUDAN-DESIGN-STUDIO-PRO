@@ -23,7 +23,7 @@ Json clippingElement(int design, double x, double y, double w) {
 
 // صور القصاصة: صورة الإطار، والصورة المالئة للون المميز أو الورق
 List<String> clippingImages(Json e) => [
-      for (final k in const ['photo', 'accentImage'])
+      for (final k in const ['photo', 'accentImage', 'paperImage'])
         if (e[k] != null) e[k] as String,
     ];
 
@@ -78,12 +78,22 @@ ui.Shader blendShader(Map blend, Rect r, [double strength = 1]) {
 }
 
 // الصورة تملأ المساحة كلها
-ui.Shader imageShader(ui.Image image, Rect r) {
-  final k = max(r.width / image.width, r.height / image.height);
-  final matrix = Matrix4.translationValues(
-      r.center.dx - image.width * k / 2, r.center.dy - image.height * k / 2, 0)
+ui.Shader imageShader(ui.Image image, Rect r,
+    {double zoom = 1, double x = 0, double y = 0}) {
+  final k = max(r.width / image.width, r.height / image.height) * zoom;
+  final m = Matrix4.identity()
+    ..translate(r.center.dx + x * r.width / 2 - image.width * k / 2,
+        r.center.dy + y * r.height / 2 - image.height * k / 2)
     ..scale(k, k);
-  return ui.ImageShader(image, TileMode.clamp, TileMode.clamp, matrix.storage);
+  return ui.ImageShader(
+      image, TileMode.mirror, TileMode.mirror, m.storage);
+}
+
+// صورة المستخدم داخل شكل: تكبيرها وموضعها محفوظة باسم المفتاح نفسه
+ui.Shader placedShader(Json e, String key, ui.Image image, Rect r) {
+  double n(String k, double other) => ((e['$key$k'] ?? other) as num).toDouble();
+  return imageShader(image, r,
+      zoom: n('Zoom', 1), x: n('X', 0), y: n('Y', 0));
 }
 
 const paperFilters = <String, String>{
@@ -213,7 +223,7 @@ class ClippingPainter extends CustomPainter {
         ? null
         : ClipPhotos.instance[element['accentImage'] as String];
     _accentShader = picture != null
-        ? imageShader(picture, whole)
+        ? placedShader(element, 'accentImage', picture, whole)
         : blend != null
             ? blendShader(blend, whole)
             : null;
@@ -236,6 +246,21 @@ class ClippingPainter extends CustomPainter {
     return paint
       ..color = (paint.shader == null ? paper : Colors.black)
           .withValues(alpha: alpha);
+  }
+
+  // الورق: لونه أو ألوانه المركبة، وفوقه صورة المستخدم بنفس شكل الورقة
+  void _paperFill(Canvas canvas, Path shape, Rect sheet) {
+    canvas.drawPath(shape, _paperPaint(sheet));
+    final path = element['paperImage'] as String?;
+    final image = path == null ? null : ClipPhotos.instance[path];
+    if (image == null) return;
+    canvas.drawPath(
+        shape,
+        Paint()
+          ..color = Colors.black.withValues(
+              alpha: _number('paperImageOpacity', 1) *
+                  _number('paperOpacity', 1))
+          ..shader = placedShader(element, 'paperImage', image, sheet));
   }
 
   void _sheet(Canvas canvas, Size size) {
@@ -263,7 +288,7 @@ class ClippingPainter extends CustomPainter {
     if (!bleed && _number('paperOpacity', 1) >= 1) {
       canvas.drawShadow(outline, Colors.black, size.width * 0.012, true);
     }
-    canvas.drawPath(outline, _paperPaint(sheet));
+    _paperFill(canvas, outline, sheet);
     canvas.save();
     canvas.clipPath(outline);
     if (look.age) _age(canvas, sheet, random);
@@ -883,7 +908,7 @@ class ClippingPainter extends CustomPainter {
     final lower = ragged(Offset(right, bottom), Offset(left, bottom), 26);
     final hole = Path()..addPolygon([...upper, ...lower], true);
     canvas.drawShadow(hole, Colors.black, w * 0.02, false);
-    canvas.drawPath(hole, Paint()..color = paper);
+    _paperFill(canvas, hole, hole.getBounds());
     // حواف الورق الملتفة
     for (final (edge, dir) in [(upper, 1.0), (lower, -1.0)]) {
       final from = 2 + random.nextInt(6), to = 16 + random.nextInt(8);

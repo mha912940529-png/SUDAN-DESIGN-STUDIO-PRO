@@ -333,6 +333,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('المنظور: اتجاه الظل والمجسم ثلاثي الأبعاد', (tester) async {
+    await open(tester, [shape('مربع', 250)]);
+    await select(tester, 'مربع');
+    await dock(tester, 'persp');
+    await key(tester, 'dock-view-shadow');
+    await key(tester, 'dock-shadow-dir-8');
+    var e = (await onPage()).first;
+    expect(e['shadowOn'], isTrue);
+    expect(e['shadowAngle'], 45);
+    await key(tester, 'dock-shadow-off');
+    expect((await onPage()).first['shadowOn'], isNull);
+    await key(tester, 'dock-view-3d');
+    await key(tester, 'dock-solid-4');
+    e = (await onPage()).first;
+    expect(e['tiltX'], 22);
+    expect(e['depth'], 6);
+    expect((e['persp'] as List).length, 8);
+    await key(tester, 'dock-solid-0');
+    e = (await onPage()).first;
+    expect(e['persp'], isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الطبقات شريط جانبي والصفحة ظاهرة', (tester) async {
+    await open(tester, [shape('مربع', 250)]);
+    await select(tester, 'مربع');
+    await dock(tester, 'layers');
+    expect(find.byType(LayersManager), findsOneWidget);
+    expect(tester.getSize(find.byType(LayersManager)).width, lessThan(200));
+    await key(tester, 'layers-close');
+    expect(find.byType(LayersManager), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('شاشة التصدير: الصيغ وخياراتها', (tester) async {
     tester.view.physicalSize = const Size(400, 860);
     tester.view.devicePixelRatio = 1;

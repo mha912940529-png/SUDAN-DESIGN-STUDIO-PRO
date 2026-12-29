@@ -11,7 +11,27 @@ const perspectivePresets = <String, List<double>>{
   'أسفل أعرض': [0.15, 0, -0.15, 0, 0, 0, 0, 0],
   'يمين أطول': [0, 0.15, 0, 0, 0, 0, 0, -0.15],
   'يسار أطول': [0, 0, 0, 0.15, 0, -0.15, 0, 0],
+  'مائل يمين': [0.12, 0, 0.12, 0, -0.12, 0, -0.12, 0],
+  'مائل يسار': [-0.12, 0, -0.12, 0, 0.12, 0, 0.12, 0],
 };
+
+// دوران حقيقي في الفراغ (بالدرجات) ثم إسقاطه على الصفحة كشكل رباعي.
+// tiltX يميل حول المحور الأفقي، و tiltY حول الرأسي
+List<double> tiltQuad(double tiltX, double tiltY, double w, double h) {
+  final a = tiltX * pi / 180, b = tiltY * pi / 180;
+  final far = 1.6 * max(w, h);
+  final out = <double>[];
+  for (final (sx, sy) in const [(-1, -1), (1, -1), (1, 1), (-1, 1)]) {
+    final x = sx * w / 2, y = sy * h / 2;
+    final y1 = y * cos(a), z1 = y * sin(a);
+    final x2 = x * cos(b) + z1 * sin(b), z2 = -x * sin(b) + z1 * cos(b);
+    final k = far / (far + z2);
+    out
+      ..add((x2 * k - x) / w)
+      ..add((y1 * k - y) / h);
+  }
+  return out;
+}
 
 List<double> perspectiveOf(Map<String, dynamic> e) {
   final p = e['persp'] as List?;

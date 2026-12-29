@@ -295,6 +295,22 @@ Widget _fade(Json e, Widget child) {
   );
 }
 
+// محتوى العنصر، وصورة المستخدم داخل شكله إن اختارها.
+// النص تملأ الصورة حروفه فقط ولا تغطي خلفيته
+Widget _filled(Json e, List<dynamic> items, bool selected) {
+  final inner = _inner(e, items, selected);
+  if (e['type'] == 'image' || e['type'] == 'clipping') return inner;
+  return imageFilled(e, inner,
+      mask: e['type'] == 'text'
+          ? _inner(
+              Map<String, dynamic>.from(e)
+                ..remove('bg')
+                ..remove('bgGradient'),
+              items,
+              false)
+          : null);
+}
+
 // محتوى العنصر مع التدوير والشفافية والحدود والظل
 Widget elementContent(Json e, List<dynamic> items, {bool selected = false}) {
   if (e['hidden'] == true) return const SizedBox.shrink();
@@ -326,10 +342,14 @@ Widget _content(Json e, List<dynamic> items, {required bool selected}) {
           child: SizedBox.expand(
             child: withShadow(
                 e,
-                decorate(
+                extruded(
                     e,
-                    _fade(e,
-                        SizedBox.expand(child: _inner(e, items, selected))))),
+                    decorate(
+                        e,
+                        _fade(
+                            e,
+                            SizedBox.expand(
+                                child: _filled(e, items, selected)))))),
           ),
         ),
       ),

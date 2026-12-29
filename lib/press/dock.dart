@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../newspaper_model.dart';
 import '../shapes.dart';
+import '../shadow.dart';
 import '../story/controls.dart';
 import 'perspective.dart';
 
@@ -32,6 +33,7 @@ class DockHost {
     required this.cropImage,
     required this.straighten,
     required this.reset,
+    required this.pickImage,
   });
   final NewsDoc doc;
   final Json element;
@@ -42,11 +44,20 @@ class DockHost {
   final ValueChanged<String> order; // front, up, down, back
   final ValueChanged<double> zoomView;
   final VoidCallback cropImage, straighten;
+  final Future<String?> Function() pickImage;
 }
 
 class DockPanel extends StatefulWidget {
-  const DockPanel({super.key, required this.tool, required this.host});
+  const DockPanel(
+      {super.key,
+      required this.tool,
+      required this.host,
+      this.target,
+      this.imageMode = false});
   final String tool;
+  // فتح لوحة التلوين على هدف معين وعلى صفحة الصورة
+  final String? target;
+  final bool imageMode;
   final DockHost host;
 
   @override
@@ -56,7 +67,9 @@ class DockPanel extends StatefulWidget {
 class _DockPanelState extends State<DockPanel> {
   static const favouritesKey = 'fav_colors';
   String _tab = 'move';
-  String _target = 'color';
+  String _view = '2d';
+  late String _target = widget.target ?? 'color';
+  late bool _imageMode = widget.imageMode;
   double _step = 1; // مم
   List<int> _favourites = const [];
 
@@ -102,7 +115,10 @@ class _DockPanelState extends State<DockPanel> {
       );
 
   Widget _bar(String key, String label, IconData icon, double min, double max,
-          {double other = 0, double step = 1, String Function(double)? show}) =>
+          {double other = 0,
+          double step = 1,
+          String Function(double)? show,
+          ValueChanged<double>? change}) =>
       ValueBar(
         key: ValueKey('dock-bar-$key'),
         icon: icon,
@@ -112,7 +128,7 @@ class _DockPanelState extends State<DockPanel> {
         max: max,
         step: step,
         show: show?.call(num_(e, key, other)),
-        onChanged: (v) => _set(key, v),
+        onChanged: change ?? (v) => _set(key, v),
       );
 
   Widget _icon(String key, IconData icon, String tip, VoidCallback onTap) =>
@@ -141,26 +157,42 @@ class _DockPanelState extends State<DockPanel> {
 
   // ───── المنظور ─────
 
-  Widget _perspective() => ListView(padding: EdgeInsets.zero, children: [
+  void _quad(List<double>? p, String tag) => host.edit(tag, () {
+        e.remove('tiltX');
+        e.remove('tiltY');
+        p == null ? e.remove('persp') : e['persp'] = p;
+      });
+
+  void _tilt(double x, double y, String tag) => host.edit(tag, () {
+        e['tiltX'] = x;
+        e['tiltY'] = y;
+        if (x == 0 && y == 0) {
+          e.remove('persp');
+        } else {
+          e['persp'] = tiltQuad(x, y, num_(e, 'w'), num_(e, 'h'));
+        }
+      });
+
+  List<Widget> _flat() => [
         const Center(
             child: Text('اسحب الدوائر الأربع على الصفحة، أو اختر شكلاً',
-                style: TextStyle(fontSize: 12))),
-        const SizedBox(height: 6),
+                style: TextStyle(fontSize: 11))),
+        const SizedBox(height: 4),
         PickRow([
+          PickTile(
+            key: const ValueKey('dock-persp-reset'),
+            label: 'RESET',
+            icon: Icons.restart_alt,
+            onTap: () => _quad(null, 'persp-reset'),
+          ),
           for (final (i, p) in perspectivePresets.entries.indexed)
             PickTile(
               key: ValueKey('dock-persp-$i'),
               label: p.key,
               preview: CustomPaint(
                   size: const Size(30, 24), painter: _QuadIcon(p.value)),
-              onTap: () => _set('persp', List<double>.of(p.value), 'preset$i'),
+              onTap: () => _quad(List<double>.of(p.value), 'preset$i'),
             ),
-          PickTile(
-            key: const ValueKey('dock-persp-reset'),
-            label: 'RESET',
-            icon: Icons.restart_alt,
-            onTap: () => _set('persp', null, 'persp-reset'),
-          ),
           if (e['type'] == 'image')
             PickTile(
               key: const ValueKey('dock-straighten'),
@@ -169,6 +201,118 @@ class _DockPanelState extends State<DockPanel> {
               onTap: host.straighten,
             ),
         ]),
+      ];
+
+  static const _solids = <(String, double, double, double)>[
+    ('مسطح', 0, 0, 0),
+    ('طاولة', 40, 0, 0),
+    ('باب يمين', 0, 35, 0),
+    ('باب يسار', 0, -35, 0),
+    ('طائر', 22, -28, 6),
+    ('كتلة', 15, 20, 16),
+  ];
+
+  List<Widget> _solid() {
+    final x = num_(e, 'tiltX'), y = num_(e, 'tiltY');
+    return [
+      PickRow([
+        for (final (i, s) in _solids.indexed)
+          PickTile(
+            key: ValueKey('dock-solid-$i'),
+            label: s.$1,
+            preview: CustomPaint(
+                size: const Size(30, 24),
+                painter: _QuadIcon(tiltQuad(s.$2, s.$3, 30, 24))),
+            onTap: () {
+              _tilt(s.$2, s.$3, 'solid$i');
+              _set('depth', s.$4, 'solid$i');
+            },
+          ),
+      ]),
+      _bar('tiltX', 'ميل رأسي', Icons.swap_vert, -60, 60,
+          show: (v) => '${v.round()}°', change: (v) => _tilt(v, y, 'tiltX')),
+      _bar('tiltY', 'ميل أفقي', Icons.swap_horiz, -60, 60,
+          show: (v) => '${v.round()}°', change: (v) => _tilt(x, v, 'tiltY')),
+      _bar('depth', 'العمق', Icons.view_in_ar, 0, 30),
+      if (num_(e, 'depth') > 0)
+        _directions('depth', num_(e, 'depthAngle', 45),
+            (a) => _set('depthAngle', a ?? 45.0, 'depthAngle'),
+            center: false),
+    ];
+  }
+
+  static const _arrows = <double?, IconData>{
+    225: Icons.north_west,
+    270: Icons.north,
+    315: Icons.north_east,
+    180: Icons.west,
+    null: Icons.blur_on,
+    0: Icons.east,
+    135: Icons.south_west,
+    90: Icons.south,
+    45: Icons.south_east,
+  };
+
+  Widget _directions(
+          String name, double? current, ValueChanged<double?> pick,
+          {bool center = true}) =>
+      Wrap(alignment: WrapAlignment.center, children: [
+        for (final (i, d) in shadowDirections.indexed)
+          if (center || d.$2 != null)
+            IconButton(
+              key: ValueKey('dock-$name-dir-$i'),
+              tooltip: d.$1,
+              visualDensity: VisualDensity.compact,
+              isSelected: current == d.$2,
+              style: IconButton.styleFrom(
+                  backgroundColor:
+                      current == d.$2 ? activeColor : Colors.white10),
+              onPressed: () => pick(d.$2),
+              icon: Icon(_arrows[d.$2], size: 18, color: Colors.white),
+            ),
+      ]);
+
+  List<Widget> _shade() {
+    final on = e['shadowOn'] == true;
+    return [
+      const Center(
+          child: Text('اتجاه الظل', style: TextStyle(fontSize: 11))),
+      _directions(
+          'shadow',
+          on ? (e['shadowAngle'] as num?)?.toDouble() : -1,
+          (a) => host.edit('shadowDir', () {
+                e['shadowOn'] = true;
+                a == null ? e.remove('shadowAngle') : e['shadowAngle'] = a;
+              })),
+      if (on) ...[
+        _bar('shadowDist', 'بعده', Icons.straighten, 0, 40, other: 10),
+        _bar('shadowBlur', 'نعومته', Icons.blur_on, 0, 40, other: 6),
+        _bar('shadowOpacity', 'قوته', Icons.opacity, 0, 1,
+            other: 0.45, step: 0.05, show: (v) => '${(v * 100).round()}%'),
+        Center(
+          child: TextButton.icon(
+            key: const ValueKey('dock-shadow-off'),
+            onPressed: () => _set('shadowOn', null),
+            icon: const Icon(Icons.block, size: 16),
+            label: const Text('بدون ظل'),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  Widget _perspective() => Column(children: [
+        _chips(const {'2d': '2D منظور', '3d': '3D مجسم', 'shadow': 'الظل'},
+            _view, (v) => setState(() => _view = v), 'view'),
+        Expanded(
+          child: ListView(
+              padding: EdgeInsets.zero,
+              children: switch (_view) {
+                '2d' => _flat(),
+                '3d' => _solid(),
+                _ => _shade(),
+              }),
+        ),
       ]);
 
   // ───── الموضع ─────
@@ -216,63 +360,105 @@ class _DockPanelState extends State<DockPanel> {
 
   Widget _coordinate(String key, String label) {
     final mm = (num_(e, key) / ptPerMm * 10).round() / 10;
-    return SizedBox(
-      width: 120,
-      child: TextFormField(
-        key: ValueKey('dock-$key-$mm-${identityHashCode(e)}'),
-        initialValue: '$mm',
-        keyboardType:
-            const TextInputType.numberWithOptions(decimal: true, signed: true),
-        textDirection: TextDirection.ltr,
-        textInputAction: TextInputAction.done,
-        decoration: InputDecoration(
-            isDense: true, labelText: label, border: const OutlineInputBorder()),
-        onFieldSubmitted: (v) {
-          final n = double.tryParse(v.replaceAll(',', '.'));
-          if (n != null) _set(key, n * ptPerMm, 'type$key');
-        },
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: SizedBox(
+          height: 36,
+          child: TextFormField(
+            key: ValueKey('dock-$key-$mm-${identityHashCode(e)}'),
+            initialValue: '$mm',
+            style: const TextStyle(fontSize: 12),
+            keyboardType: const TextInputType.numberWithOptions(
+                decimal: true, signed: true),
+            textDirection: TextDirection.ltr,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                prefixText: '$label  ',
+                suffixText: 'مم',
+                border: const OutlineInputBorder()),
+            onFieldSubmitted: (v) {
+              final n = double.tryParse(v.replaceAll(',', '.'));
+              if (n != null) _set(key, n * ptPerMm, 'type$key');
+            },
+          ),
+        ),
       ),
     );
   }
 
+  Widget _small(String key, IconData icon, String tip, VoidCallback onTap) =>
+      SizedBox(
+        width: 34,
+        height: 32,
+        child: IconButton(
+            key: ValueKey('dock-$key'),
+            tooltip: tip,
+            padding: EdgeInsets.zero,
+            onPressed: onTap,
+            icon: Icon(icon, size: 20, color: const Color(0xFF8FB8FF))),
+      );
+
+  // أسهم التحريك على شكل صليب، وبجانبها الخطوة والمحاذاة والموضع
+  Widget _mover() => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(children: [
+          SizedBox(
+            width: 102,
+            height: 96,
+            child: Stack(textDirection: TextDirection.ltr, children: [
+              Positioned(
+                  left: 34,
+                  top: 0,
+                  child: _small('move-up', Icons.keyboard_arrow_up, 'أعلى',
+                      () => _move(0, -1))),
+              Positioned(
+                  left: 0,
+                  top: 32,
+                  child: _small('move-left', Icons.keyboard_arrow_left,
+                      'يسار', () => _move(-1, 0))),
+              Positioned(
+                  left: 68,
+                  top: 32,
+                  child: _small('move-right', Icons.keyboard_arrow_right,
+                      'يمين', () => _move(1, 0))),
+              Positioned(
+                  left: 34,
+                  top: 64,
+                  child: _small('move-down', Icons.keyboard_arrow_down,
+                      'أسفل', () => _move(0, 1))),
+            ]),
+          ),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              _chips(const {'0.5': '0.5', '1': '1', '5': '5', '10': '10'},
+                  _step == 0.5 ? '0.5' : '${_step.round()}',
+                  (v) => setState(() => _step = double.parse(v)), 'step'),
+              FittedBox(
+                child: Row(children: [
+                  for (final (k, icon, tip) in const [
+                    ('right', Icons.align_horizontal_right, 'محاذاة يمين'),
+                    ('center', Icons.align_horizontal_center, 'وسط أفقي'),
+                    ('left', Icons.align_horizontal_left, 'محاذاة يسار'),
+                    ('top', Icons.align_vertical_top, 'محاذاة أعلى'),
+                    ('middle', Icons.align_vertical_center, 'وسط رأسي'),
+                    ('bottom', Icons.align_vertical_bottom, 'محاذاة أسفل'),
+                  ])
+                    _small('align-$k', icon, tip, () => _align(k)),
+                ]),
+              ),
+              Row(children: [_coordinate('x', 'X'), _coordinate('y', 'Y')]),
+            ]),
+          ),
+        ]),
+      );
+
   Widget _position() {
     final body = switch (_tab) {
-      'move' => [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _icon('move-left', Icons.keyboard_arrow_left, 'يسار',
-                () => _move(-1, 0)),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              _icon('move-up', Icons.keyboard_arrow_up, 'أعلى',
-                  () => _move(0, -1)),
-              _icon('move-down', Icons.keyboard_arrow_down, 'أسفل',
-                  () => _move(0, 1)),
-            ]),
-            _icon('move-right', Icons.keyboard_arrow_right, 'يمين',
-                () => _move(1, 0)),
-          ]),
-          _chips(const {'0.5': '0.5 مم', '1': '1 مم', '5': '5 مم', '10': '10 مم'},
-              _step == 0.5 ? '0.5' : '${_step.round()}',
-              (v) => setState(() => _step = double.parse(v)), 'step'),
-          Wrap(alignment: WrapAlignment.center, children: [
-            _icon('align-right', Icons.align_horizontal_right, 'محاذاة يمين',
-                () => _align('right')),
-            _icon('align-center', Icons.align_horizontal_center, 'وسط أفقي',
-                () => _align('center')),
-            _icon('align-left', Icons.align_horizontal_left, 'محاذاة يسار',
-                () => _align('left')),
-            _icon('align-top', Icons.align_vertical_top, 'محاذاة أعلى',
-                () => _align('top')),
-            _icon('align-middle', Icons.align_vertical_center, 'وسط رأسي',
-                () => _align('middle')),
-            _icon('align-bottom', Icons.align_vertical_bottom, 'محاذاة أسفل',
-                () => _align('bottom')),
-          ]),
-          const SizedBox(height: 8),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _coordinate('x', 'X (مم)'),
-            _coordinate('y', 'Y (مم)'),
-          ]),
-        ],
+      'move' => [_mover()],
       'rotate' => [
           _bar('angle', 'الزاوية', Icons.rotate_right, -180, 360,
               show: (v) => '${v.round()}°'),
@@ -291,7 +477,8 @@ class _DockPanelState extends State<DockPanel> {
           }, 'turn'),
         ],
       'zoom' => [
-          const Center(child: Text('حجم العنصر')),
+          const Center(
+              child: Text('حجم العنصر', style: TextStyle(fontSize: 11))),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _icon('smaller', Icons.remove_circle_outline, 'تصغير',
                 () => _scale(1 / 1.05)),
@@ -301,7 +488,8 @@ class _DockPanelState extends State<DockPanel> {
             _icon('bigger', Icons.add_circle_outline, 'تكبير',
                 () => _scale(1.05)),
           ]),
-          const Center(child: Text('تكبير العرض')),
+          const Center(
+              child: Text('تكبير العرض', style: TextStyle(fontSize: 11))),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _icon('view-out', Icons.zoom_out, 'إبعاد',
                 () => host.zoomView(1 / 1.25)),
@@ -323,8 +511,6 @@ class _DockPanelState extends State<DockPanel> {
                   label: label,
                   icon: icon,
                   onTap: () => host.order(key)),
-          ]),
-          PickRow([
             PickTile(
                 key: const ValueKey('dock-duplicate'),
                 label: 'نسخ',
@@ -415,12 +601,16 @@ class _DockPanelState extends State<DockPanel> {
   void _paint(String target, int color) => host.edit('paint$target', () {
         e[target] = color;
         if (target == 'color') {
+          e.remove('fillImage');
           e.remove('gradient');
           e.remove('accentBlend');
           e.remove('accentImage');
         }
         if (target == 'bg') e.remove('bgGradient');
-        if (target == 'paper') e.remove('paperBlend');
+        if (target == 'paper') {
+          e.remove('paperBlend');
+          e.remove('paperImage');
+        }
       });
 
   void _blend(String target, List<int>? colors) =>
@@ -461,6 +651,60 @@ class _DockPanelState extends State<DockPanel> {
     await prefs.setStringList(favouritesKey, [for (final c in next) '$c']);
   }
 
+  // المفتاح الذي تُحفظ فيه صورة هذا الهدف، أو null إن لم يقبل صورة
+  String? _imageKey(String target) => switch ((e['type'], target)) {
+        ('image', _) => 'path',
+        ('clipping', 'color') => 'accentImage',
+        ('clipping', 'paper') => 'paperImage',
+        (_, 'color') => 'fillImage',
+        _ => null,
+      };
+
+  Future<void> _choose(String key) async {
+    final path = await host.pickImage();
+    if (path == null || !mounted) return;
+    host.edit('image$key', () {
+      e[key] = path;
+      if (key == 'accentImage') e.remove('accentBlend');
+      if (key == 'path') forgetSize(e);
+    });
+  }
+
+  Widget _picture(String key) {
+    final has = e[key] != null;
+    return ListView(padding: EdgeInsets.zero, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        FilledButton.icon(
+          key: const ValueKey('dock-image-pick'),
+          onPressed: () => _choose(key),
+          icon: const Icon(Icons.photo_library, size: 18),
+          label: Text(has ? 'تغيير الصورة' : 'اختر من الاستديو'),
+        ),
+        if (has && key != 'path')
+          TextButton.icon(
+            key: const ValueKey('dock-image-remove'),
+            onPressed: () => _set(key, null),
+            icon: const Icon(Icons.close, size: 16),
+            label: const Text('إزالة'),
+          ),
+      ]),
+      if (!has)
+        const Padding(
+          padding: EdgeInsets.all(8),
+          child: Text('الصورة تأخذ شكل العنصر نفسه',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 11)),
+        ),
+      if (has && key != 'path') ...[
+        _bar('${key}Zoom', 'تكبير', Icons.zoom_in, 0.5, 4,
+            other: 1, step: 0.05, show: (v) => '${(v * 100).round()}%'),
+        _bar('${key}X', 'يمين/يسار', Icons.swap_horiz, -1, 1, step: 0.05),
+        _bar('${key}Y', 'أعلى/أسفل', Icons.swap_vert, -1, 1, step: 0.05),
+        _bar('${key}Opacity', 'الشفافية', Icons.opacity, 0, 1,
+            other: 1, step: 0.05, show: (v) => '${(v * 100).round()}%'),
+      ],
+    ]);
+  }
+
   Widget _color() {
     final targets = _targets;
     final target = targets.containsKey(_target) ? _target : targets.keys.first;
@@ -469,6 +713,8 @@ class _DockPanelState extends State<DockPanel> {
     final blends = target == 'color' && e['type'] != 'backdrop' ||
         target == 'bg' ||
         target == 'paper';
+    final imageKey = _imageKey(target);
+    final picture = _imageMode && imageKey != null;
     return Column(children: [
       SizedBox(
         height: 36,
@@ -485,6 +731,18 @@ class _DockPanelState extends State<DockPanel> {
                   onSelected: (_) => setState(() => _target = t.key),
                 ),
               ),
+          if (imageKey != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: FilterChip(
+                key: const ValueKey('dock-image-mode'),
+                visualDensity: VisualDensity.compact,
+                label: const Text('صورة', style: TextStyle(fontSize: 11)),
+                avatar: const Icon(Icons.image, size: 16),
+                selected: _imageMode,
+                onSelected: (v) => setState(() => _imageMode = v),
+              ),
+            ),
           _icon('eyedropper', Icons.colorize, 'لون من الصورة', () async {
             final c = await host.eyedropper();
             if (c != null) _paint(target, c);
@@ -509,11 +767,11 @@ class _DockPanelState extends State<DockPanel> {
             ),
         ]),
       ),
-      if (target == 'tint' && e['tint'] != null)
+      if (!picture && target == 'tint' && e['tint'] != null)
         _bar('tintAmount', 'قوة الصبغة', Icons.tune, 0, 1,
             other: 0.4, step: 0.05, show: (v) => '${(v * 100).round()}%'),
       Expanded(
-        child: ColorPanel(
+        child: picture ? _picture(imageKey) : ColorPanel(
           key: ValueKey('dock-colors-$target'),
           color: current,
           onColor: (c) => _paint(target, c),
