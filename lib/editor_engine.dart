@@ -21,7 +21,12 @@ import 'story/cutout.dart';
 import 'story/sizes.dart';
 import 'emoji_keyboard.dart';
 import 'font_manager.dart';
-import 'newspaper_painters.dart' show FlowPainter;
+import 'newspaper_model.dart' show Json;
+import 'newspaper_painters.dart'
+    show FlowPainter, elementContent, placedImage, textFits;
+import 'press/effects.dart' show decorate;
+import 'press/layers.dart';
+import 'press/masks.dart';
 import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
@@ -191,6 +196,10 @@ class _EditorScreenState extends State<EditorScreen> {
   DateTime _lastTime = DateTime.now();
 
   Project get p => widget.project;
+
+  bool _side = false; // قائمة الطبقات بجانب التصميم
+  String _maskGroup = 'أقواس';
+  final _sizes = <String, double>{}; // حجم خط النص المحتوى في مربعه
 
   // اللوحة المفتوحة أسفل الشاشة، و null يعني شريط الأدوات
   String? _panel;
@@ -549,7 +558,7 @@ class _EditorScreenState extends State<EditorScreen> {
     Widget child;
     switch (l.type) {
       case 'text':
-        return _text(l, w);
+        return l.flag('box') ? _boxed(l) : _text(l, w);
       case 'emoji':
         child = SizedBox(
           width: w,
@@ -565,8 +574,10 @@ class _EditorScreenState extends State<EditorScreen> {
           errorBuilder: (_, __, ___) =>
               SizedBox(width: w, height: h, child: const Icon(Icons.broken_image)),
         );
+        // الصورة داخل القناع تكبر وتتحرك دون تغيير الشكل
+        if (l.data['mask'] != null) child = placedImage(l.data, child);
         final radius = ((l.data['radius'] ?? 0) as num).toDouble();
-        if (radius > 0) {
+        if (radius > 0 && l.data['mask'] == null) {
           child = ClipRRect(
               borderRadius: BorderRadius.circular(min(w, h) / 2 * radius),
               child: child);
@@ -584,6 +595,10 @@ class _EditorScreenState extends State<EditorScreen> {
         );
     }
     if (l.type == 'shape' || l.type == 'frame') child = _filled(l, child);
+    if (l.data['mask'] != null) {
+      child = decorate({'mask': l.data['mask']},
+          SizedBox(width: w, height: h, child: child));
+    }
     final tint = _tint(l);
     if (tint != null) {
       child = ColorFiltered(
@@ -615,7 +630,7 @@ class _EditorScreenState extends State<EditorScreen> {
         text.number('y') - height * scale / 2);
     final result = <Rect>[];
     for (final l in p.layers) {
-      if (l.type != 'image') continue;
+      if (l.type != 'image' || l.flag('hidden')) continue;
       final a = l.number('rotation');
       final w = l.number('w') * l.number('scale');
       final h = l.number('h') * l.number('scale');
@@ -741,6 +756,50 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
+  // النص في مربع: أعمدة أو داخل شكل، ويتغير حجم الخط حتى يظهر كله
+  Json _boxJson(Layer l) => <String, dynamic>{
+        'type': 'text',
+        'text': l.value,
+        'font': l.font,
+        'weight': l.weight,
+        'color': l.color,
+        'x': 0.0,
+        'y': 0.0,
+        'w': l.number('w'),
+        'h': l.number('h'),
+        'pad': 0.0,
+        'spacing': ((l.data['leading'] ?? 1.5) as num).toDouble(),
+        'align': 'justify',
+        'columns': l.data['columns'] ?? 1,
+        'colGap': 24.0,
+        if (l.data['mask'] != null) 'mask': l.data['mask'],
+      };
+
+  Widget _boxed(Layer l) {
+    final e = _boxJson(l);
+    final key = jsonEncode(e);
+    final size = _sizes[key] ??= () {
+      var low = 4.0, high = 300.0;
+      for (var i = 0; i < 12; i++) {
+        final mid = (low + high) / 2;
+        textFits(e, const [], size: mid) ? low = mid : high = mid;
+      }
+      return (low * 10).floor() / 10;
+    }();
+    if (_sizes.length > 80) _sizes.remove(_sizes.keys.first);
+    final shown = {...e, 'size': size}..remove('mask');
+    // القناع هنا يوجه الأسطر ولا يقص الحروف
+    if (e['mask'] != null) shown['mask'] = e['mask'];
+    return _filled(
+      l,
+      SizedBox(
+        width: l.number('w'),
+        height: l.number('h'),
+        child: elementContent(shown, [shown]),
+      ),
+    );
+  }
+
   Offset _toCanvas(Offset global) {
     final box = _canvasKey.currentContext!.findRenderObject()! as RenderBox;
     return box.globalToLocal(global);
@@ -829,6 +888,7 @@ class _EditorScreenState extends State<EditorScreen> {
       );
 
   Widget _layer(Layer l) {
+    if (l.flag('hidden')) return SizedBox.shrink(key: ValueKey(l.id));
     final selected = _selected?.id == l.id;
     final locked = l.flag('locked');
     final size = selected ? 30 / _viewScale / l.number('scale') : 0.0;
@@ -837,7 +897,8 @@ class _EditorScreenState extends State<EditorScreen> {
     if (selected) {
       final canSize = l.type != 'emoji';
       // العنصر القصير كالنص تبتعد مقابضه خارجه حتى لا تغطيه
-      final thin = l.type == 'text' || l.number('h') < size * 2;
+      final flowing = l.type == 'text' && !l.flag('box');
+      final thin = flowing || l.number('h') < size * 2;
       body = Stack(
         children: [
           Padding(
@@ -887,7 +948,7 @@ class _EditorScreenState extends State<EditorScreen> {
                   child: _handle(l, 'width', Icons.swap_horiz, blue, size),
                 ),
               ),
-            if (canSize && l.type != 'text')
+            if (canSize && !flowing)
               Positioned.fill(
                 child: Align(
                   alignment: Alignment.bottomCenter,
@@ -928,6 +989,17 @@ class _EditorScreenState extends State<EditorScreen> {
                 final delta = _toCanvas(d.focalPoint) -
                     _toCanvas(d.focalPoint - d.focalPointDelta);
                 _change(() {
+                  // المجموعة تتحرك معاً
+                  final group = l.data['group'];
+                  for (final other in p.layers) {
+                    if (group != null &&
+                        other.data['group'] == group &&
+                        other.id != l.id &&
+                        !other.flag('locked')) {
+                      other.data['x'] = other.number('x') + delta.dx;
+                      other.data['y'] = other.number('y') + delta.dy;
+                    }
+                  }
                   l.data['x'] = l.number('x') + delta.dx;
                   l.data['y'] = l.number('y') + delta.dy;
                   if (d.pointerCount > 1) {
@@ -953,6 +1025,7 @@ class _EditorScreenState extends State<EditorScreen> {
         data['x'] = l.number('x') + 30;
         data['y'] = l.number('y') + 30;
         data['locked'] = false;
+        data.remove('group');
         final copy = Layer(data);
         p.layers.add(copy);
         _selected = copy;
@@ -1043,6 +1116,14 @@ class _EditorScreenState extends State<EditorScreen> {
             : shell('تأثيرات النص', _effectsPanel(s), height: 232);
       case 'color':
         return s == null ? null : shell('الألوان', _colorPanel(s), height: 196);
+      case 'mask':
+        return s == null || (s.type != 'image' && s.type != 'shape')
+            ? null
+            : shell('القناع', _maskPanel(s), height: 236);
+      case 'textbox':
+        return s == null || s.type != 'text'
+            ? null
+            : shell('أعمدة وأشكال', _textBoxPanel(s), height: 170);
       default:
         return null;
     }
@@ -1053,6 +1134,182 @@ class _EditorScreenState extends State<EditorScreen> {
     if (path == null || !mounted) return;
     await ClipPhotos.instance.load(path);
     if (mounted) _set(s, 'fill', path);
+  }
+
+  Widget _chip(String key, String label, bool on, VoidCallback tap) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: ChoiceChip(
+          key: ValueKey(key),
+          visualDensity: VisualDensity.compact,
+          label: Text(label, style: const TextStyle(fontSize: 11)),
+          selected: on,
+          onSelected: (_) => tap(),
+        ),
+      );
+
+  Widget _maskPanel(Layer s) {
+    final mask = (s.data['mask'] as Map?)?.cast<String, dynamic>();
+    void apply(String name, List<MaskContour> paths) => _change(() {
+          final next = maskOf(name, paths);
+          if (mask?['feather'] != null) next['feather'] = mask!['feather'];
+          s.data['mask'] = next;
+        });
+    return ListView(padding: EdgeInsets.zero, children: [
+      SizedBox(
+        height: 36,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final (i, g) in allMasks.keys.indexed)
+            _chip('mask-group-$i', g, g == _maskGroup,
+                () => setState(() => _maskGroup = g)),
+        ]),
+      ),
+      PickRow([
+        PickTile(
+          key: const ValueKey('mask-none'),
+          label: 'بدون',
+          icon: Icons.block,
+          on: mask == null,
+          onTap: () => _change(() => s.data.remove('mask')),
+        ),
+        for (final (i, m) in allMasks[_maskGroup]!.entries.indexed)
+          PickTile(
+            key: ValueKey('mask-$i'),
+            label: m.key,
+            on: mask?['name'] == m.key,
+            preview: CustomPaint(
+                size: const Size(30, 26), painter: MaskIcon(m.key, m.value)),
+            onTap: () => apply(m.key, m.value()),
+          ),
+      ]),
+      if (mask != null) ...[
+        ValueBar(
+          icon: Icons.blur_circular,
+          label: 'تنعيم الحواف',
+          value: ((mask['feather'] ?? 0) as num).toDouble(),
+          min: 0,
+          max: 30,
+          step: 1,
+          onChanged: (v) => _change(
+              () => s.data['mask'] = {...mask, 'feather': v},
+              tag: 'feather${s.id}'),
+        ),
+        Center(
+          child: FilterChip(
+            key: const ValueKey('mask-invert'),
+            label: const Text('عكس القناع', style: TextStyle(fontSize: 11)),
+            selected: mask['invert'] == true,
+            onSelected: (v) =>
+                _change(() => s.data['mask'] = {...mask, 'invert': v}),
+          ),
+        ),
+        if (s.type == 'image') ...[
+          _bar(s, 'imgZoom', Icons.zoom_in, 'تكبير الصورة', 0.5, 5,
+              other: 1, step: 0.05, show: (v) => '${(v * 100).round()}%'),
+          _bar(s, 'imgX', Icons.swap_horiz, 'يمين/يسار', -1.5, 1.5,
+              other: 0, step: 0.02),
+          _bar(s, 'imgY', Icons.swap_vert, 'أعلى/أسفل', -1.5, 1.5,
+              other: 0, step: 0.02),
+        ],
+      ],
+    ]);
+  }
+
+  // نص حر، أو أعمدة، أو داخل شكل
+  void _textBox(Layer s, {int columns = 1, String? shape}) {
+    _change(() {
+      final d = s.data;
+      d.remove('mask');
+      if (columns == 1 && shape == null) {
+        d['box'] = false;
+        d.remove('columns');
+        return;
+      }
+      if (d['box'] != true) {
+        final side = min(p.w, p.h) * 0.8 / s.number('scale');
+        d['w'] = side;
+        d['h'] = side;
+      }
+      d['box'] = true;
+      d['wrap'] = false;
+      d['columns'] = columns;
+      if (shape != null) {
+        // الدائرة تحتاج مربعاً متساوي الأضلاع
+        final side = max(s.number('w'), s.number('h'));
+        d['w'] = side;
+        d['h'] = side;
+        d['mask'] = namedMask(shape);
+      }
+    });
+  }
+
+  Widget _textBoxPanel(Layer s) {
+    final boxed = s.flag('box');
+    final name = (s.data['mask'] as Map?)?['name'];
+    final columns = boxed ? (s.data['columns'] ?? 1) as int : 1;
+    const shapes = <(String, String)>[
+      ('دائرة', 'دائرة'),
+      ('بيضاوي', 'بيضاوي'),
+      ('قلب', 'قلب'),
+      ('معين', 'معين'),
+      ('سداسي', 'سداسي'),
+      ('مثلث', 'مثلث'),
+      ('نصف دائرة', 'نصف علوي'),
+      ('شكل حر', 'شكل حر ١'),
+    ];
+    return ListView(padding: EdgeInsets.zero, children: [
+      Wrap(alignment: WrapAlignment.center, children: [
+        _chip('box-free', 'نص حر', !boxed, () => _textBox(s)),
+        for (final n in [2, 3, 4])
+          _chip('box-col-$n', '$n أعمدة', name == null && columns == n,
+              () => _textBox(s, columns: n)),
+      ]),
+      Wrap(alignment: WrapAlignment.center, children: [
+        for (final (i, sh) in shapes.indexed)
+          _chip('box-shape-$i', sh.$1, name == sh.$2,
+              () => _textBox(s, shape: sh.$2)),
+      ]),
+      const Padding(
+        padding: EdgeInsets.all(6),
+        child: Text(
+            'في الأعمدة والأشكال يتغير حجم الخط تلقائياً: كبّر المربع أو صغّره. '
+            'تأثيرات الحدود والتوهج للنص الحر فقط.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11)),
+      ),
+    ]);
+  }
+
+  // قائمة الطبقات: الترتيب والإخفاء والقفل والتجميع
+  Widget _layersSide() {
+    final items = <Json>[for (final l in p.layers) l.data];
+    return SizedBox(
+      width: 168,
+      child: LayersManager(
+        items: items,
+        selected: _selected?.data,
+        close: () => setState(() => _side = false),
+        select: (e) => setState(() {
+          _selected = p.layers.firstWhere((l) => identical(l.data, e));
+          _panel = null;
+        }),
+        delete: (e) => _change(() {
+          p.layers.removeWhere((l) => identical(l.data, e));
+          items.remove(e);
+          _selected = null;
+        }),
+        edit: (change) => _change(() {
+          change();
+          p.layers
+            ..clear()
+            ..addAll([for (final e in items) Layer(e)]);
+          final id = _selected?.id;
+          _selected = null;
+          for (final l in p.layers) {
+            if (l.id == id && !l.flag('hidden')) _selected = l;
+          }
+        }),
+      ),
+    );
   }
 
   Widget _mixPanel(Layer s) {
@@ -1817,7 +2074,9 @@ class _EditorScreenState extends State<EditorScreen> {
             _action(Icons.ios_share, 'تصدير', _export),
           ],
         ),
-        body: GestureDetector(
+        body: Row(children: [
+          if (_side) _layersSide(),
+          Expanded(child: GestureDetector(
           onTap: () => setState(() => _selected = null),
           child: InteractiveViewer(
             minScale: 0.5,
@@ -1863,6 +2122,7 @@ class _EditorScreenState extends State<EditorScreen> {
             ),
           ),
         ),
+        )]),
         bottomNavigationBar: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1873,6 +2133,8 @@ class _EditorScreenState extends State<EditorScreen> {
                 child: GroupedToolBar({
                   'إضافة': [
                     ToolItem(Icons.title, 'نص', _addText),
+                    ToolItem(Icons.layers, 'الطبقات',
+                        () => setState(() => _side = !_side)),
                     ToolItem(Icons.image, 'صورة', _addImage),
                     ToolItem(
                         Icons.collections_bookmark, 'عناصر PNG', _addElement),
@@ -1885,6 +2147,8 @@ class _EditorScreenState extends State<EditorScreen> {
                   ],
                   'النص': [
                     ToolItem(Icons.font_download, 'خط', isText ? _font : null),
+                    ToolItem(Icons.view_column, 'أعمدة وأشكال',
+                        isText ? () => _open('textbox') : null),
                     ToolItem(Icons.format_bold, 'سمك',
                         isText ? () => _openAdjust('السمك') : null),
                     ToolItem(Icons.auto_awesome, 'تأثير',
@@ -1893,6 +2157,12 @@ class _EditorScreenState extends State<EditorScreen> {
                         s == null ? null : () => _open('color')),
                   ],
                   'العنصر': [
+                    ToolItem(
+                        Icons.interests,
+                        'القناع',
+                        s?.type != 'image' && s?.type != 'shape'
+                            ? null
+                            : () => _open('mask')),
                     ToolItem(Icons.tune, 'ضبط',
                         s == null ? null : () => _openAdjust('الحجم')),
                     ToolItem(Icons.flip_to_front, 'للأمام',

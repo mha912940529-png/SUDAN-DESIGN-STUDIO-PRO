@@ -4388,7 +4388,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                         child: Directionality(
                           textDirection: TextDirection.rtl,
                           child: LayersManager(
-                            doc: _doc,
+                            items: _doc.items.cast<Json>(),
                             selected: selected,
                             edit: _change,
                             select: (e) => setState(() {

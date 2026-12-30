@@ -16,12 +16,13 @@ const _typeNames = {
   'scene': 'صورة توضيحية',
   'quote': 'علامة اقتباس',
   'clipping': 'قصاصة صحفية',
+  'emoji': 'إيموجي',
 };
 
 String layerName(Json e) {
   if (e['name'] != null) return e['name'] as String;
   if (e['type'] == 'text') {
-    final one = (e['text'] as String).replaceAll('\n', ' ').trim();
+    final one = ((e['text'] ?? e['value']) as String).replaceAll('\n', ' ').trim();
     return one.length <= 24 ? one : '${one.substring(0, 24)}…';
   }
   return _typeNames[e['type']] ?? 'شكل';
@@ -30,13 +31,14 @@ String layerName(Json e) {
 class LayersManager extends StatefulWidget {
   const LayersManager(
       {super.key,
-      required this.doc,
+      required this.items,
       required this.edit,
       required this.select,
       required this.delete,
       required this.close,
       this.selected});
-  final NewsDoc doc;
+  // قائمة العناصر من الخلف إلى الأمام، وتعدل في مكانها
+  final List<Json> items;
   final void Function(VoidCallback change) edit;
   final ValueChanged<Json> select;
   final ValueChanged<Json> delete;
@@ -49,8 +51,9 @@ class LayersManager extends StatefulWidget {
 
 class _LayersManagerState extends State<LayersManager> {
   final _marked = <Json>{};
+  int _copies = 0;
 
-  List<Json> get _items => widget.doc.items.cast<Json>();
+  List<Json> get _items => widget.items;
   List<Json> get _chosen => [
         for (final e in _items)
           if (_marked.contains(e)) e
@@ -63,7 +66,7 @@ class _LayersManagerState extends State<LayersManager> {
         final shown = _items.reversed.toList();
         final moved = shown.removeAt(from);
         shown.insert(to > from ? to - 1 : to, moved);
-        widget.doc.items.setAll(0, shown.reversed);
+        widget.items.setAll(0, shown.reversed);
       });
 
   Future<void> _rename(Json e) async {
@@ -99,7 +102,11 @@ class _LayersManagerState extends State<LayersManager> {
           ..remove('chain')
           ..remove('chainIndex')
           ..remove('chainSep');
-        widget.doc.items.insert(widget.doc.items.indexOf(e) + 1, copy);
+        // لكل نسخة معرف خاص بها
+        if (copy.containsKey('id')) {
+          copy['id'] = DateTime.now().microsecondsSinceEpoch + _copies++;
+        }
+        widget.items.insert(widget.items.indexOf(e) + 1, copy);
       });
 
   Widget _small(String key, IconData icon, String tip, VoidCallback? tap) =>

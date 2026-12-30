@@ -282,7 +282,7 @@ bool fitTexts(List<dynamic> items, double pageHeight) {
 }
 
 // الصورة داخل إطارها أو قناعها: تكبير وتحريك وتدوير دون تغيير الإطار
-Widget _placed(Json e, Widget child) {
+Widget placedImage(Json e, Widget child) {
   final zoom = num_(e, 'imgZoom', 1), angle = num_(e, 'imgAngle');
   final x = num_(e, 'imgX'), y = num_(e, 'imgY');
   if (zoom == 1 && angle == 0 && x == 0 && y == 0) return child;
@@ -379,7 +379,7 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
     case 'image':
       return _stretched(
         e,
-        _placed(
+        placedImage(
           e,
           Image.file(
             File(e['path'] as String),
