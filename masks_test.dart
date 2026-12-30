@@ -258,4 +258,35 @@ void main() {
     expect(textFits(text, doc.items), isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('لوحة أعمدة وأشكال للنص المحدد في الصحيفة', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final words = List.filled(20, 'خبر للتجربة في الصحيفة').join(' ');
+    final doc = NewsDoc()
+      ..addAll([textBox(100, 200, 300, 200, words)..['name'] = 'خبر']);
+    SharedPreferences.setMockInitialValues({'paper_draft': doc.encode()});
+    await AppSettings.instance.load();
+    await tester.pumpWidget(const MaterialApp(
+        home: Directionality(
+            textDirection: TextDirection.rtl, child: NewspaperStudio())));
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(find.byWidgetPredicate((w) =>
+        w is Positioned &&
+        w.key is ObjectKey &&
+        ((w.key! as ObjectKey).value as Map)['name'] == 'خبر')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await key(tester, 'tool-shapes');
+    await key(tester, 'box-col-3');
+    expect((await first())['columns'], 3);
+    await key(tester, 'box-shape-0');
+    final shaped = await first();
+    expect((shaped['mask'] as Map)['name'], 'دائرة');
+    expect(shaped['columns'], 1);
+    await key(tester, 'box-free');
+    expect((await first())['mask'], isNull);
+    expect(tester.takeException(), isNull);
+  });
 }

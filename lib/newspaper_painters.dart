@@ -120,6 +120,7 @@ FlowPainter _flowOf(Json e, List<dynamic> items, TextStyle style,
       ],
       wordSpace: num_(e, 'wordSpace', 1),
       paragraphGap: num_(e, 'paraGap'),
+      centerLast: e['mask'] != null,
       showOverflow: selected,
       stretch: num_(e, 'stretch', 1),
       ltr: e['dir'] == 'ltr',
@@ -578,9 +579,12 @@ class FlowPainter extends CustomPainter {
     this.rule = false,
     this.wordSpace = 1,
     this.paragraphGap = 0,
+    this.centerLast = false,
   });
 
   final double wordSpace, paragraphGap;
+  // السطر الأخير من الفقرة في وسط الشكل بدل طرفه
+  final bool centerLast;
 
   final String text;
   final TextStyle style;
@@ -736,7 +740,8 @@ class FlowPainter extends CustomPainter {
           final length = justified && taken > 1
               ? used + (between - space) * (taken - 1)
               : used;
-          final start = align == 'center'
+          final start = align == 'center' ||
+                  (centerLast && align == 'justify' && i >= words.length)
               ? s.$1 + (room - used) / 2
               : align == 'left'
                   ? s.$1

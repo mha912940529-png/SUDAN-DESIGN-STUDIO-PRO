@@ -36,6 +36,7 @@ import 'press/masks.dart';
 import 'press/output.dart';
 import 'press/perspective.dart';
 import 'press/straighten.dart';
+import 'press/text_shapes.dart';
 import 'press/effects.dart';
 import 'font_manager.dart';
 import 'newspaper_arrange.dart';
@@ -494,6 +495,51 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     } else {
       _change(shape);
     }
+  }
+
+  // أعمدة أو شكل للنص المحدد من الشريط، والخط يتكيف ليظهر النص كله
+  void _setTextShape(Json e, {int columns = 1, String? shape}) => _change(() {
+        e
+          ..remove('mask')
+          ..remove('fitBox')
+          ..remove('fitSize')
+          ..remove('fitKey')
+          ..['columns'] = columns
+          ..['rule'] = columns > 1;
+        if (columns == 1 && shape == null) {
+          e.remove('auto');
+          return;
+        }
+        e['auto'] = 'size';
+        if (shape == null) return;
+        // مربع متساوي الأضلاع حتى تظهر الدائرة دائرة
+        final cx = num_(e, 'x') + num_(e, 'w') / 2;
+        final cy = num_(e, 'y') + num_(e, 'h') / 2;
+        final s = min(
+            _doc.contentWidth * 0.75, max(num_(e, 'w'), num_(e, 'h')));
+        e
+          ..['w'] = s
+          ..['h'] = s
+          ..['x'] = cx - s / 2
+          ..['y'] = max(0.0, cy - s / 2)
+          ..['mask'] = namedMask(shape)
+          ..['align'] = 'justify';
+      });
+
+  Widget _textShapes(Json e) {
+    final shape = (e['mask'] as Map?)?['name'] as String?;
+    final columns = num_(e, 'columns', 1).toInt();
+    return Material(
+      child: TextShapePanel(
+        free: shape == null && columns == 1,
+        columns: columns,
+        shape: shape,
+        note: 'يتغير حجم الخط تلقائياً ليظهر النص كله: كبّر المربع أو صغّره.',
+        onFree: () => _setTextShape(e),
+        onColumns: (n) => _setTextShape(e, columns: n),
+        onShape: (name) => _setTextShape(e, shape: name),
+      ),
+    );
   }
 
   Future<void> _fitMenu(Json e) async {
@@ -2150,6 +2196,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         key: const ValueKey('dock'),
         scrollDirection: Axis.horizontal,
         children: [
+          if (e['type'] == 'text')
+            item('shapes', Icons.view_column, 'أعمدة/شكل',
+                () => _openDock('shapes')),
           for (final (key, label, icon) in dockTools)
             item(key, icon, label, () => _openDock(key)),
           if (e['type'] == 'text')
@@ -4422,7 +4471,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                               ? 185.0
                               : 250.0,
                       size.height * 0.34),
-                  child: DockPanel(
+                  child: _dock == 'shapes' && selected['type'] == 'text'
+                      ? _textShapes(selected)
+                      : DockPanel(
                       key: ValueKey(
                           'panel-$_dock-$_dockTarget-$_dockImage-${identityHashCode(selected)}'),
                       target: _dockTarget,

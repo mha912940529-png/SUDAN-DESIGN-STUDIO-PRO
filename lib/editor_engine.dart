@@ -27,6 +27,7 @@ import 'newspaper_painters.dart'
 import 'press/effects.dart' show decorate;
 import 'press/layers.dart';
 import 'press/masks.dart';
+import 'press/text_shapes.dart';
 import 'photo_studio.dart';
 import 'project_storage.dart';
 import 'shapes.dart';
@@ -1244,40 +1245,16 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _textBoxPanel(Layer s) {
     final boxed = s.flag('box');
-    final name = (s.data['mask'] as Map?)?['name'];
-    final columns = boxed ? (s.data['columns'] ?? 1) as int : 1;
-    const shapes = <(String, String)>[
-      ('دائرة', 'دائرة'),
-      ('بيضاوي', 'بيضاوي'),
-      ('قلب', 'قلب'),
-      ('معين', 'معين'),
-      ('سداسي', 'سداسي'),
-      ('مثلث', 'مثلث'),
-      ('نصف دائرة', 'نصف علوي'),
-      ('شكل حر', 'شكل حر ١'),
-    ];
-    return SingleChildScrollView(
-        child: Column(children: [
-      Wrap(alignment: WrapAlignment.center, children: [
-        _chip('box-free', 'نص حر', !boxed, () => _textBox(s)),
-        for (final n in [2, 3, 4])
-          _chip('box-col-$n', '$n أعمدة', name == null && columns == n,
-              () => _textBox(s, columns: n)),
-      ]),
-      Wrap(alignment: WrapAlignment.center, children: [
-        for (final (i, sh) in shapes.indexed)
-          _chip('box-shape-$i', sh.$1, name == sh.$2,
-              () => _textBox(s, shape: sh.$2)),
-      ]),
-      const Padding(
-        padding: EdgeInsets.all(6),
-        child: Text(
-            'في الأعمدة والأشكال يتغير حجم الخط تلقائياً: كبّر المربع أو صغّره. '
-            'تأثيرات الحدود والتوهج للنص الحر فقط.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11)),
-      ),
-    ]));
+    return TextShapePanel(
+      free: !boxed,
+      columns: boxed ? (s.data['columns'] ?? 1) as int : 1,
+      shape: (s.data['mask'] as Map?)?['name'] as String?,
+      note: 'في الأعمدة والأشكال يتغير حجم الخط تلقائياً: كبّر المربع أو صغّره. '
+          'تأثيرات الحدود والتوهج للنص الحر فقط.',
+      onFree: () => _textBox(s),
+      onColumns: (n) => _textBox(s, columns: n),
+      onShape: (name) => _textBox(s, shape: name),
+    );
   }
 
   // قائمة الطبقات: الترتيب والإخفاء والقفل والتجميع
