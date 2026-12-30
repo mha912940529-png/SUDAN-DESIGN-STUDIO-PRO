@@ -46,7 +46,7 @@ void main() {
     await key(tester, 'layers-copy');
     expect(p.layers.length, 2);
     expect(p.layers.map((l) => l.id).toSet().length, 2);
-    await tap(tester, find.byTooltip('تراجع'));
+    await tap(tester, find.text('تراجع'));
     expect(p.layers.length, 1);
     expect(tester.takeException(), isNull);
   });

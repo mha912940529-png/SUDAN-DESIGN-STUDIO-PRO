@@ -1256,7 +1256,8 @@ class _EditorScreenState extends State<EditorScreen> {
       ('نصف دائرة', 'نصف علوي'),
       ('شكل حر', 'شكل حر ١'),
     ];
-    return ListView(padding: EdgeInsets.zero, children: [
+    return SingleChildScrollView(
+        child: Column(children: [
       Wrap(alignment: WrapAlignment.center, children: [
         _chip('box-free', 'نص حر', !boxed, () => _textBox(s)),
         for (final n in [2, 3, 4])
@@ -1276,7 +1277,7 @@ class _EditorScreenState extends State<EditorScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11)),
       ),
-    ]);
+    ]));
   }
 
   // قائمة الطبقات: الترتيب والإخفاء والقفل والتجميع
