@@ -70,6 +70,11 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 Future<void> key(WidgetTester tester, String k) async {
   final item = find.byKey(ValueKey(k));
   // اللوحة صغيرة وثابتة: ما لم يظهر يُمرر إليه
+  final built = find.byKey(ValueKey(k), skipOffstage: false);
+  if (item.evaluate().isEmpty && built.evaluate().isNotEmpty) {
+    await tester.ensureVisible(built);
+    await tester.pumpAndSettle();
+  }
   if (item.evaluate().isEmpty) {
     await tester.scrollUntilVisible(item, 40,
         scrollable: find
