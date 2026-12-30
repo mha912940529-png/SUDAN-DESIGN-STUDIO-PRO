@@ -114,6 +114,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   String? _error;
   String? _size;
   bool _busy = false;
+  bool _more = false; // الخيارات المتقدمة
   final _range = TextEditingController();
   late final _title = TextEditingController(text: widget.title);
   final _author = TextEditingController();
@@ -193,33 +194,82 @@ class _ExportSheetState extends State<_ExportSheet> {
     });
   }
 
+  void _set(VoidCallback change) => setState(() {
+        change();
+        _error = null;
+        _size = null;
+      });
+
+  // سطر من خيارات صغيرة تحت عنوان قصير
   Widget _choices<T>(
           String title, Map<T, String> items, T value, ValueChanged<T> pick) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             Wrap(
-              spacing: 6,
+              spacing: 4,
+              runSpacing: 4,
               children: [
                 for (final e in items.entries)
                   ChoiceChip(
                     visualDensity: VisualDensity.compact,
-                    label: Text(e.value),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    showCheckmark: false,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                    label: Text(e.value, style: const TextStyle(fontSize: 12)),
                     selected: value == e.key,
-                    onSelected: (_) => setState(() {
-                      pick(e.key);
-                      _error = null;
-                      _size = null;
-                    }),
+                    onSelected: (_) => _set(() => pick(e.key)),
                   ),
               ],
             ),
           ],
         ),
       );
+
+  // ضبطة جاهزة بلمسة واحدة: الصيغة والدقة والجودة
+  Widget _preset(String key, IconData icon, String label, String hint,
+      String format, int dpi, int quality) {
+    final on = _format == format && _dpi == dpi && _quality == quality;
+    final colors = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Material(
+          color: on ? colors.primaryContainer : colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: ValueKey('preset-$key'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _set(() {
+              _format = format;
+              _dpi = dpi;
+              _quality = quality;
+              _sampling = '4:4:4';
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(children: [
+                Icon(icon, size: 22, color: on ? colors.primary : null),
+                Text(label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(hint,
+                    maxLines: 1,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 9)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   // الأبعاد الفعلية بعد الدقة المختارة
   String? get _pixels {
@@ -234,9 +284,11 @@ class _ExportSheetState extends State<_ExportSheet> {
   @override
   Widget build(BuildContext context) {
     final pixels = _pixels;
+    // نترك مكان لوحة المفاتيح أو أزرار الهاتف حتى لا تغطي أزرار الحفظ
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final system = MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, 8 + max(keyboard, system)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,6 +299,17 @@ class _ExportSheetState extends State<_ExportSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(children: [
+                    _preset('chat', Icons.chat, 'واتساب', 'JPG · 150', 'jpg',
+                        150, 85),
+                    _preset('print', Icons.print, 'مطبعة', 'PDF · 300', 'pdf',
+                        300, 95),
+                    _preset(
+                        'web', Icons.public, 'ويب', 'PNG · 96', 'png', 96, 92),
+                    _preset('archive', Icons.inventory_2, 'أرشيف',
+                        'TIFF · 300', 'tiff', 300, 92),
+                  ]),
+                  const SizedBox(height: 8),
                   _choices(
                       'الصيغة',
                       const {
@@ -259,10 +322,23 @@ class _ExportSheetState extends State<_ExportSheet> {
                       _format,
                       (v) => _format = v),
                   _choices(
+                      'الدقة DPI',
+                      const {
+                        72: '72',
+                        96: '96',
+                        150: '150',
+                        220: '220',
+                        300: '300',
+                        400: '400',
+                        600: '600',
+                      },
+                      _dpi,
+                      (v) => _dpi = v),
+                  _choices(
                       'الصفحات (العدد ${widget.count})',
                       {
                         'current': 'الحالية (${widget.current + 1})',
-                        'all': 'كل الصفحات',
+                        'all': 'الكل',
                         'range': 'أرقام محددة',
                       },
                       _which,
@@ -271,138 +347,77 @@ class _ExportSheetState extends State<_ExportSheet> {
                     TextField(
                       controller: _range,
                       textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(hintText: '1-3,5'),
+                      decoration: const InputDecoration(
+                          isDense: true, hintText: '1-3,5'),
                     ),
-                  _choices(
-                      'الدقة DPI',
-                      const {
-                        72: '72',
-                        96: '96',
-                        150: '150',
-                        220: '220',
-                        300: 'طباعة 300',
-                        400: '400',
-                        600: '600',
-                      },
-                      _dpi,
-                      (v) => _dpi = v),
-                  if (pixels != null)
-                    Text(pixels, style: const TextStyle(fontSize: 12)),
-                  if (_lossy) ...[
-                    Text('جودة الصورة: $_quality'),
-                    Slider(
-                        key: const ValueKey('export-quality'),
-                        min: 10,
-                        max: 100,
-                        divisions: 90,
-                        value: _quality.toDouble(),
-                        onChanged: (v) => setState(() {
-                              _quality = v.round();
-                              _size = null;
-                            })),
-                  ],
-                  if (_format == 'jpg' || _format == 'pdf' && _quality < 92)
-                    _choices(
-                        'اختزال عينات الألوان',
-                        const {
-                          '4:4:4': '4:4:4 أفضل',
-                          '4:2:2': '4:2:2',
-                          '4:2:0': '4:2:0 أصغر',
-                          '4:1:1': '4:1:1',
-                        },
-                        _sampling,
-                        (v) => _sampling = v),
-                  if (const ['png', 'webp', 'tiff'].contains(_format))
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: const Text('خلفية شفافة'),
-                      value: _clear,
-                      onChanged: (v) => setState(() => _clear = v),
-                    ),
-                  if (widget.count > 1)
-                    SwitchListTile(
-                      key: const ValueKey('export-spreads'),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: const Text('صفحات متقابلة (كل صفحتين معاً)'),
-                      value: _spreads,
-                      onChanged: (v) => setState(() {
-                        _spreads = v;
-                        _size = null;
-                      }),
-                    ),
-                  if (_profiles)
+                  if (_lossy)
                     Row(children: [
+                      Text('الجودة: $_quality',
+                          style: const TextStyle(fontSize: 12)),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _pickProfile,
-                          icon: const Icon(Icons.color_lens),
-                          label: Text('ملف ICC: ${_iccName ?? 'لا شيء'}',
-                              overflow: TextOverflow.ellipsis),
-                        ),
+                        child: Slider(
+                            key: const ValueKey('export-quality'),
+                            min: 10,
+                            max: 100,
+                            divisions: 90,
+                            value: _quality.toDouble(),
+                            onChanged: (v) =>
+                                _set(() => _quality = v.round())),
                       ),
-                      if (_icc != null)
-                        IconButton(
-                            tooltip: 'إزالة ملف ICC',
-                            onPressed: () => setState(() {
-                                  _icc = null;
-                                  _iccName = null;
-                                }),
-                            icon: const Icon(Icons.close)),
                     ]),
-                  if (_format != 'webp') ...[
-                    TextField(
-                      key: const ValueKey('export-title'),
-                      controller: _title,
-                      decoration:
-                          const InputDecoration(labelText: 'العنوان (اختياري)'),
-                    ),
-                    TextField(
-                      key: const ValueKey('export-author'),
-                      controller: _author,
-                      decoration:
-                          const InputDecoration(labelText: 'المؤلف (اختياري)'),
-                    ),
-                  ],
+                  TextButton.icon(
+                    key: const ValueKey('export-more'),
+                    onPressed: () => setState(() => _more = !_more),
+                    icon: Icon(_more ? Icons.expand_less : Icons.tune),
+                    label: const Text('خيارات متقدمة'),
+                  ),
+                  if (_more) ..._advanced(),
                 ],
               ),
             ),
           ),
-          if (widget.estimate != null)
-            TextButton.icon(
-              key: const ValueKey('export-size'),
-              onPressed: _busy ? null : _measure,
-              icon: const Icon(Icons.data_usage),
-              label: Text(_busy
-                  ? 'جاري الحساب…'
-                  : _size == null
-                      ? 'احسب حجم الملف'
-                      : 'حجم الملف: $_size'),
+          const Divider(height: 8),
+          Row(children: [
+            Expanded(
+              child: Text(pixels ?? '', style: const TextStyle(fontSize: 11)),
             ),
+            if (widget.estimate != null)
+              TextButton.icon(
+                key: const ValueKey('export-size'),
+                style:
+                    TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: _busy ? null : _measure,
+                icon: const Icon(Icons.data_usage, size: 18),
+                label: Text(
+                    _busy
+                        ? 'جاري الحساب…'
+                        : _size == null
+                            ? 'احسب الحجم'
+                            : 'الحجم: $_size',
+                    style: const TextStyle(fontSize: 12)),
+              ),
+          ]),
           if (_error != null)
             Text(_error!, style: const TextStyle(color: Colors.redAccent)),
           Row(
             children: [
               Expanded(
+                flex: 2,
                 child: FilledButton.icon(
                     onPressed: () => _finish('save'),
                     icon: const Icon(Icons.download),
                     label: const Text('حفظ')),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              IconButton.outlined(
+                  tooltip: 'معاينة',
+                  onPressed: () => _finish('preview'),
+                  icon: const Icon(Icons.visibility)),
+              const SizedBox(width: 2),
               Expanded(
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                     onPressed: () => _finish('share'),
-                    icon: const Icon(Icons.share),
-                    label: const Text('مشاركة')),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                    onPressed: () => _finish('preview'),
-                    icon: const Icon(Icons.visibility),
-                    label: const Text('معاينة')),
+                    child: const Text('مشاركة')),
               ),
             ],
           ),
@@ -410,4 +425,68 @@ class _ExportSheetState extends State<_ExportSheet> {
       ),
     );
   }
+
+  List<Widget> _advanced() => [
+        if (_format == 'jpg' || _format == 'pdf' && _quality < 92)
+          _choices(
+              'اختزال عينات الألوان',
+              const {
+                '4:4:4': '4:4:4 أفضل',
+                '4:2:2': '4:2:2',
+                '4:2:0': '4:2:0 أصغر',
+                '4:1:1': '4:1:1',
+              },
+              _sampling,
+              (v) => _sampling = v),
+        if (const ['png', 'webp', 'tiff'].contains(_format))
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('خلفية شفافة'),
+            value: _clear,
+            onChanged: (v) => _set(() => _clear = v),
+          ),
+        if (widget.count > 1)
+          SwitchListTile(
+            key: const ValueKey('export-spreads'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('صفحات متقابلة (كل صفحتين معاً)'),
+            value: _spreads,
+            onChanged: (v) => _set(() => _spreads = v),
+          ),
+        if (_profiles)
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickProfile,
+                icon: const Icon(Icons.color_lens),
+                label: Text('ملف ICC: ${_iccName ?? 'لا شيء'}',
+                    overflow: TextOverflow.ellipsis),
+              ),
+            ),
+            if (_icc != null)
+              IconButton(
+                  tooltip: 'إزالة ملف ICC',
+                  onPressed: () => setState(() {
+                        _icc = null;
+                        _iccName = null;
+                      }),
+                  icon: const Icon(Icons.close)),
+          ]),
+        if (_format != 'webp') ...[
+          TextField(
+            key: const ValueKey('export-title'),
+            controller: _title,
+            decoration: const InputDecoration(
+                isDense: true, labelText: 'العنوان (اختياري)'),
+          ),
+          TextField(
+            key: const ValueKey('export-author'),
+            controller: _author,
+            decoration: const InputDecoration(
+                isDense: true, labelText: 'المؤلف (اختياري)'),
+          ),
+        ],
+      ];
 }

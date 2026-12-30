@@ -801,7 +801,7 @@ void main() {
     await tester.tap(find.text('افتح'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('JPG'));
-    await tester.tap(find.text('طباعة 300'));
+    await tester.tap(find.text('300'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('حفظ'));
     await tester.tap(find.text('حفظ'));

@@ -411,7 +411,11 @@ void main() {
                         width: 595, height: 842, estimate: (o) async => 2048),
                     child: const Text('افتح'))))));
     await tap(tester, find.text('افتح'));
+    // الضبطة الجاهزة تغير الصيغة والدقة، وأزرار الحفظ ظاهرة دون تمرير
+    await key(tester, 'preset-print');
+    expect(find.text('حفظ').hitTestable(), findsOneWidget);
     await tap(tester, find.text('JPG'));
+    await key(tester, 'export-more');
     await tap(tester, find.text('4:1:1'));
     await tap(tester, find.text('600'));
     expect(find.textContaining('أقصى ما يتحمله'), findsOneWidget);
@@ -429,6 +433,7 @@ void main() {
 
     await tap(tester, find.text('افتح'));
     await tap(tester, find.text('WEBP'));
+    await key(tester, 'export-more');
     expect(find.byKey(const ValueKey('export-title')), findsNothing);
     expect(find.textContaining('ICC'), findsNothing);
     await tap(tester, find.text('TIFF'));
