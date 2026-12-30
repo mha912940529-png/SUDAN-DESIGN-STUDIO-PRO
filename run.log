@@ -1,0 +1,901 @@
+build	Set up job	﻿2026-12-30T12:22:43.9052243Z Current runner version: '2.338.2'
+build	Set up job	2026-12-30T12:22:43.9067620Z ##[group]Runner Image Provisioner
+build	Set up job	2026-12-30T12:22:43.9068128Z Hosted Compute Agent
+build	Set up job	2026-12-30T12:22:43.9068448Z Version: 20261207.648
+build	Set up job	2026-12-30T12:22:43.9069106Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+build	Set up job	2026-12-30T12:22:43.9069748Z Build Date: 2026-12-07T12:11:09Z
+build	Set up job	2026-12-30T12:22:43.9070156Z Worker ID: {81021797-1e89-46a1-81cc-3bc964eccf08}
+build	Set up job	2026-12-30T12:22:43.9070561Z Region: westus3
+build	Set up job	2026-12-30T12:22:43.9070876Z Cloud: Azure
+build	Set up job	2026-12-30T12:22:43.9071220Z ##[endgroup]
+build	Set up job	2026-12-30T12:22:43.9072168Z ##[group]Operating System
+build	Set up job	2026-12-30T12:22:43.9072583Z Ubuntu
+build	Set up job	2026-12-30T12:22:43.9072911Z 26.04.1
+build	Set up job	2026-12-30T12:22:43.9073207Z LTS
+build	Set up job	2026-12-30T12:22:43.9073570Z ##[endgroup]
+build	Set up job	2026-12-30T12:22:43.9073889Z ##[group]Runner Image
+build	Set up job	2026-12-30T12:22:43.9074222Z Image: ubuntu-26.04
+build	Set up job	2026-12-30T12:22:43.9074589Z Version: 20261214.36.1
+build	Set up job	2026-12-30T12:22:43.9075162Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+build	Set up job	2026-12-30T12:22:43.9076165Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+build	Set up job	2026-12-30T12:22:43.9076693Z ##[endgroup]
+build	Set up job	2026-12-30T12:22:43.9077366Z ##[group]GITHUB_TOKEN Permissions
+build	Set up job	2026-12-30T12:22:43.9078584Z Contents: write
+build	Set up job	2026-12-30T12:22:43.9079003Z Metadata: read
+build	Set up job	2026-12-30T12:22:43.9079715Z ##[endgroup]
+build	Set up job	2026-12-30T12:22:43.9081135Z Secret source: Actions
+build	Set up job	2026-12-30T12:22:43.9081646Z Cache mode: write
+build	Set up job	2026-12-30T12:22:43.9082089Z Prepare workflow directory
+build	Set up job	2026-12-30T12:22:43.9274172Z Prepare all required actions
+build	Set up job	2026-12-30T12:22:43.9315950Z Getting action download info
+build	Set up job	2026-12-30T12:22:44.3660237Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+build	Set up job	2026-12-30T12:22:44.4494626Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+build	Set up job	2026-12-30T12:22:45.1676613Z Download action repository 'subosito/flutter-action@v2' (SHA:65e5822761c45b7f5db6a348c78e39e77e3ff2dc)
+build	Set up job	2026-12-30T12:22:45.5257926Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+build	Set up job	2026-12-30T12:22:45.6256957Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+build	Set up job	2026-12-30T12:22:45.7526394Z Getting action download info
+build	Set up job	2026-12-30T12:22:45.9403368Z Download action repository 'actions/cache@v5' (SHA:caa296126883cff596d87d8935842f9db880ef25)
+build	Set up job	2026-12-30T12:22:46.0843496Z Complete job name: build
+build	Run actions/checkout@v4	﻿2026-12-30T12:22:46.1417438Z ##[group]Run actions/checkout@v4
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1417890Z with:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1418181Z   repository: mha912940529-png/SUDAN-DESIGN-STUDIO-PRO
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1420867Z   token: ***
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1421099Z   ssh-strict: true
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1421336Z   ssh-user: git
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1421584Z   persist-credentials: true
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1421862Z   clean: true
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1422111Z   sparse-checkout-cone-mode: true
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1422412Z   fetch-depth: 1
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1422668Z   fetch-tags: false
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1422914Z   show-progress: true
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1423160Z   lfs: false
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1423383Z   submodules: false
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1423630Z   set-safe-directory: true
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1423917Z   allow-unsafe-pr-checkout: false
+build	Run actions/checkout@v4	2026-12-30T12:22:46.1424286Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2079646Z Syncing repository: mha912940529-png/SUDAN-DESIGN-STUDIO-PRO
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2081044Z ##[group]Getting Git version info
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2081730Z Working directory is '/home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO'
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2082527Z [command]/usr/bin/git version
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2100223Z git version 2.56.1
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2112063Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2121270Z Temporarily overriding HOME='/home/runner/work/_temp/84f31201-3184-4897-b7dd-ae3909bf63bc' before making global git config changes
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2122734Z Adding repository directory to the temporary git global config as a safe directory
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2125127Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2179944Z Deleting the contents of '/home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO'
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2182022Z ##[group]Initializing the repository
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2185128Z [command]/usr/bin/git init /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2308043Z hint: Using 'master' as the name for the initial branch. This default branch name
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2309348Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2310489Z hint: to use in all of your new repositories, which will suppress this warning,
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2311381Z hint: call:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2311932Z hint:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2312504Z hint: 	git config --global init.defaultBranch <name>
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2313274Z hint:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2313963Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2315065Z hint: 'development'. The just-created branch can be renamed via this command:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2315948Z hint:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2316476Z hint: 	git branch -m <name>
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2317095Z hint:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2317828Z hint: Disable this message with "git config set advice.defaultBranchName false"
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2322020Z Initialized empty Git repository in /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/.git/
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2329891Z [command]/usr/bin/git remote add origin https://github.com/mha912940529-png/SUDAN-DESIGN-STUDIO-PRO
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2376174Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2376867Z ##[group]Disabling automatic garbage collection
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2379025Z [command]/usr/bin/git config --local gc.auto 0
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2424312Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2425098Z ##[group]Setting up auth
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2428525Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2456627Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2815371Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Run actions/checkout@v4	2026-12-30T12:22:46.2843329Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Run actions/checkout@v4	2026-12-30T12:22:46.3049001Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Run actions/checkout@v4	2026-12-30T12:22:46.3075037Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Run actions/checkout@v4	2026-12-30T12:22:46.3276046Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+build	Run actions/checkout@v4	2026-12-30T12:22:46.3307521Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.3307970Z ##[group]Fetching the repository
+build	Run actions/checkout@v4	2026-12-30T12:22:46.3313724Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +d7a4527f8b273c37e3523f0ed281d282e37b3902:refs/remotes/origin/main
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9800742Z From https://github.com/mha912940529-png/SUDAN-DESIGN-STUDIO-PRO
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9802841Z  * [new ref]         d7a4527f8b273c37e3523f0ed281d282e37b3902 -> origin/main
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9806438Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9807851Z ##[group]Determining the checkout info
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9809651Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9810578Z [command]/usr/bin/git sparse-checkout disable
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9854923Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9880559Z ##[group]Checking out the ref
+build	Run actions/checkout@v4	2026-12-30T12:22:46.9892948Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+build	Run actions/checkout@v4	2026-12-30T12:22:47.0026238Z Switched to a new branch 'main'
+build	Run actions/checkout@v4	2026-12-30T12:22:47.0031179Z branch 'main' set up to track 'origin/main'.
+build	Run actions/checkout@v4	2026-12-30T12:22:47.0035854Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-30T12:22:47.0070015Z [command]/usr/bin/git log -1 --format=%H
+build	Run actions/checkout@v4	2026-12-30T12:22:47.0089085Z d7a4527f8b273c37e3523f0ed281d282e37b3902
+build	Run actions/setup-java@v4	﻿2026-12-30T12:22:47.0348328Z ##[group]Run actions/setup-java@v4
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0348911Z with:
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0349429Z   distribution: temurin
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0349911Z   java-version: 17
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0350376Z   java-package: jdk
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0350839Z   check-latest: false
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0351315Z   server-id: github
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0351791Z   server-username: GITHUB_ACTOR
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0352359Z   server-password: GITHUB_TOKEN
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0352923Z   overwrite-settings: true
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0353440Z   job-status: success
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0358595Z   token: ***
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.0359036Z ##[endgroup]
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1379710Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1386503Z ##[group]Installed distributions
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1400731Z Resolved Java 17.0.21+2 from tool-cache
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1401529Z Setting Java 17.0.21+2 as the default
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1406315Z (node:2684) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1408254Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1409445Z Creating toolchains.xml for JDK version 17 from temurin
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1448755Z Writing to /home/runner/.m2/toolchains.xml
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1449494Z 
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1449784Z Java configuration:
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1450483Z   Distribution: temurin
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1451047Z   Version: 17.0.21+2
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1451962Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1452816Z 
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1453596Z ##[endgroup]
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1467377Z Creating settings.xml with server-id: github
+build	Run actions/setup-java@v4	2026-12-30T12:22:47.1480504Z Writing to /home/runner/.m2/settings.xml
+build	Run subosito/flutter-action@v2	﻿2026-12-30T12:22:47.1879632Z ##[group]Run subosito/flutter-action@v2
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1880300Z with:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1880735Z   flutter-version: 3.27.4
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1881242Z   channel: stable
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1881692Z   cache: true
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1882126Z   architecture: X64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1882599Z   pub-cache-path: default
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1883104Z   dry-run: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1883650Z   git-source: https://github.com/flutter/flutter.git
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1884306Z env:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1884932Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1885939Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1886737Z ##[endgroup]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1953707Z ##[start-action display=Make yq tool available on Windows runners;id=__subosito_flutter-action.__run]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1965766Z ##[end-action id=__subosito_flutter-action.__run;outcome=skipped;conclusion=skipped;duration_ms=0]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.1969572Z ##[start-action display=Make setup script executable;id=__subosito_flutter-action.__run_2]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2006050Z ##[group]Run chmod +x "$GITHUB_ACTION_PATH/setup.sh"
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2006880Z [36;1mchmod +x "$GITHUB_ACTION_PATH/setup.sh"[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2043349Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2044051Z env:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2044670Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2045674Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2046464Z ##[endgroup]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2151708Z ##[end-action id=__subosito_flutter-action.__run_2;outcome=success;conclusion=success;duration_ms=18]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2155494Z ##[start-action display=Set action inputs;id=__subosito_flutter-action.flutter-action]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2192444Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh -p \
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2193122Z [36;1m$GITHUB_ACTION_PATH/setup.sh -p \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2193721Z [36;1m  -n '3.27.4' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2194173Z [36;1m  -f '' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2194589Z [36;1m  -a 'X64' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2195022Z [36;1m  -k '' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2195444Z [36;1m  -c '' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2195858Z [36;1m  -l '' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2196293Z [36;1m  -d 'default' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2196884Z [36;1m  -g 'https://github.com/flutter/flutter.git' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2197501Z [36;1m  stable[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2226758Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2227390Z env:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2227980Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2228920Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.2229762Z ##[endgroup]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3452687Z ##[end-action id=__subosito_flutter-action.flutter-action;outcome=success;conclusion=success;duration_ms=129]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3458576Z ##[start-action display=Cache Flutter;id=__subosito_flutter-action.cache-flutter]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3523334Z ##[group]Run actions/cache@v5
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3523875Z with:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3524406Z   path: /opt/hostedtoolcache/flutter/stable-3.27.4-x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3525358Z   key: flutter-linux-stable-3.27.4-x64-d8a9f9a52e5af486f80d932e838ee93861ffd863
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3526243Z   enableCrossOsArchive: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3526800Z   fail-on-cache-miss: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3527323Z   lookup-only: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3527796Z   save-always: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3528261Z env:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3528887Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3530057Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.3530858Z ##[endgroup]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:47.6255304Z Cache hit for: flutter-linux-stable-3.27.4-x64-d8a9f9a52e5af486f80d932e838ee93861ffd863
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:48.8687053Z Received 79691776 of 907555211 (8.8%), 75.8 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:49.8690886Z Received 239075328 of 907555211 (26.3%), 113.9 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:50.8696560Z Received 398458880 of 907555211 (43.9%), 126.6 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:51.8671243Z Received 536870912 of 907555211 (59.2%), 127.9 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:52.8674464Z Received 687865856 of 907555211 (75.8%), 131.1 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:53.8682779Z Received 843055104 of 907555211 (92.9%), 133.9 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:54.2574593Z Received 907555211 of 907555211 (100.0%), 135.4 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:54.2575992Z Cache Size: ~866 MB (907555211 B)
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:54.2655677Z [command]/usr/bin/tar -xf /home/runner/work/_temp/a3a5dfb3-a5a2-4baa-ad81-bf2c66e84067/cache.tzst -P -C /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO --use-compress-program unzstd
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.4161639Z Cache restored successfully
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.4558535Z Cache restored from key: flutter-linux-stable-3.27.4-x64-d8a9f9a52e5af486f80d932e838ee93861ffd863
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.4674415Z ##[end-action id=__subosito_flutter-action.cache-flutter;outcome=success;conclusion=success;duration_ms=11121]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.4676995Z ##[start-action display=Cache pub dependencies;id=__subosito_flutter-action.cache-pub]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6197200Z ##[group]Run actions/cache@v5
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6197404Z with:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6197560Z   path: /home/runner/.pub-cache
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6197801Z   key: flutter-pub-linux-stable-3.27.4-x64-d8a9f9a52e5af486f80d932e838ee93861ffd863-
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6198051Z   enableCrossOsArchive: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6198193Z   fail-on-cache-miss: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6198332Z   lookup-only: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6198455Z   save-always: false
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6198753Z env:
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6198921Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6199427Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.6199708Z ##[endgroup]
+build	Run subosito/flutter-action@v2	2026-12-30T12:22:58.9043999Z Cache hit for: flutter-pub-linux-stable-3.27.4-x64-d8a9f9a52e5af486f80d932e838ee93861ffd863-
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.1476066Z Received 57953874 of 57953874 (100.0%), 56.1 MBs/sec
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.1476890Z Cache Size: ~55 MB (57953874 B)
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.1500292Z [command]/usr/bin/tar -xf /home/runner/work/_temp/1d125afd-d40a-49bb-9d9b-ee065ebff40c/cache.tzst -P -C /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO --use-compress-program unzstd
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7168856Z Cache restored successfully
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7242920Z Cache restored from key: flutter-pub-linux-stable-3.27.4-x64-d8a9f9a52e5af486f80d932e838ee93861ffd863-
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7345110Z ##[end-action id=__subosito_flutter-action.cache-pub;outcome=success;conclusion=success;duration_ms=2266]
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7347071Z ##[start-action display=Run setup script;id=__subosito_flutter-action.__run_3]
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7787298Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh \
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7787536Z [36;1m$GITHUB_ACTION_PATH/setup.sh \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7787701Z [36;1m  -n '3.27.4' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7787842Z [36;1m  -a 'x64' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7788029Z [36;1m  -c '/opt/hostedtoolcache/flutter/stable-3.27.4-x64' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7788236Z [36;1m  -d '/home/runner/.pub-cache' \[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7788389Z [36;1m  stable[0m
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7817805Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7817992Z env:
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7818163Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7818432Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.7818643Z ##[endgroup]
+build	Run subosito/flutter-action@v2	2026-12-30T12:23:00.8970570Z ##[end-action id=__subosito_flutter-action.__run_3;outcome=success;conclusion=success;duration_ms=162]
+build	Run actions/cache@v4	﻿2026-12-30T12:23:01.0191449Z ##[group]Run actions/cache@v4
+build	Run actions/cache@v4	2026-12-30T12:23:01.0191685Z with:
+build	Run actions/cache@v4	2026-12-30T12:23:01.0191871Z   path: ~/.android/debug.keystore
+build	Run actions/cache@v4	2026-12-30T12:23:01.0192097Z   key: debug-keystore-v1
+build	Run actions/cache@v4	2026-12-30T12:23:01.0192314Z   enableCrossOsArchive: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.0192536Z   fail-on-cache-miss: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.0192746Z   lookup-only: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.0192938Z   save-always: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.0193117Z env:
+build	Run actions/cache@v4	2026-12-30T12:23:01.0193374Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run actions/cache@v4	2026-12-30T12:23:01.0193782Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run actions/cache@v4	2026-12-30T12:23:01.0194185Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.27.4-x64/flutter
+build	Run actions/cache@v4	2026-12-30T12:23:01.0194507Z   PUB_CACHE: /home/runner/.pub-cache
+build	Run actions/cache@v4	2026-12-30T12:23:01.0194704Z ##[endgroup]
+build	Run actions/cache@v4	2026-12-30T12:23:01.0817710Z (node:2933) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build	Run actions/cache@v4	2026-12-30T12:23:01.0818438Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build	Run actions/cache@v4	2026-12-30T12:23:01.2919771Z Cache hit for: debug-keystore-v1
+build	Run actions/cache@v4	2026-12-30T12:23:01.2964549Z (node:2933) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+build	Run actions/cache@v4	2026-12-30T12:23:01.5620548Z Received 2767 of 2767 (100.0%), 0.0 MBs/sec
+build	Run actions/cache@v4	2026-12-30T12:23:01.5620891Z Cache Size: ~0 MB (2767 B)
+build	Run actions/cache@v4	2026-12-30T12:23:01.5635966Z [command]/usr/bin/tar -xf /home/runner/work/_temp/2d340c79-da28-469b-9db3-e513e745bc6b/cache.tzst -P -C /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO --use-compress-program unzstd
+build	Run actions/cache@v4	2026-12-30T12:23:01.5675973Z Cache restored successfully
+build	Run actions/cache@v4	2026-12-30T12:23:01.5723189Z Cache restored from key: debug-keystore-v1
+build	Run actions/cache@v4	﻿2026-12-30T12:23:01.6854640Z ##[group]Run actions/cache@v4
+build	Run actions/cache@v4	2026-12-30T12:23:01.6854834Z with:
+build	Run actions/cache@v4	2026-12-30T12:23:01.6854954Z   path: assets/fonts
+build	Run actions/cache@v4	2026-12-30T12:23:01.6855163Z   key: fonts-9bdac3260e757f1435ee8d07fc9d375cd261c5f1e9ced038d85752ef187e8293
+build	Run actions/cache@v4	2026-12-30T12:23:01.6855392Z   restore-keys: fonts-
+build	Run actions/cache@v4	2026-12-30T12:23:01.6855534Z   enableCrossOsArchive: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.6855681Z   fail-on-cache-miss: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.6855823Z   lookup-only: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.6855951Z   save-always: false
+build	Run actions/cache@v4	2026-12-30T12:23:01.6856078Z env:
+build	Run actions/cache@v4	2026-12-30T12:23:01.6856254Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run actions/cache@v4	2026-12-30T12:23:01.6856529Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Run actions/cache@v4	2026-12-30T12:23:01.6856792Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.27.4-x64/flutter
+build	Run actions/cache@v4	2026-12-30T12:23:01.6856996Z   PUB_CACHE: /home/runner/.pub-cache
+build	Run actions/cache@v4	2026-12-30T12:23:01.6857148Z ##[endgroup]
+build	Run actions/cache@v4	2026-12-30T12:23:01.7483141Z (node:2962) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build	Run actions/cache@v4	2026-12-30T12:23:01.7483874Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build	Run actions/cache@v4	2026-12-30T12:23:01.9489586Z Cache hit for: fonts-9bdac3260e757f1435ee8d07fc9d375cd261c5f1e9ced038d85752ef187e8293
+build	Run actions/cache@v4	2026-12-30T12:23:01.9562193Z (node:2962) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+build	Run actions/cache@v4	2026-12-30T12:23:02.8398380Z Received 7264461 of 7264461 (100.0%), 10.4 MBs/sec
+build	Run actions/cache@v4	2026-12-30T12:23:02.8398791Z Cache Size: ~7 MB (7264461 B)
+build	Run actions/cache@v4	2026-12-30T12:23:02.8416613Z [command]/usr/bin/tar -xf /home/runner/work/_temp/708c9242-2efb-48e4-9074-8bdd66a25154/cache.tzst -P -C /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO --use-compress-program unzstd
+build	Run actions/cache@v4	2026-12-30T12:23:02.8640687Z Cache restored successfully
+build	Run actions/cache@v4	2026-12-30T12:23:02.8690038Z Cache restored from key: fonts-9bdac3260e757f1435ee8d07fc9d375cd261c5f1e9ced038d85752ef187e8293
+build	Test and build	﻿2026-12-30T12:23:02.8873967Z ##[group]Run mkdir -p ~/.android
+build	Test and build	2026-12-30T12:23:02.8874180Z [36;1mmkdir -p ~/.android[0m
+build	Test and build	2026-12-30T12:23:02.8874684Z [36;1mtest -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"[0m
+build	Test and build	2026-12-30T12:23:02.8875201Z [36;1mpip install -q pyyaml[0m
+build	Test and build	2026-12-30T12:23:02.8875361Z [36;1mpython3 ci/run.py[0m
+build	Test and build	2026-12-30T12:23:02.8905825Z shell: /usr/bin/bash -e {0}
+build	Test and build	2026-12-30T12:23:02.8905991Z env:
+build	Test and build	2026-12-30T12:23:02.8906176Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Test and build	2026-12-30T12:23:02.8906453Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Test and build	2026-12-30T12:23:02.8906723Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.27.4-x64/flutter
+build	Test and build	2026-12-30T12:23:02.8906953Z   PUB_CACHE: /home/runner/.pub-cache
+build	Test and build	2026-12-30T12:23:02.8907118Z   ANDROID_USER_HOME: /home/runner/.android
+build	Test and build	2026-12-30T12:23:02.8907315Z ##[endgroup]
+build	Test and build	2026-12-30T12:23:04.9012229Z ===== Generate Android folder =====
+build	Test and build	2026-12-30T12:23:05.0717220Z 
+build	Test and build	2026-12-30T12:23:05.0724732Z   ╔════════════════════════════════════════════════════════════════════════════╗
+build	Test and build	2026-12-30T12:23:05.0725575Z   ║                 Welcome to Flutter! - https://flutter.dev                  ║
+build	Test and build	2026-12-30T12:23:05.0726131Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0726728Z   ║ The Flutter tool uses Google Analytics to anonymously report feature usage ║
+build	Test and build	2026-12-30T12:23:05.0727388Z   ║ statistics and basic crash reports. This data is used to help improve      ║
+build	Test and build	2026-12-30T12:23:05.0728178Z   ║ Flutter tools over time.                                                   ║
+build	Test and build	2026-12-30T12:23:05.0728694Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0729549Z   ║ Flutter tool analytics are not sent on the very first run. To disable      ║
+build	Test and build	2026-12-30T12:23:05.0730080Z   ║ reporting, type 'flutter config --no-analytics'. To display the current    ║
+build	Test and build	2026-12-30T12:23:05.0730581Z   ║ setting, type 'flutter config'. If you opt out of analytics, an opt-out    ║
+build	Test and build	2026-12-30T12:23:05.0731076Z   ║ event will be sent, and then no further information will be sent by the    ║
+build	Test and build	2026-12-30T12:23:05.0731528Z   ║ Flutter tool.                                                              ║
+build	Test and build	2026-12-30T12:23:05.0731918Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0732386Z   ║ By downloading the Flutter SDK, you agree to the Google Terms of Service.  ║
+build	Test and build	2026-12-30T12:23:05.0732888Z   ║ The Google Privacy Policy describes how data is handled in this service.   ║
+build	Test and build	2026-12-30T12:23:05.0733328Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0733782Z   ║ Moreover, Flutter includes the Dart SDK, which may send usage metrics and  ║
+build	Test and build	2026-12-30T12:23:05.0734274Z   ║ crash reports to Google.                                                   ║
+build	Test and build	2026-12-30T12:23:05.0734705Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0735132Z   ║ Read about data we send with crash reports:                                ║
+build	Test and build	2026-12-30T12:23:05.0735641Z   ║ https://flutter.dev/to/crash-reporting                                     ║
+build	Test and build	2026-12-30T12:23:05.0736091Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0736523Z   ║ See Google's privacy policy:                                               ║
+build	Test and build	2026-12-30T12:23:05.0737012Z   ║ https://policies.google.com/privacy                                        ║
+build	Test and build	2026-12-30T12:23:05.0737462Z   ║                                                                            ║
+build	Test and build	2026-12-30T12:23:05.0737898Z   ║ To disable animations in this tool, use                                    ║
+build	Test and build	2026-12-30T12:23:05.0738402Z   ║ 'flutter config --no-cli-animations'.                                      ║
+build	Test and build	2026-12-30T12:23:05.0739382Z   ╚════════════════════════════════════════════════════════════════════════════╝
+build	Test and build	2026-12-30T12:23:05.0739605Z 
+build	Test and build	2026-12-30T12:23:05.1423037Z Recreating project ....
+build	Test and build	2026-12-30T12:23:05.1668499Z   test/widget_test.dart (created)
+build	Test and build	2026-12-30T12:23:05.1983467Z   .idea/modules.xml (created)
+build	Test and build	2026-12-30T12:23:05.1984049Z   .idea/workspace.xml (created)
+build	Test and build	2026-12-30T12:23:05.1984391Z   .idea/libraries/KotlinJavaRuntime.xml (created)
+build	Test and build	2026-12-30T12:23:05.1984709Z   .idea/libraries/Dart_SDK.xml (created)
+build	Test and build	2026-12-30T12:23:05.2380883Z   .idea/runConfigurations/main_dart.xml (created)
+build	Test and build	2026-12-30T12:23:05.2381533Z   android/sudan_design_studio_android.iml (created)
+build	Test and build	2026-12-30T12:23:05.2381912Z   android/app/build.gradle (created)
+build	Test and build	2026-12-30T12:23:05.2681785Z   android/app/src/main/kotlin/com/sudandesign/sudan_design_studio/MainActivity.kt (created)
+build	Test and build	2026-12-30T12:23:05.2687962Z   android/build.gradle (created)
+build	Test and build	2026-12-30T12:23:05.2691203Z   sudan_design_studio.iml (created)
+build	Test and build	2026-12-30T12:23:05.3171628Z   .gitignore (created)
+build	Test and build	2026-12-30T12:23:05.3173670Z   android/.gitignore (created)
+build	Test and build	2026-12-30T12:23:05.3180683Z   android/settings.gradle (created)
+build	Test and build	2026-12-30T12:23:05.3184143Z   android/app/src/debug/AndroidManifest.xml (created)
+build	Test and build	2026-12-30T12:23:05.3189701Z   android/app/src/main/res/drawable-v21/launch_background.xml (created)
+build	Test and build	2026-12-30T12:23:05.3190589Z   android/app/src/main/res/mipmap-hdpi/ic_launcher.png (created)
+build	Test and build	2026-12-30T12:23:05.3721520Z   android/app/src/main/res/mipmap-mdpi/ic_launcher.png (created)
+build	Test and build	2026-12-30T12:23:05.3724055Z   android/app/src/main/res/values-night/styles.xml (created)
+build	Test and build	2026-12-30T12:23:05.3726536Z   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png (created)
+build	Test and build	2026-12-30T12:23:05.3728977Z   android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png (created)
+build	Test and build	2026-12-30T12:23:05.3731626Z   android/app/src/main/res/drawable/launch_background.xml (created)
+build	Test and build	2026-12-30T12:23:05.3734213Z   android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png (created)
+build	Test and build	2026-12-30T12:23:05.3736545Z   android/app/src/main/res/values/styles.xml (created)
+build	Test and build	2026-12-30T12:23:05.3739019Z   android/app/src/main/AndroidManifest.xml (created)
+build	Test and build	2026-12-30T12:23:05.3744000Z   android/app/src/profile/AndroidManifest.xml (created)
+build	Test and build	2026-12-30T12:23:05.3746561Z   android/gradle/wrapper/gradle-wrapper.properties (created)
+build	Test and build	2026-12-30T12:23:05.3749641Z   android/gradle.properties (created)
+build	Test and build	2026-12-30T12:23:05.3764465Z   analysis_options.yaml (created)
+build	Test and build	2026-12-30T12:23:05.5096919Z Resolving dependencies...
+build	Test and build	2026-12-30T12:23:06.2371316Z Downloading packages...
+build	Test and build	2026-12-30T12:23:07.3951239Z Got dependencies.
+build	Test and build	2026-12-30T12:23:07.5872494Z Wrote 32 files.
+build	Test and build	2026-12-30T12:23:07.5872742Z 
+build	Test and build	2026-12-30T12:23:07.5872802Z All done!
+build	Test and build	2026-12-30T12:23:07.5878460Z You can find general documentation for Flutter at: https://docs.flutter.dev/
+build	Test and build	2026-12-30T12:23:07.5878950Z Detailed API documentation is available at: https://api.flutter.dev/
+build	Test and build	2026-12-30T12:23:07.5879462Z If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+build	Test and build	2026-12-30T12:23:07.5879660Z 
+build	Test and build	2026-12-30T12:23:07.5879749Z In order to run your application, type:
+build	Test and build	2026-12-30T12:23:07.5879861Z 
+build	Test and build	2026-12-30T12:23:07.5879915Z   $ cd .
+build	Test and build	2026-12-30T12:23:07.5880034Z   $ flutter run
+build	Test and build	2026-12-30T12:23:07.5880111Z 
+build	Test and build	2026-12-30T12:23:07.5880188Z Your application code is in ./lib/main.dart.
+build	Test and build	2026-12-30T12:23:07.5880301Z 
+build	Test and build	2026-12-30T12:23:07.6991066Z ===== Android settings =====
+build	Test and build	2026-12-30T12:23:07.7263851Z ===== Change home title =====
+build	Test and build	2026-12-30T12:23:07.7309610Z ===== Download fonts =====
+build	Test and build	2026-12-30T12:23:07.7503845Z ===== Get packages =====
+build	Test and build	2026-12-30T12:23:07.9768392Z Resolving dependencies...
+build	Test and build	2026-12-30T12:23:08.2606914Z Downloading packages...
+build	Test and build	2026-12-30T12:23:08.3638560Z   app_settings 5.2.0 (9.1.0 available)
+build	Test and build	2026-12-30T12:23:08.3639375Z   archive 4.0.9 (4.8.3 available)
+build	Test and build	2026-12-30T12:23:08.3639791Z   async 2.11.0 (2.13.1 available)
+build	Test and build	2026-12-30T12:23:08.3640211Z   audioplayers 6.6.0 (6.8.1 available)
+build	Test and build	2026-12-30T12:23:08.3640617Z   audioplayers_android 5.2.1 (5.3.0 available)
+build	Test and build	2026-12-30T12:23:08.3641335Z   audioplayers_darwin 6.4.0 (6.5.0 available)
+build	Test and build	2026-12-30T12:23:08.3641758Z   audioplayers_linux 4.2.1 (4.3.0 available)
+build	Test and build	2026-12-30T12:23:08.3642199Z   audioplayers_platform_interface 7.1.1 (7.2.0 available)
+build	Test and build	2026-12-30T12:23:08.3642589Z   audioplayers_web 5.2.0 (5.3.0 available)
+build	Test and build	2026-12-30T12:23:08.3642931Z   audioplayers_windows 4.3.0 (4.4.1 available)
+build	Test and build	2026-12-30T12:23:08.3643383Z   bidi 2.0.13 (3.0.1 available)
+build	Test and build	2026-12-30T12:23:08.3643753Z   boolean_selector 2.1.1 (2.1.2 available)
+build	Test and build	2026-12-30T12:23:08.3644138Z   characters 1.3.0 (1.4.1 available)
+build	Test and build	2026-12-30T12:23:08.3644510Z   clock 1.1.1 (1.1.3 available)
+build	Test and build	2026-12-30T12:23:08.3644880Z   collection 1.19.0 (1.19.1 available)
+build	Test and build	2026-12-30T12:23:08.3645255Z   cross_file 0.3.4+2 (0.4.1 available)
+build	Test and build	2026-12-30T12:23:08.3645632Z   fake_async 1.3.1 (1.3.3 available)
+build	Test and build	2026-12-30T12:23:08.3646011Z   ffi 2.1.3 (2.2.0 available)
+build	Test and build	2026-12-30T12:23:08.3646342Z   file_picker 8.3.7 (13.6.3 available)
+build	Test and build	2026-12-30T12:23:08.3646811Z   file_selector_linux 0.9.3+2 (0.9.4+1 available)
+build	Test and build	2026-12-30T12:23:08.3647234Z   file_selector_macos 0.9.4+3 (0.9.5+2 available)
+build	Test and build	2026-12-30T12:23:08.3647679Z   file_selector_platform_interface 2.6.2 (2.7.0 available)
+build	Test and build	2026-12-30T12:23:08.3648145Z   file_selector_windows 0.9.3+4 (0.9.3+6 available)
+build	Test and build	2026-12-30T12:23:08.3648559Z   flutter_lints 5.0.0 (6.0.0 available)
+build	Test and build	2026-12-30T12:23:08.3649011Z   flutter_plugin_android_lifecycle 2.0.29 (2.0.35 available)
+build	Test and build	2026-12-30T12:23:08.3649571Z   flutter_svg 2.2.0 (2.6.0 available)
+build	Test and build	2026-12-30T12:23:08.3649937Z   google_fonts 6.3.0 (9.0.0 available)
+build	Test and build	2026-12-30T12:23:08.3650445Z   google_mlkit_commons 0.11.0 (1.0.3 available)
+build	Test and build	2026-12-30T12:23:08.3650891Z   google_mlkit_subject_segmentation 0.0.2 (0.3.2 available)
+build	Test and build	2026-12-30T12:23:08.3651323Z   image 4.5.4 (4.15.1 available)
+build	Test and build	2026-12-30T12:23:08.3651683Z   image_picker 1.2.0 (1.2.4 available)
+build	Test and build	2026-12-30T12:23:08.3652301Z   image_picker_android 0.8.13 (0.8.13+26 available)
+build	Test and build	2026-12-30T12:23:08.3652736Z   image_picker_for_web 3.1.0 (3.1.1 available)
+build	Test and build	2026-12-30T12:23:08.3653169Z   image_picker_ios 0.8.13 (0.8.13+16 available)
+build	Test and build	2026-12-30T12:23:08.3653589Z   image_picker_macos 0.2.2 (0.2.2+1 available)
+build	Test and build	2026-12-30T12:23:08.3654032Z   image_picker_platform_interface 2.11.0 (2.11.2 available)
+build	Test and build	2026-12-30T12:23:08.3654471Z   intl 0.19.0 (0.20.3 available)
+build	Test and build	2026-12-30T12:23:08.3654764Z   leak_tracker 10.0.7 (11.0.2 available)
+build	Test and build	2026-12-30T12:23:08.3655131Z   leak_tracker_flutter_testing 3.0.8 (3.0.10 available)
+build	Test and build	2026-12-30T12:23:08.3655631Z   leak_tracker_testing 3.0.1 (3.0.2 available)
+build	Test and build	2026-12-30T12:23:08.3656022Z   lints 5.1.1 (6.1.0 available)
+build	Test and build	2026-12-30T12:23:08.3656375Z   matcher 0.12.16+1 (0.12.20 available)
+build	Test and build	2026-12-30T12:23:08.3656773Z   material_color_utilities 0.11.1 (0.13.1 available)
+build	Test and build	2026-12-30T12:23:08.3657153Z   meta 1.15.0 (1.19.0 available)
+build	Test and build	2026-12-30T12:23:08.3657569Z   package_info_plus 8.3.1 (10.2.2 available)
+build	Test and build	2026-12-30T12:23:08.3658086Z   package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+build	Test and build	2026-12-30T12:23:08.3658587Z   path 1.9.0 (1.9.1 available)
+build	Test and build	2026-12-30T12:23:08.3658952Z   path_provider 2.1.5 (2.1.7 available)
+build	Test and build	2026-12-30T12:23:08.3659478Z   path_provider_android 2.2.17 (2.3.2 available)
+build	Test and build	2026-12-30T12:23:08.3659946Z   path_provider_foundation 2.4.1 (2.6.1 available)
+build	Test and build	2026-12-30T12:23:08.3660371Z   path_provider_linux 2.2.1 (2.2.3 available)
+build	Test and build	2026-12-30T12:23:08.3660822Z   path_provider_platform_interface 2.1.2 (2.1.3 available)
+build	Test and build	2026-12-30T12:23:08.3661265Z   path_provider_windows 2.3.0 (2.3.1 available)
+build	Test and build	2026-12-30T12:23:08.3661679Z   pdf 3.11.3 (3.14.0 available)
+build	Test and build	2026-12-30T12:23:08.3662047Z   pdf_widget_wrapper 1.0.4 (1.0.5 available)
+build	Test and build	2026-12-30T12:23:08.3662436Z   petitparser 6.0.2 (7.4.0 available)
+build	Test and build	2026-12-30T12:23:08.3662807Z   platform 3.1.6 (3.2.0 available)
+build	Test and build	2026-12-30T12:23:08.3663164Z   printing 5.14.3 (6.0.0 available)
+build	Test and build	2026-12-30T12:23:08.3663504Z   qr 3.0.3 (4.0.1 available)
+build	Test and build	2026-12-30T12:23:08.3663853Z   share_plus 10.1.4 (13.3.1 available)
+build	Test and build	2026-12-30T12:23:08.3664251Z   share_plus_platform_interface 5.0.2 (7.2.0 available)
+build	Test and build	2026-12-30T12:23:08.3664854Z   shared_preferences 2.5.3 (2.5.6 available)
+build	Test and build	2026-12-30T12:23:08.3665253Z   shared_preferences_android 2.4.11 (2.5.5 available)
+build	Test and build	2026-12-30T12:23:08.3665700Z   shared_preferences_foundation 2.5.4 (2.6.2 available)
+build	Test and build	2026-12-30T12:23:08.3666382Z   shared_preferences_platform_interface 2.4.1 (2.4.2 available)
+build	Test and build	2026-12-30T12:23:08.3666921Z   source_span 1.10.0 (1.10.2 available)
+build	Test and build	2026-12-30T12:23:08.3667311Z   stack_trace 1.12.0 (1.12.2 available)
+build	Test and build	2026-12-30T12:23:08.3667710Z   stream_channel 2.1.2 (2.1.4 available)
+build	Test and build	2026-12-30T12:23:08.3668107Z   string_scanner 1.3.0 (1.4.1 available)
+build	Test and build	2026-12-30T12:23:08.3668507Z   synchronized 3.3.0+3 (3.6.1+3 available)
+build	Test and build	2026-12-30T12:23:08.3668904Z   term_glyph 1.2.1 (1.2.2 available)
+build	Test and build	2026-12-30T12:23:08.3669422Z   test_api 0.7.3 (0.7.16 available)
+build	Test and build	2026-12-30T12:23:08.3669807Z   url_launcher 6.3.2 (6.3.3 available)
+build	Test and build	2026-12-30T12:23:08.3670216Z   url_launcher_android 6.3.17 (6.3.36 available)
+build	Test and build	2026-12-30T12:23:08.3670634Z   url_launcher_ios 6.3.3 (6.4.2 available)
+build	Test and build	2026-12-30T12:23:08.3671019Z   url_launcher_linux 3.2.1 (3.2.3 available)
+build	Test and build	2026-12-30T12:23:08.3671407Z   url_launcher_macos 3.2.2 (3.2.6 available)
+build	Test and build	2026-12-30T12:23:08.3671797Z   url_launcher_web 2.4.1 (2.4.3 available)
+build	Test and build	2026-12-30T12:23:08.3672199Z   url_launcher_windows 3.1.4 (3.1.7 available)
+build	Test and build	2026-12-30T12:23:08.3672627Z   vector_graphics 1.1.19 (1.3.2 available)
+build	Test and build	2026-12-30T12:23:08.3673028Z   vector_graphics_codec 1.1.13 (1.2.0 available)
+build	Test and build	2026-12-30T12:23:08.3673447Z   vector_graphics_compiler 1.1.18 (1.3.10 available)
+build	Test and build	2026-12-30T12:23:08.3673856Z   vector_math 2.1.4 (2.4.4 available)
+build	Test and build	2026-12-30T12:23:08.3674220Z   vm_service 14.3.0 (15.4.0 available)
+build	Test and build	2026-12-30T12:23:08.3674596Z   web 1.1.1 (1.1.2 available)
+build	Test and build	2026-12-30T12:23:08.3674953Z   win32 5.10.1 (6.4.0 available)
+build	Test and build	2026-12-30T12:23:08.3675304Z   xml 6.5.0 (7.4.0 available)
+build	Test and build	2026-12-30T12:23:08.3675844Z Got dependencies!
+build	Test and build	2026-12-30T12:23:08.3676301Z 87 packages have newer versions incompatible with dependency constraints.
+build	Test and build	2026-12-30T12:23:08.3676824Z Try `flutter pub outdated` for more information.
+build	Test and build	2026-12-30T12:23:08.6414130Z ===== Run tests =====
+build	Test and build	2026-12-30T12:23:09.5500021Z 00:00 +0: loading /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart
+build	Test and build	2026-12-30T12:23:18.1643263Z 00:00 +0: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: ثلاثة مشاهد بمواضيع وألوان مختلفة
+build	Test and build	2026-12-30T12:23:18.1792324Z 00:00 +1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: التنقل التلقائي بالترتيب ثم العودة للأول
+build	Test and build	2026-12-30T12:23:19.1021705Z 00:00 +2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: المؤشرات الثلاثة تنقل للمشهد المطلوب
+build	Test and build	2026-12-30T12:23:19.2131727Z 00:01 +3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: المؤشرات الثلاثة تنقل للمشهد المطلوب
+build	Test and build	2026-12-30T12:23:19.3171106Z 00:01 +4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: كل عنوان وتعليق يظهر كاملاً والعناصر داخل الصفحة
+build	Test and build	2026-12-30T12:23:19.3443198Z 00:01 +5: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: السحب يميناً ويساراً
+build	Test and build	2026-12-30T12:23:19.5988035Z 00:01 +6: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: 120 علامة اقتباس، عشرون في كل قسم، بخلفية شفافة وألوان تتغير
+build	Test and build	2026-12-30T12:23:19.7406647Z 00:01 +7: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: 120 علامة اقتباس، عشرون في كل قسم، بخلفية شفافة وألوان تتغير
+build	Test and build	2026-12-30T12:23:19.8909505Z 00:01 +8: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: 120 علامة اقتباس، عشرون في كل قسم، بخلفية شفافة وألوان تتغير
+build	Test and build	2026-12-30T12:23:20.0518308Z 00:01 +9: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: 120 علامة اقتباس، عشرون في كل قسم، بخلفية شفافة وألوان تتغير
+build	Test and build	2026-12-30T12:23:20.0752504Z 00:01 +10: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: يتوقف في الخلفية ويعود
+build	Test and build	2026-12-30T12:23:20.1655161Z 00:02 +11: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: معاينة علامات الاقتباس
+build	Test and build	2026-12-30T12:23:20.1748157Z 00:02 +12: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: تقليل الحركة: بلا تنقل تلقائي
+build	Test and build	2026-12-30T12:23:20.1870766Z 00:02 +13: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: معاينات قوالب الصحف
+build	Test and build	2026-12-30T12:23:20.7935921Z 00:02 +14: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: معاينات قوالب الصحف
+build	Test and build	2026-12-30T12:23:20.9498960Z 00:02 +15: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: معاينات قوالب الصحف
+build	Test and build	2026-12-30T12:23:21.2378093Z 00:03 +16: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: مقاسات مختلفة دون تجاوز
+build	Test and build	2026-12-30T12:23:22.2243979Z 00:04 +17: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_test.dart: مكتبة الاقتباس تضيف العلامة وتغير لونها من خياراتها
+build	Test and build	2026-12-30T12:23:22.4579724Z 00:04 +18: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:23.3638152Z 00:05 +19: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:23.7361264Z 00:05 +20: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:24.8314996Z 00:06 +21: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:24.8553616Z 00:06 +22: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:24.8573026Z 00:06 +23: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:24.8606599Z 00:06 +24: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:26.1475483Z 00:07 +25: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:26.3827158Z 00:08 +26: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:27.0786304Z 00:08 +26: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_studio_test.dart: الشريط: الموضع والمحاذاة والتدوير والنسخ
+build	Test and build	2026-12-30T12:23:27.0794829Z ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:23:27.0795603Z The following StateError was thrown running a test:
+build	Test and build	2026-12-30T12:23:27.0796109Z Bad state: No element
+build	Test and build	2026-12-30T12:23:27.0796403Z 
+build	Test and build	2026-12-30T12:23:27.0796678Z When the exception was thrown, this was the stack:
+build	Test and build	2026-12-30T12:23:27.0797473Z #0      Iterable.single (dart:core/iterable.dart:675:25)
+build	Test and build	2026-12-30T12:23:27.0798017Z #1      WidgetController.element (package:flutter_test/src/controller.dart:872:30)
+build	Test and build	2026-12-30T12:23:27.0798680Z #2      WidgetController.ensureVisible (package:flutter_test/src/controller.dart:2151:94)
+build	Test and build	2026-12-30T12:23:27.0799637Z #3      tap (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_studio_test.dart:63:16)
+build	Test and build	2026-12-30T12:23:27.0800535Z #4      key (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_studio_test.dart:70:5)
+build	Test and build	2026-12-30T12:23:27.0801464Z #5      main.<anonymous closure> (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_studio_test.dart:285:11)
+build	Test and build	2026-12-30T12:23:27.0802163Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:27.0802731Z #6      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:189:15)
+build	Test and build	2026-12-30T12:23:27.0803321Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:27.0804414Z #7      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1027:5)
+build	Test and build	2026-12-30T12:23:27.0804986Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:27.0805366Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:27.0805753Z (elided one frame from package:stack_trace)
+build	Test and build	2026-12-30T12:23:27.0806074Z 
+build	Test and build	2026-12-30T12:23:27.0806310Z The test description was:
+build	Test and build	2026-12-30T12:23:27.0806780Z   الشريط: الموضع والمحاذاة والتدوير والنسخ
+build	Test and build	2026-12-30T12:23:27.0807395Z ════════════════════════════════════════════════════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:23:27.0808227Z 00:08 +26 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:27.0842732Z 00:08 +26 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_studio_test.dart: الشريط: الموضع والمحاذاة والتدوير والنسخ [E]
+build	Test and build	2026-12-30T12:23:27.0850577Z   Test failed. See exception logs above.
+build	Test and build	2026-12-30T12:23:27.0851465Z   The test description was: الشريط: الموضع والمحاذاة والتدوير والنسخ
+build	Test and build	2026-12-30T12:23:27.0851966Z   
+build	Test and build	2026-12-30T12:23:27.3353715Z 00:09 +27 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:27.9861174Z 00:09 +28 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:28.3701452Z 00:10 +29 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:28.4986483Z 00:10 +30 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:28.6411902Z 00:10 +31 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:29.1921356Z 00:11 +32 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:29.9108666Z 00:11 +33 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:29.9142151Z 00:11 +34 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:29.9167407Z 00:11 +35 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:30.0744240Z 00:11 +36 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:31.2541267Z 00:13 +36 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/transform_test.dart: سحب المقابض بالإصبع على الشاشة
+build	Test and build	2026-12-30T12:23:31.2542616Z ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:23:31.2543361Z The following TestFailure was thrown running a test:
+build	Test and build	2026-12-30T12:23:31.2544406Z Expected: a value greater than <150>
+build	Test and build	2026-12-30T12:23:31.2548272Z   Actual: <149.99999999999997>
+build	Test and build	2026-12-30T12:23:31.2548741Z    Which: is not a value greater than <150>
+build	Test and build	2026-12-30T12:23:31.2549075Z 
+build	Test and build	2026-12-30T12:23:31.2549502Z When the exception was thrown, this was the stack:
+build	Test and build	2026-12-30T12:23:31.2550212Z #4      main.<anonymous closure> (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/transform_test.dart:186:5)
+build	Test and build	2026-12-30T12:23:31.2550890Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:31.2551459Z #5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:189:15)
+build	Test and build	2026-12-30T12:23:31.2552072Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:31.2552608Z #6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1027:5)
+build	Test and build	2026-12-30T12:23:31.2553173Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:31.2553553Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:23:31.2553936Z (elided one frame from package:stack_trace)
+build	Test and build	2026-12-30T12:23:31.2554269Z 
+build	Test and build	2026-12-30T12:23:31.2554573Z This was caught by the test expectation on the following line:
+build	Test and build	2026-12-30T12:23:31.2555235Z   file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/transform_test.dart line 186
+build	Test and build	2026-12-30T12:23:31.2555788Z The test description was:
+build	Test and build	2026-12-30T12:23:31.2556241Z   سحب المقابض بالإصبع على الشاشة
+build	Test and build	2026-12-30T12:23:31.2556848Z ════════════════════════════════════════════════════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:23:31.2569863Z 00:13 +36 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:31.2572935Z 00:13 +36 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/transform_test.dart: سحب المقابض بالإصبع على الشاشة [E]
+build	Test and build	2026-12-30T12:23:31.2573670Z   Test failed. See exception logs above.
+build	Test and build	2026-12-30T12:23:31.2574795Z   The test description was: سحب المقابض بالإصبع على الشاشة
+build	Test and build	2026-12-30T12:23:31.2577170Z   
+build	Test and build	2026-12-30T12:23:32.4258181Z 00:14 +37 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:33.5946285Z 00:15 +38 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:33.6800212Z 00:15 +39 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:33.9053392Z 00:15 +40 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:33.9770560Z 00:15 +41 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:35.9422480Z 00:17 +42 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:36.6737821Z 00:18 +43 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:37.5069455Z 00:19 +44 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:37.7873957Z 00:19 +45 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:37.8855622Z 00:19 +46 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:38.1587892Z 00:19 +47 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:38.3654164Z 00:20 +48 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:43.7103801Z 00:25 +49 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.1966507Z 00:27 +50 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.2807750Z 00:27 +51 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.2830517Z 00:27 +52 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.3263255Z 00:27 +53 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.4051058Z 00:27 +54 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.4394472Z 00:27 +55 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:45.9642463Z 00:27 +56 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:46.8705187Z 00:28 +57 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:56.8291228Z 00:38 +58 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:57.9531715Z 00:39 +59 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:57.9549735Z 00:39 +60 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:57.9570029Z 00:39 +61 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:57.9585027Z 00:39 +62 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:57.9614941Z 00:39 +63 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:57.9644518Z 00:39 +64 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:58.4284366Z 00:40 +65 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.1549149Z 00:40 +66 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.2193287Z 00:41 +67 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.3444460Z 00:41 +68 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.6327644Z 00:41 +69 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.7150965Z 00:41 +70 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.7176247Z 00:41 +71 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.8327122Z 00:41 +72 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.8343617Z 00:41 +73 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.8397014Z 00:41 +74 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.8429485Z 00:41 +75 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.9426664Z 00:41 +76 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.9495882Z 00:41 +77 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.9516378Z 00:41 +78 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:23:59.9586875Z 00:41 +79 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:00.4670925Z 00:42 +80 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:00.6955500Z 00:42 +81 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:00.7017046Z 00:42 +82 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:00.7162156Z 00:42 +83 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:00.7340561Z 00:42 +84 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:01.3350922Z 00:43 +85 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.1059825Z 00:43 +86 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.1084718Z 00:43 +87 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.1777542Z 00:44 +88 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.2856934Z 00:44 +89 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.5422434Z 00:44 +90 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.6035731Z 00:44 +91 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.6242146Z 00:44 +92 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.7075048Z 00:44 +93 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.7093568Z 00:44 +94 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:02.7143669Z 00:44 +95 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:03.0839596Z 00:44 +96 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:03.1792013Z 00:45 +97 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.1078253Z 00:45 +98 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.1123924Z 00:45 +99 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.1727627Z 00:46 +100 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.1768776Z 00:46 +101 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.1942547Z 00:46 +102 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.1954523Z 00:46 +103 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.2807658Z 00:46 +104 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.2854326Z 00:46 +105 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.2871289Z 00:46 +106 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.5167346Z 00:46 +107 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.5193266Z 00:46 +108 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.6442185Z 00:46 +109 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.8602575Z 00:46 +110 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.8627050Z 00:46 +111 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.8649968Z 00:46 +112 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:04.9963985Z 00:46 +113 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.0006155Z 00:46 +114 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.0062502Z 00:46 +115 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.0122003Z 00:46 +116 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.0134361Z 00:46 +117 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.0587652Z 00:46 +118 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.0650954Z 00:46 +119 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.2189338Z 00:47 +120 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.3388621Z 00:47 +121 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.3491254Z 00:47 +122 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.3503259Z 00:47 +123 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.3546068Z 00:47 +124 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.3656272Z 00:47 +125 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.8480560Z 00:47 +125 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/newspaper_test.dart: التلاشي من قسم الصور يحفظ الاختيار
+build	Test and build	2026-12-30T12:24:05.8510431Z ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:24:05.8519775Z The following StateError was thrown running a test:
+build	Test and build	2026-12-30T12:24:05.8550080Z Bad state: No element
+build	Test and build	2026-12-30T12:24:05.8550388Z 
+build	Test and build	2026-12-30T12:24:05.8550670Z When the exception was thrown, this was the stack:
+build	Test and build	2026-12-30T12:24:05.8551199Z #0      Iterable.single (dart:core/iterable.dart:675:25)
+build	Test and build	2026-12-30T12:24:05.8552115Z #1      WidgetController.element (package:flutter_test/src/controller.dart:872:30)
+build	Test and build	2026-12-30T12:24:05.8552952Z #2      WidgetController.ensureVisible (package:flutter_test/src/controller.dart:2151:94)
+build	Test and build	2026-12-30T12:24:05.8553730Z #3      tool (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/newspaper_test.dart:70:16)
+build	Test and build	2026-12-30T12:24:05.8554341Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:05.8554986Z #4      main.<anonymous closure> (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/newspaper_test.dart:1162:5)
+build	Test and build	2026-12-30T12:24:05.8555652Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:05.8556210Z #5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:189:15)
+build	Test and build	2026-12-30T12:24:05.8556781Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:05.8557291Z #6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1027:5)
+build	Test and build	2026-12-30T12:24:05.8557832Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:05.8558204Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:05.8558580Z (elided one frame from package:stack_trace)
+build	Test and build	2026-12-30T12:24:05.8558899Z 
+build	Test and build	2026-12-30T12:24:05.8559126Z The test description was:
+build	Test and build	2026-12-30T12:24:05.8559769Z   التلاشي من قسم الصور يحفظ الاختيار
+build	Test and build	2026-12-30T12:24:05.8560353Z ════════════════════════════════════════════════════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:24:05.8561170Z 00:47 +125 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:05.8562260Z 00:47 +125 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/newspaper_test.dart: التلاشي من قسم الصور يحفظ الاختيار [E]
+build	Test and build	2026-12-30T12:24:05.8562946Z   Test failed. See exception logs above.
+build	Test and build	2026-12-30T12:24:05.8563675Z   The test description was: التلاشي من قسم الصور يحفظ الاختيار
+build	Test and build	2026-12-30T12:24:05.8564106Z   
+build	Test and build	2026-12-30T12:24:08.2516302Z 00:50 +126 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:15.6181286Z 00:57 +127 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:15.9212518Z 00:57 +128 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:16.2726346Z 00:58 +129 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:16.8272044Z 00:58 +130 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:16.9971349Z 00:58 +131 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/banner_test.dart: إطارات معاينة البنر
+build	Test and build	2026-12-30T12:24:17.8243380Z 00:59 +132 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: الطبقات: إخفاء ونسخ بمعرف مستقل وتراجع
+build	Test and build	2026-12-30T12:24:18.6224544Z 01:00 +133 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: الإعدادات تُحفظ وتعود بعد إعادة التشغيل
+build	Test and build	2026-12-30T12:24:18.6361059Z 01:00 +134 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6380309Z 01:00 +135 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6410262Z 01:00 +136 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6468167Z 01:00 +137 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6609635Z 01:00 +138 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6665359Z 01:00 +139 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6710630Z 01:00 +140 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6728820Z 01:00 +141 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.6877426Z 01:00 +142 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:18.7220413Z 01:00 +143 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/editor_test.dart: القناع: يطبق على الشكل ويزال
+build	Test and build	2026-12-30T12:24:19.0762145Z 01:00 +144 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: الرئيسية: كل مجموعة تفتح صفحتها
+build	Test and build	2026-12-30T12:24:19.5702196Z 01:01 +145 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: الرئيسية: كل مجموعة تفتح صفحتها
+build	Test and build	2026-12-30T12:24:19.9501402Z 01:01 +146 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: البحث يجد الإعداد ويفتح صفحته
+build	Test and build	2026-12-30T12:24:20.1101235Z 01:01 +147 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: المظهر: الوضع والخلفية والاستعادة
+build	Test and build	2026-12-30T12:24:20.4517003Z 01:02 +148 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: كل الأقنعة الجاهزة لها شكل حقيقي، وورقة معاينة
+build	Test and build	2026-12-30T12:24:20.6052857Z 01:02 +149 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: كل الأقنعة الجاهزة لها شكل حقيقي، وورقة معاينة
+build	Test and build	2026-12-30T12:24:20.6331056Z 01:02 +150 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: الإعدادات العامة: المفاتيح والصفحات الفرعية
+build	Test and build	2026-12-30T12:24:20.6369401Z 01:02 +151 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: الإعدادات العامة: المفاتيح والصفحات الفرعية
+build	Test and build	2026-12-30T12:24:20.8412977Z 01:02 +152 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.1807795Z 01:03 +153 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.3955670Z 01:03 +154 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.5127822Z 01:03 +155 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.6559915Z 01:03 +156 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.9533544Z ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:24:21.9559923Z The following StateError was thrown running a test:
+build	Test and build	2026-12-30T12:24:21.9566975Z Bad state: No element
+build	Test and build	2026-12-30T12:24:21.9567164Z 
+build	Test and build	2026-12-30T12:24:21.9567301Z When the exception was thrown, this was the stack:
+build	Test and build	2026-12-30T12:24:21.9567728Z #0      Iterable.single (dart:core/iterable.dart:675:25)
+build	Test and build	2026-12-30T12:24:21.9568494Z #1      WidgetController.element (package:flutter_test/src/controller.dart:872:30)
+build	Test and build	2026-12-30T12:24:21.9568954Z #2      WidgetController.ensureVisible (package:flutter_test/src/controller.dart:2151:94)
+build	Test and build	2026-12-30T12:24:21.9569602Z #3      tap (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart:23:16)
+build	Test and build	2026-12-30T12:24:21.9570143Z #4      key (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart:30:5)
+build	Test and build	2026-12-30T12:24:21.9570737Z #5      main.<anonymous closure> (file:///home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart:116:11)
+build	Test and build	2026-12-30T12:24:21.9571144Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:21.9571597Z #6      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:189:15)
+build	Test and build	2026-12-30T12:24:21.9572015Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:21.9572319Z #7      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1027:5)
+build	Test and build	2026-12-30T12:24:21.9572575Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:21.9572716Z <asynchronous suspension>
+build	Test and build	2026-12-30T12:24:21.9572878Z (elided one frame from package:stack_trace)
+build	Test and build	2026-12-30T12:24:21.9572997Z 
+build	Test and build	2026-12-30T12:24:21.9573057Z The test description was:
+build	Test and build	2026-12-30T12:24:21.9573471Z   قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.9573930Z ════════════════════════════════════════════════════════════════════════════════════════════════════
+build	Test and build	2026-12-30T12:24:21.9574645Z 01:03 +156 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: التطبيق كله يتبع الوضع وحجم الخط والخلفية
+build	Test and build	2026-12-30T12:24:21.9575217Z 01:03 +156 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة [E]
+build	Test and build	2026-12-30T12:24:21.9575807Z   Test failed. See exception logs above.
+build	Test and build	2026-12-30T12:24:21.9576049Z   The test description was: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة
+build	Test and build	2026-12-30T12:24:21.9576242Z   
+build	Test and build	2026-12-30T12:24:22.4251147Z 01:04 +157 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: التطبيق كله يتبع الوضع وحجم الخط والخلفية
+build	Test and build	2026-12-30T12:24:22.5641211Z 01:04 +158 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: رسم القناع بالإصبع
+build	Test and build	2026-12-30T12:24:22.7224899Z 01:04 +159 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: استوديو الصحف يعمل بأكبر خط وأيقونات
+build	Test and build	2026-12-30T12:24:22.9051946Z 01:04 +160 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: حوار طويل في ٣ أعمدة يظهر كله مهما تغير الخط أو المربع
+build	Test and build	2026-12-30T12:24:22.9108474Z 01:04 +161 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: حوار طويل في ٣ أعمدة يظهر كله مهما تغير الخط أو المربع
+build	Test and build	2026-12-30T12:24:23.0165813Z 01:04 +162 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: صور معاينة مركز الإعدادات
+build	Test and build	2026-12-30T12:24:23.1401988Z 01:04 +163 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/settings_test.dart: صور معاينة مركز الإعدادات
+build	Test and build	2026-12-30T12:24:23.5478276Z 01:05 +164 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: من الأدوات: حوار ٣ أعمدة ثم نص في دائرة
+build	Test and build	2026-12-30T12:24:23.7921204Z 01:05 +165 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: لوحة أعمدة وأشكال للنص المحدد في الصحيفة
+build	Test and build	2026-12-30T12:24:24.3111579Z 01:06 +166 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: (setUpAll)
+build	Test and build	2026-12-30T12:24:24.3276872Z 01:06 +166 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: إزالة الخلفية بلون الأطراف دون إنترنت، مع بقاء العنصر
+build	Test and build	2026-12-30T12:24:24.3356279Z 01:06 +167 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: المقاسات تحفظ النسبة، والمشروع يحفظ دقة التصدير
+build	Test and build	2026-12-30T12:24:24.3428999Z 01:06 +168 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: الأشكال والبراويز: الأقسام كاملة وكلها ترسم
+build	Test and build	2026-12-30T12:24:24.3782658Z 01:06 +169 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: مقابض العنصر: تحجيم وعرض وطول ونسخ وقفل وحذف
+build	Test and build	2026-12-30T12:24:25.0470564Z 01:06 +170 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: لوحة التحكم: تحريك ومحاذاة وتدوير وشفافية وسهم رجوع
+build	Test and build	2026-12-30T12:24:25.5355038Z 01:07 +171 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: الظل والتأثيرات والألوان المركبة
+build	Test and build	2026-12-30T12:24:26.1341947Z 01:07 +172 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: الخلفية: أقسام برجوع، تدرج ونمط، وإزالة دون صورة تنبه
+build	Test and build	2026-12-30T12:24:26.5311341Z 01:08 +173 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: تراكب الألوان والتعبئة بصورة والشفافية بأرقام
+build	Test and build	2026-12-30T12:24:26.9195161Z 01:08 +174 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: خلفية بألوان متراكبة ودرجة، والخطوط بسهم رجوع
+build	Test and build	2026-12-30T12:24:27.2715512Z 01:09 +175 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: نوافذ المقاس والبراويز والأشكال والإيموجي بسهم رجوع
+build	Test and build	2026-12-30T12:24:27.8895077Z 01:09 +176 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/story_test.dart: (tearDownAll)
+build	Test and build	2026-12-30T12:24:27.9175013Z 01:09 +176 -4: Some tests failed.
+build	Test and build	2026-12-30T12:24:28.0114450Z ##[error]00:08 +26 -1: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/press_studio_test.dart: الشريط: الموضع والمحاذاة والتدوير والنسخ [E]
+build	Test and build	Expected: a value greater than <150>
+build	Test and build	  Actual: <149.99999999999997>
+build	Test and build	   Which: is not a value greater than <150>
+build	Test and build	00:13 +36 -2: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/transform_test.dart: سحب المقابض بالإصبع على الشاشة [E]
+build	Test and build	00:47 +125 -3: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/newspaper_test.dart: التلاشي من قسم الصور يحفظ الاختيار [E]
+build	Test and build	01:03 +156 -4: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/test/masks_test.dart: قناع جاهز وتنعيم وعكس ثم تراجع وإعادة [E]
+build	Test and build	01:09 +176 -4: Some tests failed.
+build	Test and build	2026-12-30T12:24:28.0116579Z ===== Analyze =====
+build	Test and build	2026-12-30T12:24:39.6763014Z Analyzing lib...                                                
+build	Test and build	2026-12-30T12:24:39.6765282Z 
+build	Test and build	2026-12-30T12:24:39.6784574Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ad_backgrounds.dart:42:54 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6786226Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/ad_backgrounds.dart:223:40 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6787186Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/background_manager.dart:108:42 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6788194Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/background_manager.dart:245:37 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6789144Z    info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g • lib/clippings/painter.dart:194:11 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6790133Z    info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g • lib/clippings/painter.dart:194:38 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6791082Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/clippings/painter.dart:1269:38 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6792194Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/editor_engine.dart:607:35 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6793007Z    info • Don't use 'BuildContext's across async gaps • lib/editor_engine.dart:1061:27 • use_build_context_synchronously
+build	Test and build	2026-12-30T12:24:39.6793764Z    info • Don't use 'BuildContext's across async gaps • lib/editor_engine.dart:1062:27 • use_build_context_synchronously
+build	Test and build	2026-12-30T12:24:39.6794595Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/fade.dart:47:22 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6795490Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/fade.dart:48:21 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6807020Z    info • The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' • lib/font_manager.dart:2:8 • unnecessary_import
+build	Test and build	2026-12-30T12:24:39.6808042Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/intro/art.dart:444:36 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6810858Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/intro/art.dart:483:34 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6811744Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/intro/art.dart:585:42 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6813615Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/newspaper_painters.dart:795:34 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6814703Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/newspaper_painters.dart:870:35 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6815699Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/newspaper_painters.dart:912:35 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6816681Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/newspaper_painters.dart:936:34 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6817799Z    info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart' • lib/newspaper_studio.dart:3:8 • unnecessary_import
+build	Test and build	2026-12-30T12:24:39.6818700Z warning • The declaration '_bg' isn't referenced • lib/newspaper_studio.dart:59:11 • unused_element
+build	Test and build	2026-12-30T12:24:39.6819529Z    info • Unnecessary braces in a string interpolation • lib/newspaper_studio.dart:161:34 • unnecessary_brace_in_string_interps
+build	Test and build	2026-12-30T12:24:39.6820304Z    info • Don't use 'BuildContext's across async gaps • lib/newspaper_studio.dart:1837:67 • use_build_context_synchronously
+build	Test and build	2026-12-30T12:24:39.6821309Z    info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart' • lib/photo_studio.dart:3:8 • unnecessary_import
+build	Test and build	2026-12-30T12:24:39.6822380Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/photo_studio.dart:1365:40 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6823328Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/photo_studio.dart:1383:36 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6824270Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/photo_studio.dart:1425:34 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6825214Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/photo_studio.dart:1455:34 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6826231Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/photo_studio.dart:1466:36 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6827175Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/press/effects.dart:104:36 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6828108Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/press/masks.dart:566:31 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6829024Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/quote_marks.dart:631:35 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6830034Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/scenes.dart:421:35 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6830857Z    info • Type could be non-nullable • lib/settings/services.dart:119:19 • unnecessary_nullable_for_final_variable_declarations
+build	Test and build	2026-12-30T12:24:39.6831707Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/settings/theme.dart:172:37 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6832603Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/shadow.dart:35:8 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6833474Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/shapes.dart:1222:37 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6834365Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/shapes.dart:1246:35 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6835353Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/shapes.dart:1409:36 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6836229Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/shapes.dart:1412:36 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6837088Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/shapes.dart:1541:27 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6837944Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/shapes.dart:1648:40 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6838797Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/shapes.dart:1709:43 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6839909Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/shapes.dart:1773:35 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6840828Z    info • The parameter name 'old' doesn't match the name 'oldDelegate' in the overridden method • lib/showcase/art.dart:82:33 • avoid_renaming_method_parameters
+build	Test and build	2026-12-30T12:24:39.6841718Z    info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g • lib/story/controls.dart:295:32 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6842561Z    info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g • lib/story/controls.dart:317:69 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6843372Z    info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g • lib/story/controls.dart:321:44 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6844371Z    info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart' • lib/story/cutout.dart:3:8 • unnecessary_import
+build	Test and build	2026-12-30T12:24:39.6845394Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/wrap_icon.dart:54:55 • deprecated_member_use
+build	Test and build	2026-12-30T12:24:39.6845941Z 
+build	Test and build	2026-12-30T12:24:39.6878372Z 51 issues found. (ran in 11.4s)
+build	Test and build	2026-12-30T12:24:39.6944073Z ##[warning]warning • The declaration '_bg' isn't referenced • lib/newspaper_studio.dart:59:11 • unused_element
+build	Test and build	2026-12-30T12:24:39.6945226Z ===== Build APK =====
+build	Test and build	2026-12-30T12:24:40.0383237Z 
+build	Test and build	2026-12-30T12:26:22.3510608Z Running Gradle task 'assembleRelease'...                        
+build	Test and build	2026-12-30T12:26:22.3511450Z Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+build	Test and build	2026-12-30T12:26:23.3357968Z Checking the license for package Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/licenses
+build	Test and build	2026-12-30T12:26:23.3361879Z License for package Android SDK Build-Tools 33.0.1 accepted.
+build	Test and build	2026-12-30T12:26:23.3362813Z Preparing "Install Android SDK Build-Tools 33.0.1 v.33.0.1".
+build	Test and build	2026-12-30T12:26:24.4357198Z "Install Android SDK Build-Tools 33.0.1 v.33.0.1" ready.
+build	Test and build	2026-12-30T12:26:24.4358589Z Installing Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/build-tools/33.0.1
+build	Test and build	2026-12-30T12:26:24.4359352Z "Install Android SDK Build-Tools 33.0.1 v.33.0.1" complete.
+build	Test and build	2026-12-30T12:26:24.6339377Z "Install Android SDK Build-Tools 33.0.1 v.33.0.1" finished.
+build	Test and build	2026-12-30T12:26:24.6341956Z Checking the license for package Android SDK Platform 33 in /usr/local/lib/android/sdk/licenses
+build	Test and build	2026-12-30T12:26:24.6342679Z License for package Android SDK Platform 33 accepted.
+build	Test and build	2026-12-30T12:26:24.6343231Z Preparing "Install Android SDK Platform 33 (revision 3)".
+build	Test and build	2026-12-30T12:26:26.4349351Z "Install Android SDK Platform 33 (revision 3)" ready.
+build	Test and build	2026-12-30T12:26:26.4354707Z Installing Android SDK Platform 33 in /usr/local/lib/android/sdk/platforms/android-33
+build	Test and build	2026-12-30T12:26:26.4355948Z "Install Android SDK Platform 33 (revision 3)" complete.
+build	Test and build	2026-12-30T12:26:26.4356512Z "Install Android SDK Platform 33 (revision 3)" finished.
+build	Test and build	2026-12-30T12:26:53.1342597Z Note: /home/runner/.pub-cache/hosted/pub.dev/google_mlkit_commons-0.11.0/android/src/main/java/com/google_mlkit_commons/InputImageConverter.java uses unchecked or unsafe operations.
+build	Test and build	2026-12-30T12:26:53.1344183Z Note: Recompile with -Xlint:unchecked for details.
+build	Test and build	2026-12-30T12:26:54.0390452Z Note: /home/runner/.pub-cache/hosted/pub.dev/google_mlkit_subject_segmentation-0.0.2/android/src/main/java/com/google_mlkit_subject_segmentation/SubjectSegmenter.java uses unchecked or unsafe operations.
+build	Test and build	2026-12-30T12:26:54.0391515Z Note: Recompile with -Xlint:unchecked for details.
+build	Test and build	2026-12-30T12:27:17.7354814Z Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 51208 bytes (96.9% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+build	Test and build	2026-12-30T12:27:36.7341651Z Caught exception: Already watching path: /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO/android
+build	Test and build	2026-12-30T12:28:19.0676819Z Running Gradle task 'assembleRelease'...                          219.0s
+build	Test and build	2026-12-30T12:28:19.3977016Z ✓ Built build/app/outputs/flutter-apk/app-release.apk (28.8MB)
+build	Test and build	2026-12-30T12:28:19.4347003Z ##[error]Process completed with exit code 1.
+build	Publish previews	﻿2026-12-30T12:28:19.4423566Z ##[group]Run test -d build/previews || exit 0
+build	Publish previews	2026-12-30T12:28:19.4424807Z [36;1mtest -d build/previews || exit 0[0m
+build	Publish previews	2026-12-30T12:28:19.4425123Z [36;1mcd build/previews[0m
+build	Publish previews	2026-12-30T12:28:19.4425333Z [36;1mgit init -q[0m
+build	Publish previews	2026-12-30T12:28:19.4425529Z [36;1mgit add .[0m
+build	Publish previews	2026-12-30T12:28:19.4425780Z [36;1mgit -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm previews[0m
+build	Publish previews	2026-12-30T12:28:19.4426560Z [36;1mgit push -qf "***github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/previews[0m
+build	Publish previews	2026-12-30T12:28:19.4458054Z shell: /usr/bin/bash -e {0}
+build	Publish previews	2026-12-30T12:28:19.4458212Z env:
+build	Publish previews	2026-12-30T12:28:19.4458397Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Publish previews	2026-12-30T12:28:19.4458682Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Publish previews	2026-12-30T12:28:19.4458964Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.27.4-x64/flutter
+build	Publish previews	2026-12-30T12:28:19.4459243Z   PUB_CACHE: /home/runner/.pub-cache
+build	Publish previews	2026-12-30T12:28:19.4460605Z   GH_TOKEN: ***
+build	Publish previews	2026-12-30T12:28:19.4460765Z ##[endgroup]
+build	Post Run subosito/flutter-action@v2	﻿2026-12-30T12:28:32.5113222Z Post job cleanup.
+build	Post Run subosito/flutter-action@v2	2026-12-30T12:28:32.5115730Z ##[start-action display=Cache pub dependencies;id=__3fb5b4fa-4a6c-44a9-8e2b-cffd004ab04e.cache-pub]
+build	Post Run subosito/flutter-action@v2	2026-12-30T12:28:32.5116962Z ##[end-action id=__3fb5b4fa-4a6c-44a9-8e2b-cffd004ab04e.cache-pub;outcome=skipped;conclusion=skipped;duration_ms=0]
+build	Post Run subosito/flutter-action@v2	2026-12-30T12:28:32.5117975Z ##[start-action display=Cache Flutter;id=__3fb5b4fa-4a6c-44a9-8e2b-cffd004ab04e.cache-flutter]
+build	Post Run subosito/flutter-action@v2	2026-12-30T12:28:32.5119041Z ##[end-action id=__3fb5b4fa-4a6c-44a9-8e2b-cffd004ab04e.cache-flutter;outcome=skipped;conclusion=skipped;duration_ms=0]
+build	Post Run actions/setup-java@v4	﻿2026-12-30T12:28:32.5154725Z Post job cleanup.
+build	Post Run actions/setup-java@v4	2026-12-30T12:28:32.5960018Z (node:4165) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build	Post Run actions/setup-java@v4	2026-12-30T12:28:32.5960493Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build	Post Run actions/checkout@v4	﻿2026-12-30T12:28:32.6130660Z Post job cleanup.
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6783494Z [command]/usr/bin/git version
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6835355Z git version 2.56.1
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6841919Z Temporarily overriding HOME='/home/runner/work/_temp/8b69127f-3ddf-436b-9851-67f20fd69e55' before making global git config changes
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6842704Z Adding repository directory to the temporary git global config as a safe directory
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6844010Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/SUDAN-DESIGN-STUDIO-PRO/SUDAN-DESIGN-STUDIO-PRO
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6874359Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.6900930Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.7167259Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.7202662Z http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.7213829Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.7260378Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.7520076Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Run actions/checkout@v4	2026-12-30T12:28:32.7546157Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Complete job	﻿2026-12-30T12:28:32.7854576Z Cleaning up orphan processes
+build	Complete job	2026-12-30T12:28:32.8059815Z Terminate orphan process: pid (3509) (java)
+build	Complete job	2026-12-30T12:28:32.8086181Z Terminate orphan process: pid (3734) (java)
+build	Complete job	2026-12-30T12:28:32.8124913Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

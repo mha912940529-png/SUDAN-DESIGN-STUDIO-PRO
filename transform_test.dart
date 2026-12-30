@@ -179,11 +179,16 @@ void main() {
 
     // التحريك لا يغير الأبعاد
     final size = (w, h);
-    await tester.drag(onPage, const Offset(40, 40));
+    final grip = await tester.startGesture(tester.getCenter(onPage));
+    for (var i = 0; i < 8; i++) {
+      await grip.moveBy(const Offset(10, 10));
+      await tester.pump();
+    }
+    await grip.up();
     await tester.pumpAndSettle();
     final moved = await saved();
     expect((num_(moved, 'w'), num_(moved, 'h')), size);
-    expect(num_(moved, 'x'), greaterThan(150));
+    expect(num_(moved, 'x'), greaterThan(155));
 
     // قفل التناسب من زر العنصر
     await tester.tap(find.byKey(const ValueKey('el-ratio')));

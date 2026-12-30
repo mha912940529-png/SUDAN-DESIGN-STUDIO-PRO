@@ -12,6 +12,7 @@ import 'package:sudan_design_studio/clippings/catalog.dart';
 import 'package:sudan_design_studio/export_sheet.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/press/dock.dart';
 import 'package:sudan_design_studio/press/encoders.dart';
 import 'package:sudan_design_studio/press/layers.dart';
 import 'package:sudan_design_studio/press/output.dart';
@@ -66,8 +67,20 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> key(WidgetTester tester, String k) =>
-    tap(tester, find.byKey(ValueKey(k)));
+Future<void> key(WidgetTester tester, String k) async {
+  final item = find.byKey(ValueKey(k));
+  // اللوحة صغيرة وثابتة: ما لم يظهر يُمرر إليه
+  if (item.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(item, 40,
+        scrollable: find
+            .descendant(
+                of: find.byType(DockPanel),
+                matching: find.byWidgetPredicate((w) =>
+                    w is Scrollable && w.axisDirection == AxisDirection.down))
+            .first);
+  }
+  await tap(tester, item);
+}
 
 // يمرر شريط الأدوات حتى يظهر الزر
 Future<void> dock(WidgetTester tester, String tool) async {

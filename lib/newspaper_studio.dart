@@ -83,6 +83,7 @@ const _desk = Color(0xFF34373D);
 
 class _NewspaperStudioState extends State<NewspaperStudio> {
   bool _full = false;
+  String? _touchCat; // القسم المفتوح لحظة لمس العنصر
   String? _cat;
   bool _showPanel = false;
   bool _align = false; // مربع المحاذاة داخل قسم الترتيب
@@ -2256,8 +2257,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     final locked = e['locked'] == true;
     double snap(double v) => _grid ? (v / 10).round() * 10.0 : v;
     void select() => setState(() {
-          // لمس عنصر آخر يعرض أدواته في اللوحة
-          if (!_multi && !identical(_sel, e) && !_align) _cat = null;
+          // لمس عنصر آخر يعرض أدواته، إلا إذا اختار المستخدم قسماً بعد اللمسة
+          if (!_multi && !identical(_sel, e) && !_align && _cat == _touchCat) {
+            _cat = null;
+          }
           _sel = e;
         });
     void tap() {
@@ -2295,7 +2298,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       top: snap(num_(e, 'y')),
       width: max(1.0, num_(e, 'w')),
       height: max(1.0, num_(e, 'h')),
-      child: GestureDetector(
+      child: Listener(
+        onPointerDown: (_) => _touchCat = _cat,
+        child: GestureDetector(
         behavior: e['type'] == 'frame'
             ? HitTestBehavior.deferToChild
             : HitTestBehavior.opaque,
@@ -2346,6 +2351,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -4583,7 +4589,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                     selected,
                     portrait,
                     portrait
-                        ? (size.height * 0.29).clamp(220.0, 256.0)
+                        ? (size.height * 0.31).clamp(220.0, 260.0)
                         : min(220.0, size.height * 0.5)),
             ],
           ),

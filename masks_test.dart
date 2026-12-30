@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
 import 'package:sudan_design_studio/newspaper_painters.dart';
 import 'package:sudan_design_studio/newspaper_studio.dart';
+import 'package:sudan_design_studio/press/dock.dart';
 import 'package:sudan_design_studio/press/masks.dart';
 import 'package:sudan_design_studio/settings/store.dart';
 
@@ -26,8 +27,20 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> key(WidgetTester tester, String k) =>
-    tap(tester, find.byKey(ValueKey(k)));
+Future<void> key(WidgetTester tester, String k) async {
+  final item = find.byKey(ValueKey(k));
+  // اللوحة صغيرة وثابتة: ما لم يظهر يُمرر إليه
+  if (item.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(item, 40,
+        scrollable: find
+            .descendant(
+                of: find.byType(DockPanel),
+                matching: find.byWidgetPredicate((w) =>
+                    w is Scrollable && w.axisDirection == AxisDirection.down))
+            .first);
+  }
+  await tap(tester, item);
+}
 
 Future<void> open(WidgetTester tester) async {
   tester.view.physicalSize = const Size(400, 860);
