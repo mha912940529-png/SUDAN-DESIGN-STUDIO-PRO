@@ -2076,7 +2076,8 @@ class _EditorScreenState extends State<EditorScreen> {
         ),
         body: Row(children: [
           if (_side) _layersSide(),
-          Expanded(child: GestureDetector(
+          Expanded(child: Stack(children: [
+          Positioned.fill(child: GestureDetector(
           onTap: () => setState(() => _selected = null),
           child: InteractiveViewer(
             minScale: 0.5,
@@ -2122,7 +2123,20 @@ class _EditorScreenState extends State<EditorScreen> {
             ),
           ),
         ),
-        )]),
+        )),
+          // زر الطبقات ظاهر دائماً فوق مساحة العمل
+          PositionedDirectional(
+            top: 8,
+            start: 8,
+            child: FloatingActionButton.small(
+              key: const ValueKey('editor-layers'),
+              heroTag: null,
+              tooltip: 'الطبقات',
+              onPressed: () => setState(() => _side = !_side),
+              child: const Icon(Icons.layers),
+            ),
+          ),
+        ]))]),
         bottomNavigationBar: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2142,8 +2156,6 @@ class _EditorScreenState extends State<EditorScreen> {
                     ToolItem(Icons.wallpaper, 'خلفية',
                         () => _open('background')),
                     ToolItem(Icons.aspect_ratio, 'المقاس', _resizePage),
-                    ToolItem(Icons.layers, 'الطبقات',
-                        () => setState(() => _side = !_side)),
                   ],
                   'النص': [
                     ToolItem(Icons.font_download, 'خط', isText ? _font : null),

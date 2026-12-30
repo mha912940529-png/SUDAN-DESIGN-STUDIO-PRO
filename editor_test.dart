@@ -28,7 +28,7 @@ Future<Project> open(WidgetTester tester, List<Layer> layers) async {
 
 // يختار العنصر من قائمة الطبقات ثم يغلقها
 Future<void> choose(WidgetTester tester, int row) async {
-  await tap(tester, find.text('الطبقات'));
+  await key(tester, 'editor-layers');
   await key(tester, 'layer-$row');
   await key(tester, 'layers-close');
 }
@@ -39,7 +39,7 @@ Layer shape(int id) =>
 void main() {
   testWidgets('الطبقات: إخفاء ونسخ بمعرف مستقل وتراجع', (tester) async {
     final p = await open(tester, [shape(1)]);
-    await tap(tester, find.text('الطبقات'));
+    await key(tester, 'editor-layers');
     await key(tester, 'layer-eye-0');
     expect(p.layers.single.flag('hidden'), isTrue);
     await key(tester, 'layer-mark-0');
