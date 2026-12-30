@@ -7,6 +7,15 @@ const _blue = Color(0xFF0F52D9);
 Color get _navy => Pal.navy;
 Color get _soft => Pal.soft;
 
+// يجعل البلاطات داكنة داخل لوحة الاستوديو السفلية
+class StudioChrome extends InheritedWidget {
+  const StudioChrome({super.key, required super.child});
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<StudioChrome>() != null;
+  @override
+  bool updateShouldNotify(StudioChrome oldWidget) => false;
+}
+
 class IconTile extends StatelessWidget {
   const IconTile({
     super.key,
@@ -27,7 +36,11 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: active ? _blue : _soft,
+        color: active
+            ? _blue
+            : StudioChrome.of(context)
+                ? const Color(0xFF2A2D33)
+                : _soft,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -40,7 +53,9 @@ class IconTile extends StatelessWidget {
               children: [
                 IconTheme(
                   data: IconThemeData(
-                      size: 20 * AppSettings.instance.iconScale, color: active ? Colors.white : color),
+                      size: 20 * AppSettings.instance.iconScale, color: active || StudioChrome.of(context)
+                          ? Colors.white
+                          : color),
                   child: icon,
                 ),
                 const SizedBox(height: 2),
@@ -52,7 +67,9 @@ class IconTile extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: active ? Colors.white : _navy)),
+                            color: active || StudioChrome.of(context)
+                                ? Colors.white
+                                : _navy)),
                   ),
                 ),
               ],

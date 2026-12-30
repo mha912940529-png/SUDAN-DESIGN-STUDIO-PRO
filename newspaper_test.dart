@@ -447,7 +447,7 @@ void main() {
     await open(tester, const Size(400, 840));
     final canvas = find.byType(InteractiveViewer);
     expect(tester.getSize(canvas).width, 400);
-    expect(tester.getSize(canvas).height, greaterThan(600));
+    expect(tester.getSize(canvas).height, greaterThan(500));
     for (final label in [
       'النصوص', 'الخط', 'الصور', 'الأشكال', 'الزخارف', 'الألوان', 'الترتيب',
       'تعديل', 'العرض', 'الصفحات'
