@@ -62,12 +62,16 @@ for n in ET.parse('device/u.xml').iter('node'):
 PY
 )
   [ -n "$xy" ] || { echo "::warning title=Device::لم يوجد: $1"; return 1; }
+  echo "tap $1 at $xy" >> device/taps.txt
+  cp device/u.xml "device/u-$(wc -l < device/taps.txt).xml"
   adb shell input tap $xy
   sleep 2
 }
 
 # أدوات العنصر الجديدة
 tap_text 'الشفافية'; shot dock-1-opacity
+# تشخيص: لمس مباشر لزر المنظور في صف الأدوات
+adb shell input tap 504 2140; sleep 2; shot dock-1b-row-tap
 tap_text 'المنظور'; shot dock-2-perspective
 tap_text 'الموضع'; shot dock-3-position
 tap_text 'الحدود'; shot dock-4-stroke
