@@ -2123,7 +2123,7 @@ class _EditorScreenState extends State<EditorScreen> {
             ),
           ),
         ),
-        )),
+        ),
           // زر الطبقات ظاهر دائماً فوق مساحة العمل
           PositionedDirectional(
             top: 8,
