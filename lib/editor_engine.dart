@@ -2133,8 +2133,6 @@ class _EditorScreenState extends State<EditorScreen> {
                 child: GroupedToolBar({
                   'إضافة': [
                     ToolItem(Icons.title, 'نص', _addText),
-                    ToolItem(Icons.layers, 'الطبقات',
-                        () => setState(() => _side = !_side)),
                     ToolItem(Icons.image, 'صورة', _addImage),
                     ToolItem(
                         Icons.collections_bookmark, 'عناصر PNG', _addElement),
@@ -2144,6 +2142,8 @@ class _EditorScreenState extends State<EditorScreen> {
                     ToolItem(Icons.wallpaper, 'خلفية',
                         () => _open('background')),
                     ToolItem(Icons.aspect_ratio, 'المقاس', _resizePage),
+                    ToolItem(Icons.layers, 'الطبقات',
+                        () => setState(() => _side = !_side)),
                   ],
                   'النص': [
                     ToolItem(Icons.font_download, 'خط', isText ? _font : null),
