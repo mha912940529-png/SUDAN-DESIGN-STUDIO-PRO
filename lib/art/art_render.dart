@@ -153,7 +153,7 @@ class ArtSource {
     final found = <int, int>{};
     for (var i = 0; i < tiny.data.length; i += 4) {
       final r = tiny.data[i], g = tiny.data[i + 1], b = tiny.data[i + 2];
-      final spread = max(r, max(g, b)) - min(r, min(g, b));
+      final int spread = max<int>(r, max<int>(g, b)) - min<int>(r, min<int>(g, b));
       if (tiny.data[i + 3] < 200 || spread < 40) continue;
       final key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
       found[key] = (found[key] ?? 0) + spread;

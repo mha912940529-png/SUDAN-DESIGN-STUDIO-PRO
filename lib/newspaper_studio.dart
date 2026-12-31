@@ -56,7 +56,6 @@ import 'tools_data.dart';
 import 'settings/store.dart';
 import 'settings/theme.dart';
 
-Color get _bg => Pal.page;
 Color get _panel => Pal.surface;
 const _blue = Color(0xFF0F52D9);
 Color get _soft => Pal.soft;
