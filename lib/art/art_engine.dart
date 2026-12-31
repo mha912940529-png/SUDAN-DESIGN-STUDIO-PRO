@@ -242,8 +242,10 @@ List<Stroke> brushStrokes(StrokeJob job) {
           final dy = smooth[i + w] - smooth[i - w];
           angle = atan2(dy, dx) + pi / 2;
         }
-        final length = size * (1.2 + job.abstraction * 2.2);
-        final jitter = job.abstraction * 36;
+        // الضربات الدقيقة قصيرة حتى تبقى الملامح
+        final length =
+            size * (layer == 2 ? 1.1 : 1.2 + job.abstraction * 2.2);
+        final jitter = layer == 2 ? 0.0 : job.abstraction * 36;
         final shade = (rnd.nextDouble() - 0.5) * jitter;
         final color = 0xFF000000 |
             (_byte(d[i * 4] + shade) << 16) |

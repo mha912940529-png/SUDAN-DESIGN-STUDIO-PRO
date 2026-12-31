@@ -264,6 +264,21 @@ class _Splash {
     dots(at, r * 2.2, c, 26, r * 0.09);
   }
 
+  // غسلة مائية واسعة ناعمة الأطراف
+  void wash(Offset at, double r, Color c) {
+    final path = Path();
+    for (var i = 0; i <= 14; i++) {
+      final a = i / 14 * 2 * pi;
+      final p = at + Offset(cos(a), sin(a)) * r * range(0.6, 1.25);
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+        path..close(),
+        Paint()
+          ..color = c
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.22));
+  }
+
   void dots(Offset at, double reach, Color c, int count, double biggest) {
     final paint = Paint()..color = c;
     for (var i = 0; i < count; i++) {
@@ -527,10 +542,10 @@ Future<ui.Image> _painting(
     if (style.id == 'canvas') {
       final step = max(3.0, size.shortestSide / 220);
       final dark = Paint()
-        ..color = const Color(0x26000000)
+        ..color = const Color(0x17000000)
         ..strokeWidth = step * 0.3;
       final light = Paint()
-        ..color = const Color(0x22FFFFFF)
+        ..color = const Color(0x14FFFFFF)
         ..strokeWidth = step * 0.3;
       for (var x = 0.0; x < size.width; x += step) {
         c.drawLine(Offset(x, 0), Offset(x, size.height), dark);
@@ -556,9 +571,12 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
       id == 'sil_splash' ||
       id == 'sil_color';
   // يصغر الشخص قليلاً ويُثبت من أسفل حتى يبقى للطلاء متسع حوله
-  final scale = splashy ? 0.86 : 1.0;
+  final scale = id == 'sil_africa' ? 0.76 : (splashy ? 0.86 : 1.0);
   final box = Rect.fromLTWH(
-      w * (1 - scale) / 2, h * (1 - scale) * 0.75, w * scale, h * scale);
+      w * (1 - scale) / 2 + (id == 'sil_africa' ? w * 0.14 : 0),
+      h * (1 - scale) * (id == 'sil_africa' ? 1 : 0.75),
+      w * scale,
+      h * scale);
   final b = src.bounds;
   final person = Rect.fromLTRB(
       box.left + b.left * box.width,
@@ -597,6 +615,20 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
               ..strokeWidth = s.width
               ..color = Color(s.color).withOpacity(0.82));
       }
+      // يعود الوجه من الصورة الأصلية حتى لا تتغير الملامح
+      final face = Offset(
+          src.bounds.center.dx * w,
+          (src.bounds.top + src.bounds.height * 0.24) * h);
+      final r = src.bounds.width * w * 0.3;
+      c.saveLayer(rect, Paint());
+      _draw(c, cutout, rect);
+      c.drawRect(
+          rect,
+          Paint()
+            ..blendMode = BlendMode.dstIn
+            ..shader = ui.Gradient.radial(face, r,
+                const [Color(0xF2000000), Color(0x00000000)], [0.6, 1]));
+      c.restore();
     });
   }
 
@@ -645,6 +677,13 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
 
     final rx = person.width * 0.55, ry = person.height * 0.45;
     // ── طلاء خلف الشخص ──
+    if (const {'splash', 'expressive', 'splatter', 'drip', 'explosion', 'strokes'}
+        .contains(id)) {
+      for (var i = 0; i < 5 + amount * 5; i++) {
+        s.wash(around(person.center, rx * 1.1, ry), u * s.range(9, 19),
+            s.color(0.30 * alpha));
+      }
+    }
     switch (id) {
       case 'splash' || 'expressive' || 'inksplash' || 'sil_splash':
         for (var i = 0; i < 3 + amount * 8; i++) {
@@ -661,25 +700,34 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
             (amount * 220).round(), u * 1.5);
       case 'explosion':
         final core = Offset(person.center.dx, person.top + person.height * 0.4);
-        for (var i = 0; i < 30 + amount * 90; i++) {
+        for (var i = 0; i < 24 + amount * 60; i++) {
           final a = s.range(0, 2 * pi);
           final dir = Offset(cos(a), sin(a));
-          final from = core + dir * u * s.range(5, 18);
-          final to = core + dir * u * s.range(32, 70) * reach;
-          final side = Offset(-dir.dy, dir.dx) * u * s.range(0.3, 2.4) * big;
+          final side = Offset(-dir.dy, dir.dx);
+          final from = core + dir * u * s.range(8, 22);
+          final to = core + dir * u * s.range(26, 62) * reach;
+          final bend = (from + to) / 2 + side * u * s.range(-7, 7);
+          final wide = side * u * s.range(0.3, 1.9) * big;
+          // لسان طلاء منحنٍ يبدأ عريضاً وينتهي بقطرة
           c.drawPath(
               Path()
-                ..moveTo(from.dx, from.dy)
-                ..lineTo(to.dx + side.dx, to.dy + side.dy)
-                ..lineTo(to.dx - side.dx, to.dy - side.dy)
+                ..moveTo(from.dx + wide.dx, from.dy + wide.dy)
+                ..quadraticBezierTo(bend.dx, bend.dy, to.dx, to.dy)
+                ..quadraticBezierTo(bend.dx - wide.dx * 0.4,
+                    bend.dy - wide.dy * 0.4, from.dx - wide.dx, from.dy - wide.dy)
                 ..close(),
-              Paint()..color = s.color(alpha * s.range(0.6, 1)));
-          s.blob(to, u * s.range(0.6, 2.6) * big, s.color(alpha));
+              Paint()..color = s.color(alpha * s.range(0.7, 1)));
+          final drop = s.color(alpha);
+          c.drawCircle(to + dir * u * s.range(0, 3), u * s.range(0.3, 1.3) * big,
+              Paint()..color = drop);
+          if (i % 4 == 0) s.blob(to, u * s.range(1.2, 3.4) * big, drop);
         }
-        for (var i = 0; i < 5; i++) {
-          s.blob(around(core, rx * 0.5, ry * 0.5), u * s.range(8, 13) * big,
+        for (var i = 0; i < 6; i++) {
+          s.blob(around(core, rx * 0.6, ry * 0.6), u * s.range(7, 13) * big,
               s.color(alpha));
         }
+        s.dots(core, size.longestSide * 0.5 * reach, s.color(alpha),
+            (amount * 320).round(), u * 1.2);
       case 'splatter':
         for (var i = 0; i < 8 + amount * 26; i++) {
           s.blob(around(person.center, rx * 1.25, ry * 1.15),
@@ -760,40 +808,64 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
         c.restore();
         c.restore();
       case 'dx_photo' || 'dx_sunset' || 'dx_city' || 'dx_nature':
+        final area = Rect.fromLTRB(max(0, person.left - w * 0.05), person.top,
+            min(w, person.right + w * 0.05), h);
+        void scene() {
+          c.translate(area.left, area.top);
+          final inner = Offset.zero & area.size;
+          if (id == 'dx_photo') {
+            _cover(c, extras.first, inner);
+            // الصور الإضافية تتدرج من أسفل ثم من أعلى
+            for (var i = 1; i < extras.length; i++) {
+              final fromTop = i.isEven;
+              c.saveLayer(inner, Paint());
+              _cover(c, extras[i], inner);
+              c.drawRect(
+                  inner,
+                  Paint()
+                    ..blendMode = BlendMode.dstIn
+                    ..shader = ui.Gradient.linear(
+                        Offset(0, fromTop ? 0 : inner.height),
+                        Offset(0, inner.height * (fromTop ? 0.6 : 0.4)),
+                        const [Color(0xFF000000), Color(0x00000000)]));
+              c.restore();
+            }
+          } else {
+            paintScene(c, area.size, id.substring(3), Random(p.seed));
+          }
+          c.translate(-area.left, -area.top);
+        }
+
+        final k = p.strength;
         c.saveLayer(rect, Paint());
-        drawSubject(Paint()..colorFilter = _saturation(0, 1.15));
+        drawSubject(Paint()..colorFilter = _saturation(0, 1.25));
+        // المشهد داخل حدود الشخص، يشتد من الوجه نزولاً إلى الجسم
+        c.saveLayer(rect, Paint()..blendMode = BlendMode.srcATop);
+        scene();
+        c.drawRect(
+            rect,
+            Paint()
+              ..blendMode = BlendMode.dstIn
+              ..shader = ui.Gradient.linear(
+                  Offset(0, person.top),
+                  Offset(0, person.bottom),
+                  [
+                    Color.fromRGBO(0, 0, 0, 0.75 * k),
+                    Color.fromRGBO(0, 0, 0, 0.22 * k),
+                    Color.fromRGBO(0, 0, 0, 0.3 * k),
+                    Color.fromRGBO(0, 0, 0, k),
+                    Color.fromRGBO(0, 0, 0, k),
+                  ],
+                  [0, 0.2, 0.36, 0.68, 1]));
+        c.restore();
+        // ظلال الشخص تظهر فوق المشهد
         c.saveLayer(
             rect,
             Paint()
-              ..blendMode = BlendMode.screen
-              ..color = Color.fromRGBO(0, 0, 0, p.strength));
-        final area = Rect.fromLTRB(
-            max(0, person.left - w * 0.05), person.top, min(w, person.right + w * 0.05), h);
-        c.translate(area.left, area.top);
-        if (id == 'dx_photo') {
-          final inner = Offset.zero & area.size;
-          _cover(c, extras.first, inner);
-          // الصور الإضافية تتدرج من أسفل ثم من أعلى
-          for (var i = 1; i < extras.length; i++) {
-            final fromTop = i.isEven;
-            c.saveLayer(inner, Paint());
-            _cover(c, extras[i], inner);
-            c.drawRect(
-                inner,
-                Paint()
-                  ..blendMode = BlendMode.dstIn
-                  ..shader = ui.Gradient.linear(
-                      Offset(0, fromTop ? 0 : inner.height),
-                      Offset(0, inner.height * (fromTop ? 0.6 : 0.4)),
-                      const [Color(0xFF000000), Color(0x00000000)]));
-            c.restore();
-          }
-        } else {
-          paintScene(c, area.size, id.substring(3), Random(p.seed));
-        }
-        c.translate(-area.left, -area.top);
+              ..blendMode = BlendMode.multiply
+              ..color = const Color(0x66000000));
+        drawSubject(Paint()..colorFilter = _saturation(0, 1.3));
         c.restore();
-        // يبقى الدمج داخل حدود الشخص
         drawSubject(Paint()..blendMode = BlendMode.dstIn);
         c.restore();
       case 'pop':
@@ -830,6 +902,14 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
     if (const {'splash', 'expressive', 'inksplash', 'sil_splash', 'strokes', 'drip', 'explosion', 'splatter'}
         .contains(id)) {
       final edge = person.bottom - person.height * 0.1;
+      c.save();
+      c.clipPath(Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(rect)
+        ..addOval(Rect.fromCenter(
+            center: head,
+            width: person.width * 0.62,
+            height: person.height * 0.5)));
       for (var i = 0; i < 4 + amount * 9; i++) {
         final x = person.left + s.range(0.08, 0.92) * person.width;
         final color = s.color(alpha);
@@ -847,6 +927,7 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
       for (var i = 0; i < 3 + amount * 6; i++) {
         _bird(c, around(head, rx * 1.3, ry), u * s.range(1.8, 3.6), s.color());
       }
+      c.restore();
     }
     if (tint) c.restore();
   });
