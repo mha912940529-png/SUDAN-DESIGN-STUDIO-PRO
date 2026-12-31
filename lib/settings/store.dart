@@ -14,7 +14,7 @@ class AppSettings extends ChangeNotifier {
   static const _logKey = 'app_log';
 
   static const defaults = <String, Object>{
-    'themeMode': 'light', // light dark system time
+    'themeMode': 'system', // light dark system time
     'darkFrom': 18 * 60,
     'darkTo': 6 * 60,
     'background': 'default', // default white gray black dots lines grid waves image
@@ -129,6 +129,14 @@ class AppSettings extends ChangeNotifier {
         _apply(jsonDecode(text) as Map);
       } catch (e) {
         debugPrint('Settings are damaged: $e');
+      }
+    }
+    // مرة واحدة: من كان على الفاتح الافتراضي القديم ينتقل للتلقائي
+    if (!(prefs.getBool('theme_auto_v1') ?? false)) {
+      await prefs.setBool('theme_auto_v1', true);
+      if (text != null && _values['themeMode'] == 'light') {
+        _values['themeMode'] = 'system';
+        await _persist();
       }
     }
     notifyListeners();

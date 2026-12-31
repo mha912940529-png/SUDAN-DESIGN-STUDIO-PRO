@@ -149,7 +149,7 @@ void main() {
     await settings.set('themeMode', 'purple');
     await settings.set('textScale', 9.0);
     await settings.set('language', 'fr');
-    expect(settings.themeMode, 'light');
+    expect(settings.themeMode, 'system');
     expect(settings.textScale, 1.25);
     expect(settings.language, 'ar');
   });
@@ -299,7 +299,7 @@ void main() {
     await tester.tap(find.text('استعادة'));
     await tester.pumpAndSettle();
     expect([settings.themeMode, settings.background, settings.density],
-        ['light', 'default', 'comfortable']);
+        ['system', 'default', 'comfortable']);
     expect(tester.takeException(), isNull);
   });
 

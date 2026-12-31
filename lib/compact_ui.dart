@@ -7,7 +7,7 @@ const _blue = Color(0xFF0F52D9);
 Color get _navy => Pal.navy;
 Color get _soft => Pal.soft;
 
-// يجعل البلاطات داكنة داخل لوحة الاستوديو السفلية
+// يجعل البلاطات أيقونات بلا صناديق داخل لوحة الاستوديو السفلية
 class StudioChrome extends InheritedWidget {
   const StudioChrome({super.key, required super.child});
   static bool of(BuildContext context) =>
@@ -35,36 +35,71 @@ class IconTile extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: active
-            ? (StudioChrome.of(context) ? const Color(0xFF26292F) : _blue)
-            : StudioChrome.of(context)
-                ? Colors.transparent
-                : _soft,
+  Widget build(BuildContext context) =>
+      StudioChrome.of(context) ? _plain() : _boxed();
+
+  // داخل الاستوديو: أيقونة واسمها بلا صندوق
+  Widget _plain() {
+    final dark = Pal.dark;
+    final accent = Color(dark ? 0xFF4D8DFF : 0xFF0F52D9);
+    final tint =
+        active ? accent : (dark ? Color.lerp(color, Colors.white, 0.45)! : color);
+    return InkResponse(
+      onTap: onTap,
+      radius: 32,
+      child: SizedBox(
+        height: 54,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconTheme(
+              data: IconThemeData(
+                  size: 24 * AppSettings.instance.iconScale, color: tint),
+              child: icon,
+            ),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 11,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        color: active
+                            ? accent
+                            : Color(dark ? 0xFFFFFFFF : 0xFF0B1F5C))),
+              ),
+            ),
+            // الأداة المفتوحة يعلّمها خط أزرق
+            Container(
+                width: 18,
+                height: 2,
+                color: active ? accent : Colors.transparent),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _boxed() => Material(
+        color: active ? _blue : _soft,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
-          child: Container(
-            // في صف الاستوديو يتسع الزر لاسمه
-            width: StudioChrome.of(context) ? null : width,
-            constraints: StudioChrome.of(context)
-                ? const BoxConstraints(minWidth: 64, maxWidth: 104)
-                : null,
-            padding: StudioChrome.of(context)
-                ? const EdgeInsets.symmetric(horizontal: 5)
-                : null,
+          child: SizedBox(
+            width: width,
             height: 50,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconTheme(
                   data: IconThemeData(
-                      size: 20 * AppSettings.instance.iconScale, color: StudioChrome.of(context)
-                          ? (active ? const Color(0xFF4D8DFF) : Colors.white)
-                          : active
-                              ? Colors.white
-                              : color),
+                      size: 20 * AppSettings.instance.iconScale,
+                      color: active ? Colors.white : color),
                   child: icon,
                 ),
                 const SizedBox(height: 2),
@@ -76,13 +111,7 @@ class IconTile extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: StudioChrome.of(context)
-                                ? (active
-                                    ? const Color(0xFF4D8DFF)
-                                    : Colors.white)
-                                : active
-                                    ? Colors.white
-                                    : _navy)),
+                            color: active ? Colors.white : _navy)),
                   ),
                 ),
               ],
