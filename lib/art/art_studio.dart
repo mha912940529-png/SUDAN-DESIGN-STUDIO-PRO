@@ -73,6 +73,11 @@ class _ArtStudioState extends State<ArtStudio> {
   bool _rendering = false;
   bool _again = false;
   String? _path;
+  // خطوات سابقة ولاحقة: النمط مع ضبطه
+  final _undo = <(ArtStyle, ArtParams)>[];
+  final _redo = <(ArtStyle, ArtParams)>[];
+  String? _lastTag;
+  DateTime _lastChange = DateTime(0);
   Timer? _timer;
 
   @override
@@ -136,6 +141,8 @@ class _ArtStudioState extends State<ArtStudio> {
       final source = await ArtSource.create(photo, cut);
       if (!mounted) return;
       final old = _source;
+      _undo.clear();
+      _redo.clear();
       setState(() {
         _source = source;
         _cutError = error;
@@ -175,11 +182,41 @@ class _ArtStudioState extends State<ArtStudio> {
       _say('هذا النمط يحتاج فصل الشخص، ولم ينجح لهذه الصورة');
       return;
     }
+    if (style.id == _style.id) return;
+    _remember();
     setState(() => _select(style));
     _render();
   }
 
+  // السحب المتواصل لنفس المؤشر يحسب خطوة واحدة
+  void _remember([String? tag]) {
+    final now = DateTime.now();
+    final same = tag != null &&
+        tag == _lastTag &&
+        now.difference(_lastChange) < const Duration(milliseconds: 700);
+    _lastTag = tag;
+    _lastChange = now;
+    if (same) return;
+    _undo.add((_style, _params));
+    if (_undo.length > 60) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  void _travel(
+      List<(ArtStyle, ArtParams)> from, List<(ArtStyle, ArtParams)> to) {
+    if (from.isEmpty) return;
+    to.add((_style, _params));
+    final (style, params) = from.removeLast();
+    _lastTag = null;
+    setState(() {
+      _select(style);
+      _params = params;
+    });
+    _render();
+  }
+
   void _change(ArtParams params) {
+    _remember(_knob);
     setState(() => _params = params);
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 220), _render);
@@ -348,6 +385,26 @@ class _ArtStudioState extends State<ArtStudio> {
         ),
       ),
     );
+  }
+
+  Widget _top(IconData icon, String label, VoidCallback? onTap) {
+    final color = onTap == null ? _ink.withOpacity(0.3) : _ink;
+    final button = InkResponse(
+      onTap: onTap,
+      radius: 28,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 23, color: color, textDirection: TextDirection.ltr),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 10, fontWeight: FontWeight.w700, color: color)),
+        ),
+      ]),
+    );
+    return label == 'رجوع'
+        ? SizedBox(width: 56, child: button)
+        : Expanded(child: button);
   }
 
   Widget _row(List<Widget> items, {double height = 52, Key? key}) => SizedBox(
@@ -555,27 +612,33 @@ class _ArtStudioState extends State<ArtStudio> {
     final busy = _status != null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('التحويل الفني', style: TextStyle(fontSize: 16)),
-        actions: [
-          if (ready) ...[
-            IconButton(
-                tooltip: 'صورة أخرى',
-                onPressed: busy ? null : () => _choose(false),
-                icon: const Icon(Icons.photo_library_outlined)),
-            IconButton(
-                tooltip: 'استخدم في التصميم',
-                onPressed: busy ? null : () => _export('use'),
-                icon: const Icon(Icons.dashboard_customize_outlined)),
-            IconButton(
-                tooltip: 'مشاركة',
-                onPressed: busy ? null : () => _export('share'),
-                icon: const Icon(Icons.share_outlined)),
-            IconButton(
-                tooltip: 'حفظ',
-                onPressed: busy ? null : () => _export('save'),
-                icon: const Icon(Icons.file_download_outlined)),
-          ],
-        ],
+        automaticallyImplyLeading: false,
+        titleSpacing: 4,
+        title: SizedBox(
+          height: 54,
+          child: Row(children: [
+            _top(Icons.arrow_back, 'رجوع', () => Navigator.maybePop(context)),
+            if (ready) ...[
+              _top(Icons.undo, 'تراجع',
+                  busy || _undo.isEmpty ? null : () => _travel(_undo, _redo)),
+              _top(Icons.redo, 'إعادة',
+                  busy || _redo.isEmpty ? null : () => _travel(_redo, _undo)),
+              _top(Icons.photo_library_outlined, 'صورة',
+                  busy ? null : () => _choose(false)),
+              _top(Icons.dashboard_customize_outlined, 'للتصميم',
+                  busy ? null : () => _export('use')),
+              _top(Icons.share_outlined, 'مشاركة',
+                  busy ? null : () => _export('share')),
+              _top(Icons.file_download_outlined, 'حفظ',
+                  busy ? null : () => _export('save')),
+            ] else ...[
+              const SizedBox(width: 12),
+              Text('التحويل الفني',
+                  style: TextStyle(
+                      color: _ink, fontSize: 16, fontWeight: FontWeight.w800)),
+            ],
+          ]),
+        ),
       ),
       body: SafeArea(
         child: Stack(children: [

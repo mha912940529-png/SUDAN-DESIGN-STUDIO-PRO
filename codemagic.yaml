@@ -42,7 +42,7 @@ workflows:
               '    </style>' '</resources>' > $R/$d/styles.xml
           done
           # ضغط مكتبات النظام حتى يبقى ملف التنزيل صغيراً
-          printf '\nandroid { packagingOptions { jniLibs { useLegacyPackaging = true } } }\n' >> android/app/build.gradle
+          printf '\nandroid { packagingOptions { jniLibs { useLegacyPackaging = true; excludes += ["lib/x86/**", "lib/x86_64/**"] } } }\n' >> android/app/build.gradle
       - name: Change home title
         script: |
           perl -pi -e 's/ماذا ستبتكر اليوم؟/ابدأ مشروعك/' lib/main.dart

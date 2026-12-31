@@ -172,6 +172,14 @@ void main() {
     // أدوات لا تؤثر في النمط لا تظهر
     expect(find.byKey(const ValueKey('knob-density')), findsNothing);
     expect(find.byKey(const ValueKey('knob-brush')), findsOneWidget);
+    // التراجع يعيد النمط السابق، والإعادة ترجعه
+    await tester.tap(find.text('تراجع'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('knob-density')), findsOneWidget);
+    await tester.tap(find.text('إعادة'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('knob-density')), findsNothing);
+    expect(find.text('رجوع'), findsOneWidget);
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pump(const Duration(seconds: 1));
