@@ -14,7 +14,9 @@ import '../background_manager.dart';
 import '../photo_render.dart';
 import '../project_storage.dart';
 import '../settings/store.dart';
+import '../shapes.dart';
 import '../smart_cutout.dart';
+import 'art_layers.dart';
 import 'art_render.dart';
 
 typedef ArtPick = Future<String?> Function(bool camera);
@@ -34,12 +36,16 @@ const _knobs = <String, (String, IconData)>{
   'spread': ('التوزيع', Icons.scatter_plot),
   'palette': ('الألوان', Icons.palette),
   'background': ('الخلفية', Icons.wallpaper),
+  'personSize': ('حجم الشخص', Icons.photo_size_select_large),
+  'personX': ('موضع الشخص', Icons.swap_horiz),
 };
 
 const _backColors = [
   0xFFF3E9D7, 0xFF111111, 0xFFE63946, 0xFFFFB703, 0xFF1B7F4B, 0xFF0F52D9,
   0xFF6A1FD0, 0xFFBFE3F0,
 ];
+
+typedef _Step = (ArtStyle, ArtParams, List<ArtLayer>);
 
 // استوديو التحويل الفني: صورة، ثم نمط، ثم ضبط، ثم تصدير
 class ArtStudio extends StatefulWidget {
@@ -73,9 +79,19 @@ class _ArtStudioState extends State<ArtStudio> {
   bool _rendering = false;
   bool _again = false;
   String? _path;
-  // خطوات سابقة ولاحقة: النمط مع ضبطه
-  final _undo = <(ArtStyle, ArtParams)>[];
-  final _redo = <(ArtStyle, ArtParams)>[];
+  // الطبقات المضافة: القائمة لا تعدل في مكانها بل تستبدل، ليصح التراجع
+  List<ArtLayer> _layers = const [];
+  bool _layersOpen = false;
+  int? _picked; // رقم الطبقة المختارة
+  int _nextId = 1;
+  String _layerKnob = 'size';
+  // صور الطبقات تبقى ما دام التراجع قد يرجع إليها
+  final _layerImages = <ui.Image>[];
+  ArtLayer? _gestureStart;
+  Offset _gestureFocal = Offset.zero;
+  // خطوات سابقة ولاحقة: النمط مع ضبطه وطبقاته
+  final _undo = <_Step>[];
+  final _redo = <_Step>[];
   String? _lastTag;
   DateTime _lastChange = DateTime(0);
   Timer? _timer;
@@ -93,7 +109,7 @@ class _ArtStudioState extends State<ArtStudio> {
     _result?.dispose();
     _source?.photo.dispose();
     _source?.cutout?.dispose();
-    for (final e in _extras) {
+    for (final e in [..._extras, ..._layerImages]) {
       e.dispose();
     }
     super.dispose();
@@ -197,20 +213,20 @@ class _ArtStudioState extends State<ArtStudio> {
     _lastTag = tag;
     _lastChange = now;
     if (same) return;
-    _undo.add((_style, _params));
+    _undo.add((_style, _params, _layers));
     if (_undo.length > 60) _undo.removeAt(0);
     _redo.clear();
   }
 
-  void _travel(
-      List<(ArtStyle, ArtParams)> from, List<(ArtStyle, ArtParams)> to) {
+  void _travel(List<_Step> from, List<_Step> to) {
     if (from.isEmpty) return;
-    to.add((_style, _params));
-    final (style, params) = from.removeLast();
+    to.add((_style, _params, _layers));
+    final (style, params, layers) = from.removeLast();
     _lastTag = null;
     setState(() {
       _select(style);
       _params = params;
+      _layers = layers;
     });
     _render();
   }
@@ -245,7 +261,7 @@ class _ArtStudioState extends State<ArtStudio> {
     final style = _style;
     try {
       final image = await renderArt(source, style, _params,
-          maxSide: widget.previewSide, extras: _extras);
+          maxSide: widget.previewSide, extras: _extras, layers: _layers);
       if (!mounted || source != _source) {
         image.dispose();
       } else {
@@ -285,13 +301,310 @@ class _ArtStudioState extends State<ArtStudio> {
     _render();
   }
 
+  // ───── الطبقات ─────
+
+  ArtLayer? get _current {
+    for (final l in _layers) {
+      if (l.id == _picked) return l;
+    }
+    return null;
+  }
+
+  void _setLayers(List<ArtLayer> layers, [String? tag]) {
+    _remember(tag);
+    setState(() => _layers = layers);
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 120), _render);
+  }
+
+  void _edit(ArtLayer layer, [String? tag]) => _setLayers(
+      [for (final l in _layers) l.id == layer.id ? layer : l], tag);
+
+  void _add(ArtLayer layer) {
+    _picked = _nextId++;
+    _setLayers([..._layers, layer.copyWith(id: _picked)]);
+  }
+
+  Future<T?> _sheet<T>(String title, List<(T, IconData, String)> options) =>
+      showModalBottomSheet<T>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+            child: ListView(shrinkWrap: true, children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(title,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              for (final (value, icon, label) in options)
+                ListTile(
+                    dense: true,
+                    leading: Icon(icon),
+                    title: Text(label),
+                    onTap: () => Navigator.pop(ctx, value)),
+            ]),
+          ),
+        ),
+      );
+
+  Future<ui.Image?> _layerImage({bool cut = false}) async {
+    try {
+      final path = await widget.pick(false);
+      if (path == null) return null;
+      var bytes = await File(path).readAsBytes();
+      if (cut) {
+        setState(() => _status = 'جارٍ قص الخلفية');
+        bytes = await widget.cutout(bytes);
+      }
+      final image = await _decode(bytes);
+      if (!mounted) {
+        image.dispose();
+        return null;
+      }
+      _layerImages.add(image);
+      return image;
+    } catch (e) {
+      _say('تعذر فتح الصورة: ${'$e'.replaceFirst('Exception: ', '')}');
+      return null;
+    } finally {
+      if (mounted) setState(() => _status = null);
+    }
+  }
+
+  // لوحة جاهزة: خلفية دافئة وخريطة بغروب ومشهد داخل الشخص
+  void _template() {
+    if (_source?.cutout == null) {
+      return _say('اللوحة الأفريقية تحتاج فصل الشخص، ولم ينجح لهذه الصورة');
+    }
+    _remember();
+    final layers = africanLayers(_nextId);
+    _nextId += layers.length;
+    setState(() {
+      _select(artStyles.firstWhere((s) => s.id == 'plain'));
+      _group = _style.group;
+      _params = _params.copyWith(
+          background: 'desert', personSize: 0.88, personX: 0.56, color: 1.1);
+      _layers = layers;
+      _picked = layers.first.id;
+    });
+    _render();
+  }
+
+  Future<void> _addLayer() async {
+    final kind = await _sheet('أضف طبقة', [
+      ('template', Icons.auto_awesome, 'لوحة أفريقية جاهزة'),
+      for (final e in artStickers.entries) (e.key, Icons.category, e.value),
+      ('shape', Icons.interests, 'شكل من أشكال التطبيق'),
+      ('full', Icons.landscape, 'مشهد داخل الشخص'),
+      ('image', Icons.image, 'صورة من الهاتف كما هي'),
+      ('cut', Icons.content_cut, 'صورة من الهاتف بعد قص خلفيتها'),
+    ]);
+    if (kind == null || !mounted) return;
+    switch (kind) {
+      case 'template':
+        _template();
+      case 'shape':
+        final shape = await pickShape(context);
+        if (shape != null && mounted) {
+          _add(ArtLayer(id: 0, shape: shape, fill: 'sunset', size: 0.8));
+        }
+      case 'full':
+        _add(const ArtLayer(
+            id: 0, shape: 'full', fill: 'sunset', place: 'inside', fade: true));
+      case 'image' || 'cut':
+        final image = await _layerImage(cut: kind == 'cut');
+        if (image != null) {
+          _add(ArtLayer(id: 0, shape: 'image', photo: image, place: 'front'));
+        }
+      case 'africa':
+        _add(const ArtLayer(id: 0, shape: 'africa', fill: 'sunset', size: 0.9));
+      default:
+        _add(ArtLayer(
+            id: 0,
+            shape: kind,
+            color: kind == 'sun' ? 0xFFFFB703 : 0xFF1B0A05,
+            size: 0.3,
+            y: 0.3));
+    }
+  }
+
+  Future<void> _chooseFill(ArtLayer l) async {
+    final fill = await _sheet('تعبئة الشكل', [
+      for (final e in artFills.entries) (e.key, Icons.format_color_fill, e.value)
+    ]);
+    if (fill == null || !mounted) return;
+    var layer = l.copyWith(fill: fill);
+    if (fill == 'photo') {
+      final image = await _layerImage();
+      if (image == null) return;
+      layer = layer.copyWith(photo: image);
+    }
+    _edit(layer);
+  }
+
+  Future<void> _choosePlace(ArtLayer l) async {
+    final place = await _sheet('مكان الطبقة', [
+      for (final e in artPlaces.entries) (e.key, Icons.layers, e.value)
+    ]);
+    if (place != null) _edit(l.copyWith(place: place));
+  }
+
+  Future<void> _chooseBlend(ArtLayer l) async {
+    final blend = await _sheet('طريقة الدمج', [
+      for (final e in artBlends.entries) (e.key, Icons.blur_on, e.value.$1)
+    ]);
+    if (blend != null) _edit(l.copyWith(blend: blend));
+  }
+
+  void _move(ArtLayer l, int step) {
+    final list = [..._layers];
+    final i = list.indexWhere((x) => x.id == l.id);
+    final j = i + step;
+    if (j < 0 || j >= list.length) return;
+    list.insert(j, list.removeAt(i));
+    _setLayers(list);
+  }
+
+  Widget _layerPanel() {
+    final l = _current;
+    final full = l?.shape == 'full';
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      if (l != null) ...[
+        SizedBox(
+          height: 48,
+          child: Row(children: [
+            for (final (id, name) in [
+              if (!full) ('size', 'الحجم'),
+              if (!full) ('angle', 'الدوران'),
+              ('opacity', 'الشفافية'),
+            ])
+              TextButton(
+                style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 6)),
+                onPressed: () => setState(() => _layerKnob = id),
+                child: Text(name,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: (full ? 'opacity' : _layerKnob) == id
+                            ? _accent
+                            : _ink)),
+              ),
+            Expanded(child: _layerSlider(l, full ? 'opacity' : _layerKnob)),
+          ]),
+        ),
+        if (l.fill == 'color' && l.shape != 'image')
+          _row([
+            for (final c in const [0xFF1B0A05, 0xFFFFFFFF, ..._backColors])
+              _dot(c, l.color == c, () => _edit(l.copyWith(color: c))),
+          ], height: 44),
+        _row([
+          if (l.shape != 'image')
+            _item(Icons.format_color_fill, artFills[l.fill]!,
+                () => _chooseFill(l),
+                key: const ValueKey('layer-fill')),
+          _item(Icons.flip_to_back, artPlaces[l.place]!, () => _choosePlace(l),
+              key: const ValueKey('layer-place')),
+          _item(Icons.blur_on, 'دمج: ${artBlends[l.blend]!.$1}',
+              () => _chooseBlend(l)),
+          _item(Icons.gradient, 'تلاشي', () => _edit(l.copyWith(fade: !l.fade)),
+              active: l.fade),
+          if (!full)
+            _item(Icons.flip, 'قلب', () => _edit(l.copyWith(flip: !l.flip))),
+          _item(Icons.arrow_upward, 'للأمام', () => _move(l, 1)),
+          _item(Icons.arrow_downward, 'للخلف', () => _move(l, -1)),
+          _item(
+              Icons.copy,
+              'نسخ',
+              () => _add(l.copyWith(
+                  x: min(1, l.x + 0.08), y: min(1, l.y + 0.05)))),
+          _item(Icons.delete_outline, 'حذف',
+              () => _setLayers([..._layers]..removeWhere((x) => x.id == l.id)),
+              key: const ValueKey('layer-delete')),
+        ]),
+      ] else
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+              _layers.isEmpty
+                  ? 'أضف شكلاً أو صورة، ثم حركها بإصبعك على العمل'
+                  : 'اختر طبقة من الشريط لتعديلها',
+              style: TextStyle(color: _ink)),
+        ),
+      const Divider(height: 1),
+      _row([
+        _item(Icons.add_circle, 'أضف طبقة', _addLayer,
+            key: const ValueKey('layer-add'), active: true),
+        for (final x in _layers)
+          _item(x.shape == 'image' ? Icons.image : Icons.category, x.label,
+              () => setState(() => _picked = x.id),
+              key: ValueKey('layer-${x.id}'), active: x.id == _picked),
+      ], key: const ValueKey('layer-list')),
+    ]);
+  }
+
+  Widget _layerSlider(ArtLayer l, String knob) {
+    final (value, low, high) = switch (knob) {
+      'size' => (l.size, 0.03, 1.6),
+      'angle' => (l.angle, -pi, pi),
+      _ => (l.opacity, 0.05, 1.0),
+    };
+    return Slider(
+      key: ValueKey('layer-slider-$knob'),
+      value: value.clamp(low, high).toDouble(),
+      min: low,
+      max: high,
+      onChanged: (v) => _edit(
+          switch (knob) {
+            'size' => l.copyWith(size: v),
+            'angle' => l.copyWith(angle: v),
+            _ => l.copyWith(opacity: v),
+          },
+          '$knob-${l.id}'),
+    );
+  }
+
+  // السحب بإصبع يحرك الطبقة المختارة، وبإصبعين يكبرها ويدورها
+  Widget _handle(Widget child) {
+    if (!_layersOpen) return child;
+    return LayoutBuilder(
+      builder: (ctx, box) => GestureDetector(
+        key: const ValueKey('layer-drag'),
+        onScaleStart: (d) {
+          final l = _current;
+          _gestureStart = l == null || l.shape == 'full' ? null : l;
+          _gestureFocal = d.localFocalPoint;
+          if (_gestureStart != null) _remember();
+        },
+        onScaleUpdate: (d) {
+          final start = _gestureStart;
+          if (start == null) return;
+          final move = d.localFocalPoint - _gestureFocal;
+          final next = start.copyWith(
+              x: (start.x + move.dx / box.maxWidth).clamp(0.0, 1.0).toDouble(),
+              y: (start.y + move.dy / box.maxHeight).clamp(0.0, 1.0).toDouble(),
+              size: (start.size * d.scale).clamp(0.03, 1.6).toDouble(),
+              angle: start.angle + d.rotation);
+          setState(() => _layers = [
+                for (final l in _layers) l.id == next.id ? next : l
+              ]);
+          _render();
+        },
+        child: child,
+      ),
+    );
+  }
+
   // ───── التصدير ─────
 
   Future<Uint8List?> _full(String format) async {
     final source = _source!;
     final side = min(2000, max(source.photo.width, source.photo.height));
     final image = await renderArt(source, _style, _params,
-        maxSide: side, extras: _extras);
+        maxSide: side, extras: _extras, layers: _layers);
     if (format == 'png') {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
@@ -465,6 +778,7 @@ class _ArtStudioState extends State<ArtStudio> {
           ('white', 'بيضاء'),
           ('transparent', 'شفافة'),
           ('color', 'ملونة'),
+          ('desert', 'لوحة دافئة'),
         ])
           TextButton(
             onPressed: () => _change(p.copyWith(background: id)),
@@ -489,8 +803,11 @@ class _ArtStudioState extends State<ArtStudio> {
       'detail' => p.detail,
       'sharpness' => p.sharpness,
       'abstraction' => p.abstraction,
+      'personSize' => p.personSize,
+      'personX' => p.personX,
       _ => p.spread,
     };
+    final low = _knob == 'personSize' ? 0.4 : 0.0;
     final top = _knob == 'color' ? 2.0 : 1.0;
     return SizedBox(
       height: 48,
@@ -501,7 +818,8 @@ class _ArtStudioState extends State<ArtStudio> {
         Expanded(
           child: Slider(
             key: ValueKey('slider-$_knob'),
-            value: value.clamp(0, top).toDouble(),
+            value: value.clamp(low, top).toDouble(),
+            min: low,
             max: top,
             onChanged: (v) => _change(switch (_knob) {
               'strength' => p.copyWith(strength: v),
@@ -511,6 +829,8 @@ class _ArtStudioState extends State<ArtStudio> {
               'detail' => p.copyWith(detail: v),
               'sharpness' => p.copyWith(sharpness: v),
               'abstraction' => p.copyWith(abstraction: v),
+              'personSize' => p.copyWith(personSize: v),
+              'personX' => p.copyWith(personX: v),
               _ => p.copyWith(spread: v),
             }),
           ),
@@ -536,13 +856,13 @@ class _ArtStudioState extends State<ArtStudio> {
                     textAlign: TextAlign.center, style: TextStyle(color: _ink))
                 : AspectRatio(
                     aspectRatio: shown.width / shown.height,
-                    child: CustomPaint(
+                    child: _handle(CustomPaint(
                       painter: checker && !_original ? _Checker() : null,
                       child: RawImage(
                           key: const ValueKey('art-preview'),
                           image: shown,
                           fit: BoxFit.contain),
-                    ),
+                    )),
                   ),
           ),
         ),
@@ -667,8 +987,9 @@ class _ArtStudioState extends State<ArtStudio> {
                   ),
                 ),
               Expanded(child: _preview()),
-              _control(),
-              _row([
+              if (_layersOpen) _layerPanel(),
+              if (!_layersOpen) _control(),
+              if (!_layersOpen) _row([
                 for (final k in _knobs.keys)
                   if (_style.knobs.contains(k))
                     _item(_knobs[k]!.$2, _knobs[k]!.$1,
@@ -679,7 +1000,7 @@ class _ArtStudioState extends State<ArtStudio> {
                       () => _change(_params.copyWith(seed: _params.seed + 1))),
               ]),
               const Divider(height: 1),
-              _row([
+              if (!_layersOpen) _row([
                 for (final s in artStyles)
                   if (s.group == _group)
                     _item(_styleIcons[s.group]!, s.name, () => _chooseStyle(s),
@@ -696,18 +1017,38 @@ class _ArtStudioState extends State<ArtStudio> {
                       child: TextButton(
                         style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 4)),
-                        onPressed: () => setState(() => _group = g),
+                        onPressed: () => setState(() {
+                          _group = g;
+                          _layersOpen = false;
+                        }),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(g,
                               style: TextStyle(
-                                  color: g == _group ? _accent : _ink,
-                                  fontWeight: g == _group
+                                  color: g == _group && !_layersOpen
+                                      ? _accent
+                                      : _ink,
+                                  fontWeight: g == _group && !_layersOpen
                                       ? FontWeight.w800
                                       : FontWeight.w500)),
                         ),
                       ),
                     ),
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('layers-tab'),
+                      style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 4)),
+                      onPressed: () => setState(() => _layersOpen = true),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('➕ طبقات',
+                            style: TextStyle(
+                                color: _layersOpen ? _accent : _ink,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ),
                 ]),
               ),
             ]),

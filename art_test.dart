@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudan_design_studio/art/art_engine.dart';
+import 'package:sudan_design_studio/art/art_layers.dart';
 import 'package:sudan_design_studio/art/art_render.dart';
 import 'package:sudan_design_studio/art/art_studio.dart';
 import 'package:sudan_design_studio/photo_ops.dart';
@@ -131,6 +132,51 @@ void main() {
     });
   });
 
+  testWidgets('الطبقات تضاف خلف الشخص وداخله وقدامه', (tester) async {
+    await tester.runAsync(() async {
+      final source =
+          await ArtSource.create(await load(photoPath), await load(cutoutPath));
+      final plain = artStyles.firstWhere((s) => s.id == 'plain');
+      const params =
+          ArtParams(background: 'desert', personSize: 0.88, personX: 0.56);
+      Future<Pixels> render(List<ArtLayer> layers, [int side = 256]) async =>
+          readPixels(await renderArt(source, plain, params,
+              maxSide: side, layers: layers));
+      final base = await render(const []);
+      for (final place in artPlaces.keys) {
+        final layer = ArtLayer(
+            id: 1,
+            shape: 'africa',
+            fill: 'color',
+            color: 0xFF00FF00,
+            place: place,
+            y: 0.6,
+            size: 0.9);
+        expect(difference(await render([layer]), base), greaterThan(1),
+            reason: place);
+      }
+      // كل شكل وتعبئة وطريقة دمج ترسم دون خطأ
+      for (final shape in [...artStickers.keys, 'star', 'full']) {
+        for (final fill in artFills.keys) {
+          await render([
+            ArtLayer(id: 2, shape: shape, fill: fill, place: 'front')
+          ], 64);
+        }
+      }
+      for (final blend in artBlends.keys) {
+        await render([
+          ArtLayer(
+              id: 3, shape: 'full', fill: 'city', place: 'inside', blend: blend)
+        ], 64);
+      }
+      final poster = await renderArt(source, plain, params,
+          maxSide: 900, layers: africanLayers(1));
+      File('build/previews/art_african_poster.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(await png(poster));
+    });
+  });
+
   test('الأنماط التي تحتاج الشخص ترفض العمل بدونه برسالة', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final source = await ArtSource.create(await load(photoPath), null);
@@ -180,6 +226,22 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('knob-density')), findsNothing);
     expect(find.text('رجوع'), findsOneWidget);
+    // اللوحة الجاهزة تضيف طبقاتها، والحذف يتراجع
+    await tester.tap(find.byKey(const ValueKey('layers-tab')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('layer-add')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('لوحة أفريقية جاهزة'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('layer-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('layer-delete')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('layer-delete')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('layer-1')), findsNothing);
+    await tester.tap(find.text('تراجع'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('layer-1')), findsOneWidget);
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pump(const Duration(seconds: 1));

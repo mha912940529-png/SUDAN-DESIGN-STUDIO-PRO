@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 
 import '../photo_render.dart';
 import 'art_engine.dart';
+import 'art_layers.dart';
 
 // تركيب العمل الفني: الخلفية، عناصر الطلاء، الشخص، ثم اللمسات الأخيرة
 
@@ -34,6 +35,9 @@ const artStyles = <ArtStyle>[
   ArtStyle('strokes', 'ضربات فرشاة', 'رش الألوان', _splash, subject: true),
   ArtStyle('inksplash', 'بورتريه حبر', 'رش الألوان', _splash, subject: true),
   ArtStyle('expressive', 'تعبيري', 'رش الألوان', {..._splash, 'detail'},
+      subject: true),
+  ArtStyle('plain', 'بدون طلاء', 'رش الألوان',
+      {'personSize', 'personX', 'color', 'sharpness', 'background'},
       subject: true),
   ArtStyle('pop', 'عزل لوني', 'رش الألوان', {'strength', 'color', 'sharpness'},
       subject: true),
@@ -86,10 +90,14 @@ class ArtParams {
     this.palette = 'زاهية',
     this.background = 'white',
     this.backgroundColor = 0xFFF3E9D7,
+    this.personSize = 1,
+    this.personX = 0.5,
   });
   final double strength, color, density, brush, detail, sharpness;
   final double abstraction, spread;
   final int seed, backgroundColor;
+  // حجم الشخص وموضعه الأفقي في نمط «بدون طلاء»
+  final double personSize, personX;
   final String palette, background;
 
   ArtParams copyWith({
@@ -105,6 +113,8 @@ class ArtParams {
     int? backgroundColor,
     String? palette,
     String? background,
+    double? personSize,
+    double? personX,
   }) =>
       ArtParams(
         strength: strength ?? this.strength,
@@ -119,6 +129,8 @@ class ArtParams {
         backgroundColor: backgroundColor ?? this.backgroundColor,
         palette: palette ?? this.palette,
         background: background ?? this.background,
+        personSize: personSize ?? this.personSize,
+        personX: personX ?? this.personX,
       );
 }
 
@@ -325,7 +337,7 @@ class _Splash {
 
 // ───── المشاهد المرسومة ─────
 
-void _bird(Canvas c, Offset at, double s, Color color) {
+void paintBird(Canvas c, Offset at, double s, Color color) {
   c.drawPath(
       Path()
         ..moveTo(at.dx - s, at.dy - s * 0.35)
@@ -338,7 +350,7 @@ void _bird(Canvas c, Offset at, double s, Color color) {
 }
 
 // شجرة سنط: جذع متفرع وتاج مسطح
-void _acacia(Canvas c, Offset foot, double h, Random rnd, Color color) {
+void paintAcacia(Canvas c, Offset foot, double h, Random rnd, Color color) {
   final trunk = Paint()
     ..color = color
     ..style = PaintingStyle.stroke
@@ -432,9 +444,26 @@ void paintScene(Canvas c, Size s, String scene, Random rnd) {
         }
       }
       for (var i = 0; i < 9; i++) {
-        _bird(c, Offset(rnd.nextDouble() * w, h * rnd.nextDouble() * 0.4),
+        paintBird(c, Offset(rnd.nextDouble() * w, h * rnd.nextDouble() * 0.4),
             w * 0.018, const Color(0xFF10251F));
       }
+    case 'desert':
+      sky([0xFFF6E7C8, 0xFFF0B66A, 0xFFDD7F3A, 0xFF8A3B16]);
+      // ضربات أفقية عريضة كملمس اللوحة
+      for (var i = 0; i < 70; i++) {
+        final y = rnd.nextDouble() * h * 0.66;
+        final len = w * (0.15 + rnd.nextDouble() * 0.5);
+        final x = rnd.nextDouble() * w - len / 2;
+        c.drawRect(
+            Rect.fromLTWH(x, y, len, h * (0.006 + rnd.nextDouble() * 0.03)),
+            Paint()
+              ..color = Color(const [
+                0x66FFF4DC, 0x44C9781F, 0x3347928A, 0x55E9A23B
+              ][rnd.nextInt(4)]));
+      }
+      hill(h * 0.68, h * 0.14, const Color(0xFFC76A2B));
+      hill(h * 0.78, h * 0.1, const Color(0xFF9C4A1C));
+      hill(h * 0.9, h * 0.06, const Color(0xFF5E2A10));
     default: // غروب أفريقي
       sky([0xFF3D0C11, 0xFFB23A0E, 0xFFF77F00, 0xFFFFD166]);
       c.drawCircle(Offset(w * 0.3, h * 0.5), w * 0.17,
@@ -442,11 +471,11 @@ void paintScene(Canvas c, Size s, String scene, Random rnd) {
       hill(h * 0.82, h * 0.05, const Color(0xFF5A1D0C));
       hill(h * 0.9, h * 0.04, const Color(0xFF1B0A05));
       const dark = Color(0xFF1B0A05);
-      _acacia(c, Offset(w * 0.15, h * 0.9), h * 0.3, rnd, dark);
-      _acacia(c, Offset(w * 0.82, h * 0.88), h * 0.36, rnd, dark);
-      _acacia(c, Offset(w * 0.58, h * 0.9), h * 0.14, rnd, dark);
+      paintAcacia(c, Offset(w * 0.15, h * 0.9), h * 0.3, rnd, dark);
+      paintAcacia(c, Offset(w * 0.82, h * 0.88), h * 0.36, rnd, dark);
+      paintAcacia(c, Offset(w * 0.58, h * 0.9), h * 0.14, rnd, dark);
       for (var i = 0; i < 8; i++) {
-        _bird(c, Offset(w * (0.4 + rnd.nextDouble() * 0.55), h * (0.08 + rnd.nextDouble() * 0.28)),
+        paintBird(c, Offset(w * (0.4 + rnd.nextDouble() * 0.55), h * (0.08 + rnd.nextDouble() * 0.28)),
             w * 0.02, dark);
       }
   }
@@ -455,7 +484,9 @@ void paintScene(Canvas c, Size s, String scene, Random rnd) {
 // ───── التركيب ─────
 
 Future<ui.Image> renderArt(ArtSource src, ArtStyle style, ArtParams p,
-    {int maxSide = 900, List<ui.Image> extras = const []}) async {
+    {int maxSide = 900,
+    List<ui.Image> extras = const [],
+    List<ArtLayer> layers = const []}) async {
   if (style.subject && src.cutout == null) {
     throw StateError('هذا النمط يحتاج قص الشخص من الخلفية');
   }
@@ -466,8 +497,8 @@ Future<ui.Image> renderArt(ArtSource src, ArtStyle style, ArtParams p,
   final size = Size((src.photo.width * k).roundToDouble(),
       (src.photo.height * k).roundToDouble());
   final image = switch (style.group) {
-    'رسم فني' => await _painting(src, style, p, size),
-    _ => await _composed(src, style, p, size, extras),
+    'رسم فني' => await _painting(src, style, p, size, layers),
+    _ => await _composed(src, style, p, size, extras, layers),
   };
   if (p.sharpness <= 0.01 || !style.knobs.contains('sharpness')) return image;
   final sharp =
@@ -475,8 +506,8 @@ Future<ui.Image> renderArt(ArtSource src, ArtStyle style, ArtParams p,
   return toImage(sharp);
 }
 
-Future<ui.Image> _painting(
-    ArtSource src, ArtStyle style, ArtParams p, Size size) async {
+Future<ui.Image> _painting(ArtSource src, ArtStyle style, ArtParams p,
+    Size size, List<ArtLayer> layers) async {
   final original = await _record(
       size, (c) => _draw(c, src.photo, Offset.zero & size));
   final pixels = await readPixels(original);
@@ -558,11 +589,37 @@ Future<ui.Image> _painting(
     }
   });
   painted.dispose();
-  return out;
+  if (layers.isEmpty) return out;
+  // مع القص تدخل الطبقات خلف الشخص وداخله، وبدونه تكون كلها فوق الصورة
+  final cutout = src.cutout;
+  final layered = await _record(size, (c) {
+    final rect = Offset.zero & size;
+    _draw(c, out, rect);
+    void place(String name) {
+      for (final l in layers) {
+        if (l.place == name) paintLayer(c, size, l);
+      }
+    }
+
+    if (cutout == null) {
+      place('behind');
+      place('inside');
+    } else {
+      place('behind');
+      c.saveLayer(rect, Paint());
+      _draw(c, out, rect);
+      _draw(c, cutout, rect, Paint()..blendMode = BlendMode.dstIn);
+      c.restore();
+      paintInside(c, size, layers, rect, (m) => _draw(c, cutout, rect, m));
+    }
+    place('front');
+  });
+  out.dispose();
+  return layered;
 }
 
 Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
-    Size size, List<ui.Image> extras) async {
+    Size size, List<ui.Image> extras, List<ArtLayer> layers) async {
   final cutout = src.cutout!;
   final rect = Offset.zero & size;
   final w = size.width, h = size.height;
@@ -571,10 +628,15 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
       id == 'sil_splash' ||
       id == 'sil_color';
   // يصغر الشخص قليلاً ويُثبت من أسفل حتى يبقى للطلاء متسع حوله
-  final scale = id == 'sil_africa' ? 0.76 : (splashy ? 0.86 : 1.0);
+  final plain = id == 'plain';
+  final scale = plain
+      ? p.personSize
+      : (id == 'sil_africa' ? 0.76 : (splashy ? 0.86 : 1.0));
   final box = Rect.fromLTWH(
-      w * (1 - scale) / 2 + (id == 'sil_africa' ? w * 0.14 : 0),
-      h * (1 - scale) * (id == 'sil_africa' ? 1 : 0.75),
+      w * (1 - scale) / 2 +
+          (id == 'sil_africa' ? w * 0.14 : 0) +
+          (plain ? w * (p.personX - 0.5) : 0),
+      h * (1 - scale) * (id == 'sil_africa' || plain ? 1 : 0.75),
       w * scale,
       h * scale);
   final b = src.bounds;
@@ -660,7 +722,9 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
       case 'sil_africa':
         paintScene(c, size, 'sunset', Random(p.seed));
       default:
-        if (p.background == 'white') {
+        if (p.background == 'desert') {
+          paintScene(c, size, 'desert', Random(p.seed));
+        } else if (p.background == 'white') {
           c.drawRect(rect, Paint()..color = const Color(0xFFFDFCFA));
         } else if (p.background == 'color') {
           c.drawRect(rect, Paint()..color = Color(p.backgroundColor));
@@ -762,11 +826,21 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
         break;
     }
 
+    void place(String name) {
+      for (final l in layers) {
+        if (l.place == name) paintLayer(c, size, l);
+      }
+    }
+
+    place('behind');
+
     // ── الشخص ──
     void drawSubject([Paint? paint]) => _draw(c, subject, box, paint);
     Paint silhouette(Color color) =>
         Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn);
     switch (id) {
+      case 'plain':
+        drawSubject();
       case 'sil_black' || 'sil_africa' || 'sil_splash':
         drawSubject(silhouette(const Color(0xFF0B0908)));
         if (id == 'sil_splash') {
@@ -898,6 +972,8 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
         c.restore();
     }
 
+    paintInside(c, size, layers, box, drawSubject);
+
     // ── لمسات أمام الشخص ──
     if (const {'splash', 'expressive', 'inksplash', 'sil_splash', 'strokes', 'drip', 'explosion', 'splatter'}
         .contains(id)) {
@@ -925,10 +1001,11 @@ Future<ui.Image> _composed(ArtSource src, ArtStyle style, ArtParams p,
       s.dots(chest, person.width * 0.8 * reach, s.color(alpha),
           (amount * 60).round(), u * 1.1);
       for (var i = 0; i < 3 + amount * 6; i++) {
-        _bird(c, around(head, rx * 1.3, ry), u * s.range(1.8, 3.6), s.color());
+        paintBird(c, around(head, rx * 1.3, ry), u * s.range(1.8, 3.6), s.color());
       }
       c.restore();
     }
+    place('front');
     if (tint) c.restore();
   });
   painterly?.dispose();
