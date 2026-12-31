@@ -3063,7 +3063,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               onTap: _export,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Row(children: [
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.file_download_outlined,
                       size: 17, color: Colors.white),
                   SizedBox(width: 4),
