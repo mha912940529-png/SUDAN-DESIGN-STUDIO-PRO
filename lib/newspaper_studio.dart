@@ -3504,7 +3504,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   // فروع كل قسم. ما لا يُذكر هنا يدخل في الفرع الأول حتى لا تضيع أداة
-  static const _groups = <String, List<(String, IconData, List<String>)>>{
+  static const _toolGroups = <String, List<(String, IconData, List<String>)>>{
     'text': [
       ('إضافة', Icons.add_circle_outline, ['فقرة', 'عنوان', 'مانشيت', 'تعليق', 'تعديل النص']),
       ('تخطيط', Icons.view_column, ['أعمدة', 'حوار ٣ أعمدة', 'نص في شكل', 'احتواء النص', 'التفاف النص', 'توزيع الأخبار']),
@@ -3650,7 +3650,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       );
     }
     final all = cat == 'font' ? _fontTools() : _tools(cat);
-    final groups = _groups[cat];
+    final groups = _toolGroups[cat];
     if (groups == null) return ([back()], _scrollRow(all));
     String labelOf(Widget w) {
       final label = w is IconTile ? w.label : '';

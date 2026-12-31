@@ -395,7 +395,7 @@ void main() {
       (tester) async {
     phone(tester);
     await show(tester, const NewspaperStudio());
-    await press(tester, find.text('النصوص'));
+    await pressOn(tester, find.text('النصوص'));
     await revealTool(tester, find.text('قصاصات صحفية'));
     await tap(tester, find.text('قصاصات صحفية'));
     await chooseCategory(tester, categories[0]);

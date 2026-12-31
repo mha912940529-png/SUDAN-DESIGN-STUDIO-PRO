@@ -266,7 +266,7 @@ void main() {
     await open(tester);
     await key(tester, 'dock-back');
     await tap(tester, find.text('تم'));
-    await press(tester, find.text('النصوص'));
+    await pressOn(tester, find.text('النصوص'));
     await revealTool(tester, find.text('حوار ٣ أعمدة'));
     await tap(tester, find.text('حوار ٣ أعمدة'));
     await tester.enterText(find.byType(TextField).last, long);

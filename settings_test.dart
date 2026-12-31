@@ -448,7 +448,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final category in ['النصوص', 'الصور']) {
       if (find.text(category).evaluate().isEmpty) continue;
-      await press(tester, find.text(category).first);
+      await pressOn(tester, find.text(category).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: category);
       final back = find.byTooltip('رجوع للأقسام');

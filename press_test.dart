@@ -185,7 +185,7 @@ void main() {
     Future<String> draft() async =>
         (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
 
-    await press(tester, find.text('النصوص'));
+    await pressOn(tester, find.text('النصوص'));
     await tester.pumpAndSettle();
     await revealTool(tester, find.text('علامات الاقتباس'));
     await tester.ensureVisible(find.text('علامات الاقتباس'));

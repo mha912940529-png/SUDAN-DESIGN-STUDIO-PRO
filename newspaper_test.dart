@@ -62,7 +62,7 @@ Future<void> open(WidgetTester tester,
 Future<void> tool(WidgetTester tester, String category, String label) async {
   if (find.text(label).evaluate().isEmpty) {
     await closeSection(tester);
-    await press(tester, find.text(category));
+    await pressOn(tester, find.text(category));
     await revealTool(tester, find.text(label));
   }
   await tester.ensureVisible(find.text(label));
@@ -73,7 +73,7 @@ Future<void> tool(WidgetTester tester, String category, String label) async {
 
 Future<void> addText(WidgetTester tester, String text) async {
   await closeSection(tester);
-  await press(tester, find.text('النصوص'));
+  await pressOn(tester, find.text('النصوص'));
   await revealTool(tester, find.text('فقرة'));
   await tester.ensureVisible(find.text('فقرة'));
   await tester.tap(find.text('فقرة'));
@@ -451,10 +451,10 @@ void main() {
       'تعديل', 'العرض', 'الصفحات'
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
-      await press(tester, find.text(label));
+      await pressOn(tester, find.text(label));
       expect(find.byKey(const ValueKey('tools')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: label);
-      await press(tester, find.byTooltip('رجوع للأقسام'));
+      await pressOn(tester, find.byTooltip('رجوع للأقسام'));
     }
     await tool(tester, 'العرض', 'ملء الشاشة');
     expect(find.text('الصفحات'), findsNothing);
@@ -1255,7 +1255,7 @@ void main() {
     await tester.tap(find.text('أعلى'));
     await tester.pumpAndSettle();
     expect(await draft(), contains('"y":24'));
-    await press(tester, find.byTooltip('رجوع للأقسام'));
+    await pressOn(tester, find.byTooltip('رجوع للأقسام'));
     expect(find.text('محاذاة'), findsOneWidget);
     await closeSection(tester);
     expect(find.text('الصفحات'), findsOneWidget);
@@ -1268,9 +1268,9 @@ void main() {
     for (final label in [
       'النصوص', 'الخط', 'الصور', 'الأشكال', 'الزخارف', 'الألوان', 'العرض'
     ]) {
-      await press(tester, find.text(label));
+      await pressOn(tester, find.text(label));
       expect(tester.takeException(), isNull, reason: label);
-      await press(tester, find.byTooltip('رجوع للأقسام'));
+      await pressOn(tester, find.byTooltip('رجوع للأقسام'));
     }
     await tester.tap(find.byTooltip('الخصائص'));
     await tester.pumpAndSettle();
