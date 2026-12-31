@@ -4585,6 +4585,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                               right: 0,
                               bottom: 6,
                               child: Center(
+                                // يصغر إن ضاقت المساحة بلوحة الطبقات
+                                child: FittedBox(
+                                fit: BoxFit.scaleDown,
                                 child: Material(
                                   color: _ink.withOpacity(0.92),
                                   borderRadius: BorderRadius.circular(20),
@@ -4596,6 +4599,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                                         children: _viewControls()),
                                   ),
                                 ),
+                              ),
                               ),
                             ),
                         ]),
