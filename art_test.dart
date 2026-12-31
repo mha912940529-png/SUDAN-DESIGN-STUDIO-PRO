@@ -1,0 +1,184 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sudan_design_studio/art/art_engine.dart';
+import 'package:sudan_design_studio/art/art_render.dart';
+import 'package:sudan_design_studio/art/art_studio.dart';
+import 'package:sudan_design_studio/photo_ops.dart';
+import 'package:sudan_design_studio/photo_render.dart';
+
+const photoPath = 'test_assets/portrait.jpg';
+const cutoutPath = 'test_assets/cutout.png';
+
+Future<ui.Image> load(String path) async => toImage(
+    await decodePixels(File(path).readAsBytesSync(), maxSide: 2000));
+
+Future<Uint8List> png(ui.Image image) async =>
+    (await image.toByteData(format: ui.ImageByteFormat.png))!
+        .buffer
+        .asUint8List();
+
+double difference(Pixels a, Pixels b) {
+  var sum = 0;
+  for (var i = 0; i < a.data.length; i++) {
+    sum += (a.data[i] - b.data[i]).abs();
+  }
+  return sum / a.data.length;
+}
+
+void main() {
+  test('المرشح الزيتي يبقي الحواف ويمهد المساحات', () {
+    // نصف أسود ونصف أبيض مع تشويش خفيف
+    final rnd = Random(3);
+    final data = Uint8List(40 * 20 * 4);
+    for (var y = 0; y < 20; y++) {
+      for (var x = 0; x < 40; x++) {
+        final v = (x < 20 ? 30 : 220) + rnd.nextInt(20);
+        data.setAll((y * 40 + x) * 4, [v, v, v, 255]);
+      }
+    }
+    final out = kuwahara(Pixels(40, 20, data), 4);
+    expect(out.data[(10 * 40 + 19) * 4], lessThan(60));
+    expect(out.data[(10 * 40 + 20) * 4], greaterThan(200));
+  });
+
+  test('ضربات الفرشاة تتكرر بنفس البذرة وتتخطى الشفاف', () {
+    final data = Uint8List(60 * 60 * 4);
+    for (var y = 0; y < 60; y++) {
+      for (var x = 0; x < 30; x++) {
+        data.setAll((y * 60 + x) * 4, [200, 40, 40, 255]);
+      }
+    }
+    final job = StrokeJob(Pixels(60, 60, data), seed: 5);
+    final a = brushStrokes(job), b = brushStrokes(job);
+    expect(a, isNotEmpty);
+    expect(a.length, b.length);
+    expect(a.first.x, b.first.x);
+    expect(a.every((s) => s.x < 30), isTrue);
+  });
+
+  testWidgets('كل نمط يرسم عملاً مختلفاً عن الأصل', (tester) async {
+    await tester.runAsync(() async {
+      final source =
+          await ArtSource.create(await load(photoPath), await load(cutoutPath));
+      expect(source.bounds.width, inExclusiveRange(0.3, 1.01));
+      final other = await load(photoPath);
+      final original = await readPixels(await load(photoPath));
+      Directory('build/previews').createSync(recursive: true);
+      for (final style in artStyles) {
+        final image = await renderArt(source, style, const ArtParams(),
+            maxSide: 512, extras: [if (style.id == 'dx_photo') other]);
+        File('build/previews/art_${style.id}.png')
+            .writeAsBytesSync(await png(image));
+        final pixels = await readPixels(image);
+        expect([pixels.w, pixels.h], [original.w, original.h],
+            reason: style.id);
+        expect(difference(pixels, original), greaterThan(4), reason: style.id);
+      }
+    });
+  });
+
+  testWidgets('الخلفية الشفافة والملونة وأدوات التحكم تغير الناتج',
+      (tester) async {
+    await tester.runAsync(() async {
+      final source =
+          await ArtSource.create(await load(photoPath), await load(cutoutPath));
+      final splash = artStyles.first;
+      Future<Pixels> render(ArtParams p) async =>
+          readPixels(await renderArt(source, splash, p, maxSide: 256));
+      const base = ArtParams(density: 0.1, spread: 0.1, background: 'transparent');
+      final clear = await render(base);
+      expect(clear.data[3], 0);
+      final colored = await render(
+          base.copyWith(background: 'color', backgroundColor: 0xFF112233));
+      expect(colored.data.sublist(0, 4), [0x11, 0x22, 0x33, 255]);
+      final normal = await render(const ArtParams());
+      for (final p in [
+        const ArtParams(density: 1),
+        const ArtParams(brush: 1),
+        const ArtParams(spread: 1),
+        const ArtParams(seed: 99),
+        const ArtParams(color: 0),
+        const ArtParams(palette: 'باردة'),
+        const ArtParams(strength: 0.2),
+      ]) {
+        expect(difference(await render(p), normal), greaterThan(0.5));
+      }
+    });
+  });
+
+  test('الأنماط التي تحتاج الشخص ترفض العمل بدونه برسالة', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final source = await ArtSource.create(await load(photoPath), null);
+    expect(() => renderArt(source, artStyles.first, const ArtParams()),
+        throwsStateError);
+  });
+
+  testWidgets('الشاشة: تفتح الصورة وتبدل الأنماط', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> settle(Finder wanted) async {
+      for (var i = 0; i < 200 && wanted.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(wanted, findsWidgets);
+    }
+
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: ArtStudio(
+          path: photoPath,
+          previewSide: 200,
+          cutout: (_) async => File(cutoutPath).readAsBytesSync(),
+        ),
+      ),
+    ));
+    await settle(find.byKey(const ValueKey('art-preview')));
+    expect(find.byKey(const ValueKey('style-splash')), findsOneWidget);
+    expect(find.byKey(const ValueKey('slider-density')), findsOneWidget);
+    await tester.tap(find.text('رسم فني'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('style-oil')));
+    await tester.pump();
+    await settle(find.byKey(const ValueKey('art-preview')));
+    // أدوات لا تؤثر في النمط لا تظهر
+    expect(find.byKey(const ValueKey('knob-density')), findsNothing);
+    expect(find.byKey(const ValueKey('knob-brush')), findsOneWidget);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الشاشة: فشل القص يُعلن ويبقي أنماط الرسم', (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: ArtStudio(
+        path: photoPath,
+        previewSide: 120,
+        cutout: (_) async => throw Exception('لا يوجد'),
+      ),
+    ));
+    for (var i = 0;
+        i < 200 &&
+            find.byKey(const ValueKey('art-preview')).evaluate().isEmpty;
+        i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.textContaining('لم ينجح فصل الشخص'), findsOneWidget);
+    expect(find.byKey(const ValueKey('style-oil')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

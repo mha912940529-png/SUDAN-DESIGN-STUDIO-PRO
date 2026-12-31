@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'art/art_studio.dart';
 import 'background_manager.dart';
 import 'editor_engine.dart';
 import 'story/sizes.dart';
@@ -281,6 +282,22 @@ class _HomeScreenState extends State<HomeScreen> {
     final project = Project.blank('صورة', CanvasSize('صورة', w, h));
     project.layers
         .add(Layer.create('image', edited.path, w / 2, h / 2, w: w, h: h));
+    await _edit(project);
+  }
+
+  // التحويل الفني، ويمكن نقل النتيجة إلى محرر التصميم
+  Future<void> _art() async {
+    final made = await Navigator.push(
+      context,
+      MaterialPageRoute<({String path, int w, int h})>(
+          builder: (_) => const ArtStudio()),
+    );
+    if (made == null || !mounted) return;
+    const w = 600.0;
+    final h = w * made.h / made.w;
+    final project = Project.blank('صورة', CanvasSize('صورة', w, h));
+    project.layers
+        .add(Layer.create('image', made.path, w / 2, h / 2, w: w, h: h));
     await _edit(project);
   }
 
@@ -778,6 +795,13 @@ class _HomeScreenState extends State<HomeScreen> {
             1,
             item('تعديل الصور', Icons.photo_filter, 0xFFFFB020, 0xFFF26B00,
                 _fromPhoto)
+          ),
+        ]),
+        _row(u, 120, [
+          (
+            1,
+            item('التحويل الفني: رش الألوان', Icons.auto_awesome, 0xFFFF2F9A,
+                0xFF6A1FD0, _art)
           ),
         ]),
       ],
