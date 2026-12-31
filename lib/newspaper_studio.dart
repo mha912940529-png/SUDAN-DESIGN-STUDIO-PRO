@@ -4573,7 +4573,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           value: (Pal.dark
                   ? SystemUiOverlayStyle.light
                   : SystemUiOverlayStyle.dark)
-              .copyWith(systemNavigationBarColor: _ink),
+              .copyWith(
+                  systemNavigationBarColor: _ink,
+                  systemNavigationBarIconBrightness:
+                      Pal.dark ? Brightness.light : Brightness.dark),
           child: SafeArea(
           child: Column(
             children: [

@@ -93,6 +93,9 @@ tap_text "$up"; tap_text 'تم'; shot bar-2-home
 tap_text 'النصوص'; shot bar-3-section
 tap_text 'إضافة'; shot bar-4-group
 tap_text 'رجوع للفروع'; tap_text 'رجوع للأقسام'
+# المظهر الغامق حسب الهاتف
+adb shell cmd uimode night yes; sleep 3; shot bar-5-dark
+adb shell cmd uimode night no; sleep 3
 alive "أدوات العنصر"
 
 # التصدير: الشاشة ثم WEBP وJPG بالمشاركة (يختبر الترميز على أندرويد)
