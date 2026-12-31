@@ -167,8 +167,8 @@ List<ArtLayer> africanLayers(int firstId) => [
           shape: 'africa',
           fill: 'sunset',
           x: 0.5,
-          y: 0.45,
-          size: 0.92),
+          y: 0.47,
+          size: 0.86),
       ArtLayer(
           id: firstId + 1, shape: 'acacia', x: 0.23, y: 0.3, size: 0.3),
       ArtLayer(
@@ -231,6 +231,23 @@ void _silhouette(Canvas c, ArtLayer l, Rect box, Color color) {
   }
 }
 
+void _outline(Canvas c, ArtLayer l, Rect box, Color color) {
+  final outline = _outlines[l.shape]!;
+  c.save();
+  c.translate(box.left, box.top);
+  c.scale(box.width / outline.$1, box.height / outline.$2);
+  for (final d in outline.$3) {
+    c.drawPath(
+        parsePath(d),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = outline.$1 * 0.012);
+  }
+  c.restore();
+}
+
 void _fill(Canvas c, ArtLayer l, Rect box) {
   c.save();
   c.translate(box.left, box.top);
@@ -284,6 +301,8 @@ void paintLayer(Canvas c, Size size, ArtLayer l) {
     _fill(c, l, box);
     c.restore();
   }
+  // حد فاتح يوضح شكل القارة فوق الخلفية الدافئة
+  if (l.shape == 'africa') _outline(c, l, box, const Color(0xFFFFF1D6));
   if (l.fade) {
     // المشهد الكامل يبقي الوجه ظاهراً ويملأ الأسفل
     final from = l.shape == 'full' ? 0.5 : 0.0;
