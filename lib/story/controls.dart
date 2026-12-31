@@ -3,13 +3,18 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../color_studio.dart';
+import '../settings/store.dart';
 import '../tools_data.dart';
 
 // قطع لوحات التحكم المدمجة أسفل المحرر
 
-const panelColor = Color(0xFF151A22);
-const tileColor = Color(0xFF1D2540);
+// ألوان اللوحات تتبع المظهر: تلقائي أو فاتح أو غامق
+Color get panelColor => Pal.surface;
+Color get tileColor => Pal.soft;
 const activeColor = Color(0xFF1E6BFF);
+Color get chromeFg => Color(Pal.dark ? 0xFFFFFFFF : 0xFF0B1F5C);
+Color get chromeMuted => chromeFg.withOpacity(0.7);
+Color get chromeAccent => Color(Pal.dark ? 0xFF8FB8FF : 0xFF0F52D9);
 
 // لوحة بعنوان وسهم رجوع، تبقى صغيرة حتى يظل التصميم ظاهراً
 class PanelShell extends StatelessWidget {
@@ -39,12 +44,11 @@ class PanelShell extends StatelessWidget {
                   tooltip: 'رجوع',
                   padding: EdgeInsets.zero,
                   onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back,
-                      color: Color(0xFF8FB8FF), size: 22),
+                  icon: Icon(Icons.arrow_back, color: chromeAccent, size: 22),
                 ),
                 Text(title,
-                    style: const TextStyle(
-                        color: Colors.white,
+                    style: TextStyle(
+                        color: chromeFg,
                         fontWeight: FontWeight.w800,
                         fontSize: 13)),
               ]),
@@ -77,7 +81,7 @@ class PickTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(3),
         child: Material(
-          color: on ? activeColor : tileColor,
+          color: on ? activeColor.withOpacity(0.18) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -96,14 +100,15 @@ class PickTile extends StatelessWidget {
                   if (icon != null)
                     Icon(icon,
                         size: 20,
-                        color: on ? Colors.white : const Color(0xFF8FB8FF)),
+                        color: on ? chromeAccent : chromeFg),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Text(label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 10)),
+                        style: TextStyle(
+                            color: on ? chromeAccent : chromeFg,
+                            fontSize: 10)),
                   ),
                 ],
               ),
@@ -155,7 +160,7 @@ class ValueBar extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             child: Icon(i,
                 size: 22,
-                color: const Color(0xFF8FB8FF),
+                color: chromeAccent,
                 semanticLabel: '$label $tip'),
           ),
         );
@@ -163,13 +168,13 @@ class ValueBar extends StatelessWidget {
       height: 36,
       child: Row(children: [
         const SizedBox(width: 10),
-        Icon(icon, size: 17, color: Colors.white70),
+        Icon(icon, size: 17, color: chromeMuted),
         const SizedBox(width: 6),
         SizedBox(
             width: 52,
             child: Text(label,
                 maxLines: 1,
-                style: const TextStyle(color: Colors.white, fontSize: 11))),
+                style: TextStyle(color: chromeFg, fontSize: 11))),
         button(Icons.remove_circle_outline, 'أقل', -by),
         Expanded(
           child: SliderTheme(
@@ -186,7 +191,7 @@ class ValueBar extends StatelessWidget {
           child: Text(show ?? '${v.round()}',
               textAlign: TextAlign.center,
               textDirection: TextDirection.ltr,
-              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              style: TextStyle(color: chromeMuted, fontSize: 11)),
         ),
       ]),
     );
@@ -219,7 +224,7 @@ class Swatches extends StatelessWidget {
                     color: Color(c),
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: c == current ? Colors.amber : Colors.white38,
+                        color: c == current ? Colors.amber : chromeFg.withOpacity(0.38),
                         width: c == current ? 3 : 1),
                   ),
                 ),
@@ -264,7 +269,7 @@ class _ColorPanelState extends State<ColorPanel> {
           SizedBox(
               width: 46,
               child: Text(label,
-                  style: const TextStyle(color: Colors.white, fontSize: 11))),
+                  style: TextStyle(color: chromeFg, fontSize: 11))),
           Expanded(
             child: Stack(alignment: Alignment.center, children: [
               Container(
@@ -336,7 +341,7 @@ class _ColorPanelState extends State<ColorPanel> {
             margin: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white54),
+              border: Border.all(color: chromeFg.withOpacity(0.5)),
               gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
@@ -345,7 +350,7 @@ class _ColorPanelState extends State<ColorPanel> {
           ),
           if (name != null)
             Text(name,
-                style: const TextStyle(color: Colors.white70, fontSize: 9)),
+                style: TextStyle(color: chromeMuted, fontSize: 9)),
         ]),
       );
 
@@ -358,8 +363,7 @@ class _ColorPanelState extends State<ColorPanel> {
         const SizedBox(height: 4),
         Row(children: [
           const SizedBox(width: 10),
-          const Text('مزيجك',
-              style: TextStyle(color: Colors.white, fontSize: 11)),
+          Text('مزيجك', style: TextStyle(color: chromeFg, fontSize: 11)),
           for (var i = 0; i < 2; i++)
             Container(
               decoration: BoxDecoration(
@@ -376,7 +380,7 @@ class _ColorPanelState extends State<ColorPanel> {
           IconButton(
               tooltip: 'بدون ألوان مركبة',
               onPressed: () => widget.onBlend!(null),
-              icon: const Icon(Icons.format_color_reset, color: Colors.white)),
+              icon: Icon(Icons.format_color_reset, color: chromeFg)),
         ]),
         Swatches(onPick: (c) => setState(() => _own[_slot] = c)),
       ]);
@@ -402,8 +406,9 @@ class _ColorPanelState extends State<ColorPanel> {
                     color: _tab == i ? activeColor : tileColor,
                     borderRadius: BorderRadius.circular(14)),
                 child: Text(t,
-                    style:
-                        const TextStyle(color: Colors.white, fontSize: 11)),
+                    style: TextStyle(
+                        color: _tab == i ? Colors.white : chromeFg,
+                        fontSize: 11)),
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -33,6 +34,7 @@ import 'project_storage.dart';
 import 'shapes.dart';
 import 'tool_bar.dart';
 import 'tools_data.dart';
+import 'settings/store.dart';
 import 'settings/theme.dart';
 
 class Layer {
@@ -1505,7 +1507,7 @@ class _EditorScreenState extends State<EditorScreen> {
                           style: FontManager.style(
                               s.font,
                               TextStyle(
-                                  color: Colors.white,
+                                  color: chromeFg,
                                   fontSize: 15,
                                   fontWeight: FontWeight.values[w ~/ 100 - 1])))),
               ]),
@@ -1531,9 +1533,9 @@ class _EditorScreenState extends State<EditorScreen> {
             return _bar(s, 'radius', Icons.rounded_corner, 'استدارة', 0, 1,
                 other: 0, show: (v) => '${(v * 100).round()}%');
           }
-          return const Center(
+          return Center(
               child: Text('هذا العنصر ليس له سمك',
-                  style: TextStyle(color: Colors.white54)));
+                  style: TextStyle(color: chromeMuted)));
         case 'الشفافية':
           return ListView(padding: EdgeInsets.zero, children: [
             _bar(s, 'opacity', Icons.opacity, 'الظهور', 0.05, 1,
@@ -1751,7 +1753,7 @@ class _EditorScreenState extends State<EditorScreen> {
               key: ValueKey('effect-${e.key}'),
               label: e.value,
               preview: e.key == 'wrap'
-                  ? const Icon(Icons.wrap_text, color: Colors.white)
+                  ? Icon(Icons.wrap_text, color: chromeFg)
                   : preview(e.key),
               on: s.flag(e.key),
               width: 66,
@@ -1759,7 +1761,7 @@ class _EditorScreenState extends State<EditorScreen> {
               onTap: () => toggle(e.key)),
         PickTile(
             label: 'ظل',
-            preview: const Icon(Icons.blur_on, color: Colors.white),
+            preview: Icon(Icons.blur_on, color: chromeFg),
             on: s.flag('shadowOn'),
             width: 60,
             height: 62,
@@ -1986,7 +1988,7 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _action(IconData icon, String label, VoidCallback? onTap) {
-    final color = onTap == null ? Colors.white30 : Colors.white;
+    final color = onTap == null ? chromeFg.withOpacity(0.3) : chromeFg;
     return InkWell(
       onTap: onTap,
       child: SizedBox(
@@ -2033,10 +2035,13 @@ class _EditorScreenState extends State<EditorScreen> {
         navigator.pop();
       },
       child: Theme(
-        data: appTheme(Brightness.dark).copyWith(
-            scaffoldBackgroundColor: const Color(0xFF0E1116),
-            appBarTheme:
-                const AppBarTheme(backgroundColor: Color(0xFF151A22))),
+        data: appTheme(Pal.dark ? Brightness.dark : Brightness.light).copyWith(
+            appBarTheme: AppBarTheme(
+                backgroundColor: Colors.transparent,
+                foregroundColor: chromeFg,
+                systemOverlayStyle: Pal.dark
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)),
         child: Scaffold(
         appBar: AppBar(
           actions: [

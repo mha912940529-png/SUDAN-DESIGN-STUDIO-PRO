@@ -16,6 +16,8 @@ import 'contour.dart';
 import 'photo_ops.dart';
 import 'photo_render.dart';
 import 'project_storage.dart';
+import 'settings/store.dart';
+import 'settings/theme.dart';
 import 'shapes.dart';
 import 'smart_cutout.dart';
 import 'tools_data.dart';
@@ -68,8 +70,9 @@ Future<Pixels> cutPixels(Pixels p, Rect crop, String shape) async {
 
 typedef _Step = ({Pixels base, Recipe recipe});
 
-const _gold = Color(0xFFFFC53D);
-const _card = Color(0xFF1B2233);
+// ألوان الاستوديو تتبع المظهر الفاتح أو الغامق
+Color get _gold => Color(Pal.dark ? 0xFFFFC53D : 0xFF0F52D9);
+Color get _fg => Color(Pal.dark ? 0xFFFFFFFF : 0xFF0B1F5C);
 
 const _categories = <(String, String, IconData)>[
   ('crop', 'القص', Icons.crop),
@@ -613,7 +616,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
               child: Text(text ?? '${value.round()}',
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: _gold))),
+                  style: TextStyle(fontSize: 12, color: _gold))),
         ],
       );
 
@@ -644,14 +647,13 @@ class _PhotoStudioState extends State<PhotoStudio> {
         child: Container(
           width: 72,
           decoration: BoxDecoration(
-              color: _card,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                   color: active ? _gold : Colors.transparent, width: 1.5)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: active ? _gold : Colors.white),
+              Icon(icon, size: 22, color: active ? _gold : _fg),
               const SizedBox(height: 2),
               FittedBox(
                   fit: BoxFit.scaleDown,
@@ -681,7 +683,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
             onTap: () => onPick(c),
             child: CircleAvatar(
               radius: 16,
-              backgroundColor: selected == c ? _gold : Colors.white24,
+              backgroundColor: selected == c ? _gold : Pal.line,
               child: CircleAvatar(radius: 13, backgroundColor: Color(c)),
             ),
           ),
@@ -938,7 +940,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
                   width: 62,
                   height: 62,
                   decoration: BoxDecoration(
-                    color: _card,
+                    color: Pal.soft,
                     border: Border.all(
                         color: _recipe.filter == id
                             ? _gold
@@ -973,8 +975,8 @@ class _PhotoStudioState extends State<PhotoStudio> {
           _refresh();
         }, onStart: _remember)
       else
-        const Text('اضغط مطولاً على فلتر لإضافته للمفضلة',
-            style: TextStyle(fontSize: 11, color: Colors.white54)),
+        Text('اضغط مطولاً على فلتر لإضافته للمفضلة',
+            style: TextStyle(fontSize: 11, color: Pal.muted)),
     ];
   }
 
@@ -1020,8 +1022,8 @@ class _PhotoStudioState extends State<PhotoStudio> {
         }, onStart: _remember),
       ],
       if (active.isNotEmpty) ...[
-        const Text('المؤثرات المطبقة بالترتيب',
-            style: TextStyle(fontSize: 11, color: Colors.white54)),
+        Text('المؤثرات المطبقة بالترتيب',
+            style: TextStyle(fontSize: 11, color: Pal.muted)),
         for (var i = 0; i < active.length; i++)
           Row(
             children: [
@@ -1030,7 +1032,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
                   onTap: () => setState(() => _effect = active[i].$1),
                   child: Text('${i + 1}. ${effects[active[i].$1]}',
                       style: TextStyle(
-                          color: i == index ? _gold : Colors.white)),
+                          color: i == index ? _gold : _fg)),
                 ),
               ),
               IconButton(
@@ -1208,13 +1210,13 @@ class _PhotoStudioState extends State<PhotoStudio> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(c.$3,
-                      size: 22, color: _cat == c.$1 ? _gold : Colors.white),
+                      size: 22, color: _cat == c.$1 ? _gold : _fg),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(c.$2,
                         style: TextStyle(
                             fontSize: 10,
-                            color: _cat == c.$1 ? _gold : Colors.white70)),
+                            color: _cat == c.$1 ? _gold : _fg)),
                   ),
                 ],
               ),
@@ -1222,7 +1224,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
           ),
         );
     return Container(
-      color: const Color(0xFF11161F),
+      color: Pal.surface.withOpacity(0.85),
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: Column(
         children: [
@@ -1259,13 +1261,9 @@ class _PhotoStudioState extends State<PhotoStudio> {
         if (!popped) _leave();
       },
       child: Theme(
-        data: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF1E6BFF), brightness: Brightness.dark),
-          useMaterial3: true,
-        ),
+        data: appTheme(Pal.dark ? Brightness.dark : Brightness.light,
+            seed: const Color(0xFF1E6BFF)),
         child: Scaffold(
-          backgroundColor: const Color(0xFF0B0F16),
           body: SafeArea(
             child: Column(
               children: [
@@ -1294,7 +1292,7 @@ class _PhotoStudioState extends State<PhotoStudio> {
                         padding: const EdgeInsets.all(8),
                         child: Text('قبل',
                             style: TextStyle(
-                                color: _compare ? _gold : Colors.white)),
+                                color: _compare ? _gold : _fg)),
                       ),
                     ),
                     _action(Icons.share, 'مشاركة', ready ? _share : null),

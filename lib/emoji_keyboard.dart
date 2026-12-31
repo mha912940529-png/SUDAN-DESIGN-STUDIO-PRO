@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'settings/store.dart';
+
 // كل عنصر: الإيموجي ثم كلمات البحث، مفصولة بـ ;
 const _data = <String, String>{
   'وجوه': '😀 ابتسامه فرح;😃 سعيد;😄 ضحك;😁 ابتسامه عريضه;😆 ضحك;😅 عرق احراج;'
@@ -81,7 +83,7 @@ int get emojiCount => _data.values.fold(0, (n, v) => n + v.split(';').length);
 Future<String?> pickEmoji(BuildContext context) => showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF151A22),
+      backgroundColor: Pal.surface,
       builder: (_) => const EmojiKeyboard(),
     );
 
@@ -150,7 +152,7 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
           margin: const EdgeInsets.symmetric(horizontal: 2),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-              color: on ? const Color(0xFF1E6BFF) : const Color(0xFF1D2540),
+              color: on ? const Color(0xFF1E6BFF) : Colors.transparent,
               borderRadius: BorderRadius.circular(12)),
           child: Text(icon, style: const TextStyle(fontSize: 20)),
         ),
@@ -173,18 +175,18 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
                 IconButton(
                     tooltip: 'رجوع',
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white)),
+                    icon: Icon(Icons.arrow_back, color: Pal.text)),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(0, 8, 10, 6),
                     child: TextField(
                       onChanged: (v) => setState(() => _query = v),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search, color: Colors.white54),
+                      style: TextStyle(color: Pal.text),
+                      decoration: InputDecoration(
+                        prefixIcon: Icon(Icons.search, color: Pal.muted),
                         hintText: 'ابحث: قلب، مطعم، السودان...',
-                        hintStyle: TextStyle(color: Colors.white38),
-                        border: OutlineInputBorder(),
+                        hintStyle: TextStyle(color: Pal.muted),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -209,8 +211,7 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
                     _query.isEmpty
                         ? '$_category • ${list.length}'
                         : 'نتائج البحث • ${list.length}',
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 12)),
+                    style: TextStyle(color: Pal.muted, fontSize: 12)),
               ),
               Expanded(
                 child: list.isEmpty
@@ -219,7 +220,7 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
                             _query.isEmpty
                                 ? 'ما تستخدمه يظهر هنا'
                                 : 'لا توجد نتائج',
-                            style: const TextStyle(color: Colors.white54)))
+                            style: TextStyle(color: Pal.muted)))
                     : GridView.count(
                         crossAxisCount: 6,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -228,7 +229,7 @@ class _EmojiKeyboardState extends State<EmojiKeyboard> {
                         children: [
                           for (final e in list)
                             Material(
-                              color: const Color(0xFF1D2540),
+                              color: Pal.soft,
                               borderRadius: BorderRadius.circular(12),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(12),

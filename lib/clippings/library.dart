@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../background_manager.dart';
 import '../photo_studio.dart';
+import '../settings/store.dart';
 import '../shapes.dart';
 import '../story/controls.dart';
 import '../element_library.dart';
@@ -78,7 +79,8 @@ class _ClippingsLibraryState extends State<ClippingsLibrary> {
                   label: list[i].name,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF8D93A6),
+                      // لون متوسط حتى تظهر القصاصة البيضاء
+                  color: Color(Pal.dark ? 0xFF24262B : 0xFFE3E5EE),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.all(6),
@@ -589,7 +591,8 @@ class _ClippingEditorState extends State<ClippingEditor> {
               Expanded(
                 flex: 5,
                 child: Container(
-                  color: const Color(0xFF8D93A6),
+                  // لون متوسط حتى تظهر القصاصة البيضاء
+                  color: Color(Pal.dark ? 0xFF24262B : 0xFFE3E5EE),
                   padding: const EdgeInsets.all(8),
                   alignment: Alignment.center,
                   child: Opacity(
@@ -602,7 +605,8 @@ class _ClippingEditorState extends State<ClippingEditor> {
                 flex: 5,
                 child: Theme(
                   data: ThemeData(
-                      brightness: Brightness.dark,
+                      brightness:
+                          Pal.dark ? Brightness.dark : Brightness.light,
                       colorSchemeSeed: activeColor),
                   child: Material(
                     color: panelColor,

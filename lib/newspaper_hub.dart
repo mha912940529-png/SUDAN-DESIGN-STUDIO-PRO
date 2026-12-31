@@ -21,7 +21,6 @@ export 'template_gallery.dart' show PaperGallery;
 
 const _blue = Color(0xFF0F52D9);
 Color get _navy => Pal.navy;
-Color get _bg => Pal.page;
 const _docs = 'paper_doc_';
 const _times = 'paper_time_';
 
@@ -264,9 +263,6 @@ class _NewspaperHubState extends State<NewspaperHub> {
     final projects = _projects;
     return _light(Builder(
       builder: (context) => Scaffold(
-        backgroundColor: AppSettings.instance.background == 'default'
-          ? _bg
-          : Colors.transparent,
         appBar: AppBar(
           title: const Text('الصحيفة والمجلات'),
           backgroundColor: Pal.surface,
@@ -462,9 +458,6 @@ class _IssueFormState extends State<IssueForm> {
   Widget build(BuildContext context) {
     final kind = widget.magazine ? 'المجلة' : 'الصحيفة';
     return _light(Scaffold(
-      backgroundColor: AppSettings.instance.background == 'default'
-          ? _bg
-          : Colors.transparent,
       appBar: AppBar(title: Text('بيانات $kind')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(12),

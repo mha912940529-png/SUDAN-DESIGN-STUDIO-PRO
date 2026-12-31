@@ -1138,9 +1138,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppSettings.instance.background == 'default'
-          ? Pal.homePage
-          : Colors.transparent,
       body: SafeArea(
         top: _tab != 0,
         bottom: false,

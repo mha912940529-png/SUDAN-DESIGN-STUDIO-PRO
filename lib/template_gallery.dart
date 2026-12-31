@@ -18,7 +18,6 @@ import 'settings/theme.dart';
 
 const _blue = Color(0xFF0F52D9);
 Color get _navy => Pal.navy;
-Color get _bg => Pal.page;
 const _night = Color(0xFF0D1220);
 const _own = 'paper_tpl_';
 const _allCategories = 'كل الأقسام';
@@ -578,13 +577,7 @@ class _PaperGalleryState extends State<PaperGallery> {
     return Theme(
       data: appTheme(Pal.dark ? Brightness.dark : Brightness.light, seed: _blue),
       child: Scaffold(
-        backgroundColor: AppSettings.instance.background == 'default'
-          ? _bg
-          : Colors.transparent,
         appBar: AppBar(
-          backgroundColor: AppSettings.instance.background == 'default'
-          ? _bg
-          : Colors.transparent,
           foregroundColor: _navy,
           title: Text('قوالب الصحف والمجلات (${all.length})',
               style: const TextStyle(fontSize: 16)),

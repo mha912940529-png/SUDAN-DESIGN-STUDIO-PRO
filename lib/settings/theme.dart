@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../font_manager.dart';
 import 'store.dart';
@@ -11,9 +12,6 @@ ThemeData appTheme(Brightness brightness,
     {Color seed = const Color(0xFF6C5CE7), ColorScheme? scheme}) {
   final s = AppSettings.instance;
   final dark = brightness == Brightness.dark;
-  final solid = Color(dark ? 0xFF111317 : 0xFFFFFFFF);
-  // الخلفية المختارة تُرسم تحت كل صفحة، فتصبح الصفحة شفافة
-  final custom = s.background != 'default';
   final base = ThemeData(
     brightness: brightness,
     colorScheme: scheme ??
@@ -30,9 +28,15 @@ ThemeData appTheme(Brightness brightness,
       color: dark ? const Color(0xFFE6E6EA) : const Color(0xFF303036));
   const noFeedback = ButtonStyle(enableFeedback: false);
   return base.copyWith(
-    scaffoldBackgroundColor: custom ? Colors.transparent : solid,
+    // الخلفية تُرسم تحت كل صفحة، فتكون الصفحة شفافة
+    scaffoldBackgroundColor: Colors.transparent,
     appBarTheme: AppBarTheme(
-        backgroundColor: custom ? Colors.transparent : solid,
+        backgroundColor: Colors.transparent,
+        // الشريط شفاف فلا يستنتج النظام لون أيقونات الحالة منه
+        systemOverlayStyle: (dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent),
         iconTheme: icons,
         scrolledUnderElevation: 0),
     iconTheme: icons,
@@ -96,8 +100,8 @@ class AppBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppSettings.instance;
-    if (s.background == 'default') return child;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (s.background == 'default') return SoftBackground(child: child);
     return ColoredBox(
       color: base(s.background, dark),
       child: Stack(
@@ -122,6 +126,57 @@ class AppBackground extends StatelessWidget {
       ),
     );
   }
+}
+
+// خلفية الأقسام: أبيض فيه تدرج ألوان يكاد لا يُرى، وفي الليلي كحلي هادئ
+class SoftBackground extends StatelessWidget {
+  const SoftBackground({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return CustomPaint(painter: SoftBackdrop(dark), child: child);
+  }
+}
+
+class SoftBackdrop extends CustomPainter {
+  const SoftBackdrop(this.dark);
+  final bool dark;
+
+  static Color base(bool dark) => Color(dark ? 0xFF101218 : 0xFFFDFDFE);
+
+  // لكل بقعة: المركز بنسب من الشاشة، ونصف القطر من أطول ضلع، واللون
+  static const _light = [
+    (0.95, 0.0, 0.65, Color(0x1A6C9CFF)),
+    (0.0, 0.4, 0.55, Color(0x12FF8FB8)),
+    (0.9, 0.75, 0.55, Color(0x10FFC56B)),
+    (0.1, 1.0, 0.55, Color(0x1256D6B0)),
+  ];
+  static const _night = [
+    (0.95, 0.0, 0.65, Color(0x163D6BD6)),
+    (0.0, 0.55, 0.55, Color(0x107A52C7)),
+    (0.8, 1.0, 0.55, Color(0x0C2E9C93)),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = base(dark));
+    for (final (x, y, r, color) in dark ? _night : _light) {
+      final circle = Rect.fromCircle(
+          center: Offset(size.width * x, size.height * y),
+          radius: size.longestSide * r);
+      canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = RadialGradient(
+                colors: [color, color.withAlpha(0)]).createShader(circle));
+    }
+  }
+
+  @override
+  bool shouldRepaint(SoftBackdrop old) => old.dark != dark;
 }
 
 // خلفيات بسيطة مرسومة بالأبيض والأسود

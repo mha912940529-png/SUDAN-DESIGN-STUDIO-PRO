@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'settings/store.dart';
 
-const _tile = Color(0xFF1D2540);
-const _active = Color(0xFF1E6BFF);
-const _accent = Color(0xFF8FB8FF);
+Color get _fg => Color(Pal.dark ? 0xFFFFFFFF : 0xFF0B1F5C);
+Color get _accent => Color(Pal.dark ? 0xFF8FB8FF : 0xFF0F52D9);
 
 class ToolItem {
   const ToolItem(this.icon, this.label, this.onTap, {this.active = false});
@@ -14,7 +13,7 @@ class ToolItem {
   final bool active;
 }
 
-// مربع أداة موحد الشكل في كل الأقسام
+// أيقونة باسمها بلا صندوق، بشكل موحد في كل الأقسام
 class ToolTile extends StatelessWidget {
   const ToolTile(this.item, {super.key});
   final ToolItem item;
@@ -22,66 +21,74 @@ class ToolTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final off = item.onTap == null;
-    final color = off
-        ? Colors.white30
-        : item.active
-            ? Colors.white
-            : _accent;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Material(
-        color: item.active ? _active : _tile,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: item.onTap,
-          child: SizedBox(
-            width: 72,
-            height: 62,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(item.icon,
-                    size: 22 * AppSettings.instance.iconScale, color: color),
-                const SizedBox(height: 3),
-                Flexible(
-                  child: Text(item.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 10,
-                          height: 1.2,
-                          color: off ? Colors.white30 : Colors.white)),
-                ),
-              ],
-            ),
-          ),
+    final color = off ? _fg.withOpacity(0.3) : _accent;
+    return InkResponse(
+      onTap: item.onTap,
+      radius: 34,
+      child: SizedBox(
+        height: 56,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(item.icon,
+                size: 24 * AppSettings.instance.iconScale, color: color),
+            const SizedBox(height: 2),
+            Text(item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 11,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: off
+                        ? _fg.withOpacity(0.3)
+                        : item.active
+                            ? _accent
+                            : _fg)),
+          ],
         ),
       ),
     );
   }
 }
 
+// صفّان من الأيقونات، خمس في عرض الشاشة وما زاد يُسحب أفقياً
 class ToolRow extends StatelessWidget {
   const ToolRow(this.items, {super.key});
   final List<ToolItem> items;
 
   @override
   Widget build(BuildContext context) {
+    final per = items.length <= 5 ? 5 : (items.length / 2).ceil().clamp(5, 99);
     return SizedBox(
-      height: 62,
-      child: Center(
-        child: ListView(
-          shrinkWrap: true,
-          scrollDirection: Axis.horizontal,
-          children: [for (final item in items) ToolTile(item)],
-        ),
-      ),
+      height: 112,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final cell = constraints.maxWidth / 5;
+        Widget row(Iterable<ToolItem> members) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final item in members)
+                  SizedBox(width: cell, child: ToolTile(item)),
+              ],
+            );
+        return Center(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                row(items.take(per)),
+                if (items.length > per) row(items.skip(per)),
+              ],
+            ),
+          ),
+        );
+      }),
     );
   }
 }
-
 // أدوات مقسمة إلى أقسام: أزرار الأقسام فوق وأدوات القسم تحتها
 class GroupedToolBar extends StatefulWidget {
   const GroupedToolBar(this.groups, {super.key});
@@ -97,7 +104,7 @@ class _GroupedToolBarState extends State<GroupedToolBar> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFF151A22),
+      color: Pal.surface,
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -112,15 +119,23 @@ class _GroupedToolBarState extends State<GroupedToolBar> {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       decoration: BoxDecoration(
-                        color: name == _group ? _active : null,
-                        borderRadius: BorderRadius.circular(16),
+                        border: Border(
+                            bottom: BorderSide(
+                                width: 2,
+                                color: name == _group
+                                    ? _accent
+                                    : Colors.transparent)),
                       ),
                       child: Text(name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 12, color: Colors.white)),
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: name == _group
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: name == _group ? _accent : _fg)),
                     ),
                   ),
                 ),

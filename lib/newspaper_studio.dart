@@ -77,7 +77,6 @@ class NewspaperStudio extends StatefulWidget {
 // ألوان واجهة الاستوديو تتبع المظهر: تلقائي أو فاتح أو غامق
 Color get _ink => Color(Pal.dark ? 0xFF111214 : 0xFFFFFFFF);
 Color get _night => Color(Pal.dark ? 0xFF1C1E22 : 0xFFE3E9F6);
-Color get _desk => Color(Pal.dark ? 0xFF24262B : 0xFFE9EDF6);
 Color get _fg => Color(Pal.dark ? 0xFFFFFFFF : 0xFF0B1F5C);
 Color get _accent => Color(Pal.dark ? 0xFF4D8DFF : 0xFF0F52D9);
 
@@ -4566,7 +4565,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         }
       },
       child: Scaffold(
-        backgroundColor: _ink,
         resizeToAvoidBottomInset: false,
         body: AnnotatedRegion<SystemUiOverlayStyle>(
           value: (Pal.dark
@@ -4587,7 +4585,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                   children: [
                     Expanded(
                       child: ColoredBox(
-                        color: _desk,
+                        // الخلفية الهادئة حول الصفحة
+                        color: Colors.transparent,
                         child: Stack(children: [
                           Positioned.fill(child: canvas),
                           // أزرار العرض عائمة أسفل مساحة العمل

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'newspaper_model.dart';
+import 'settings/store.dart';
 
 // مكتبة علامات الاقتباس: ستة أقسام، في كل قسم عشرون تصميماً.
 // العلامة مرسومة داخل التطبيق بخلفية شفافة، ويتغير لونها وحجمها ومسافاتها.
@@ -704,11 +705,9 @@ class _QuoteLibraryState extends State<QuoteLibrary> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF1F5FD),
         appBar: AppBar(
           title: Text('مكتبة علامات الاقتباس (${quoteDesigns.length})'),
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF0B2A6F),
+          foregroundColor: Pal.navy,
         ),
         body: Column(
           children: [
@@ -755,7 +754,7 @@ class _QuoteLibraryState extends State<QuoteLibrary> {
                       // الأبيض يحتاج خلفية داكنة ليظهر
                       color: _color == 0xFFFFFFFF
                           ? const Color(0xFF33384A)
-                          : Colors.white,
+                          : Color(Pal.dark ? 0xFFF1F1F4 : 0xFFFFFFFF),
                       borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
