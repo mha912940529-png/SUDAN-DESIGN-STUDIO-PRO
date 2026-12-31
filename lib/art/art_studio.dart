@@ -618,18 +618,29 @@ class _ArtStudioState extends State<ArtStudio> {
                         active: s.id == _style.id,
                         enabled: !s.subject || _source!.cutout != null),
               ], key: ValueKey('styles-$_group')),
-              _row([
-                for (final g in artGroups)
-                  TextButton(
-                    onPressed: () => setState(() => _group = g),
-                    child: Text(g,
-                        style: TextStyle(
-                            color: g == _group ? _accent : _ink,
-                            fontWeight: g == _group
-                                ? FontWeight.w800
-                                : FontWeight.w500)),
-                  ),
-              ], height: 44),
+              // المجموعات الأربع ظاهرة دائماً مهما ضاقت الشاشة
+              SizedBox(
+                height: 44,
+                child: Row(children: [
+                  for (final g in artGroups)
+                    Expanded(
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4)),
+                        onPressed: () => setState(() => _group = g),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(g,
+                              style: TextStyle(
+                                  color: g == _group ? _accent : _ink,
+                                  fontWeight: g == _group
+                                      ? FontWeight.w800
+                                      : FontWeight.w500)),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
             ]),
           if (busy)
             Positioned.fill(
