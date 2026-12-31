@@ -92,15 +92,7 @@ Future<void> key(WidgetTester tester, String k) async {
 // يمرر شريط الأدوات حتى يظهر الزر
 Future<void> dock(WidgetTester tester, String tool) async {
   final item = find.byKey(ValueKey('tool-$tool'));
-  if (item.evaluate().isEmpty) {
-    final up = find.byTooltip('رجوع لأدوات العنصر');
-    if (up.evaluate().isNotEmpty) await pressOn(tester, up);
-    for (final g in ['shape', 'look', 'place']) {
-      await pressOn(tester, find.byKey(ValueKey('dgroup-$g')));
-      if (item.evaluate().isNotEmpty) break;
-      await pressOn(tester, up);
-    }
-  }
+  await revealElementTool(tester, item);
   await tap(tester, item);
 }
 

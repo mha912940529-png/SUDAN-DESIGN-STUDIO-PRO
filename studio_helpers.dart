@@ -28,3 +28,15 @@ Future<void> revealTool(WidgetTester tester, Finder item) async {
     }
   }
 }
+
+// أدوات العنصر المحدد داخل فروعها
+Future<void> revealElementTool(WidgetTester tester, Finder item) async {
+  if (item.evaluate().isNotEmpty) return;
+  final up = find.byTooltip('رجوع لأدوات العنصر');
+  if (up.evaluate().isNotEmpty) await pressOn(tester, up);
+  for (final g in ['shape', 'look', 'place']) {
+    await pressOn(tester, find.byKey(ValueKey('dgroup-$g')));
+    if (item.evaluate().isNotEmpty) return;
+    await pressOn(tester, up);
+  }
+}

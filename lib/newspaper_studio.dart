@@ -3005,18 +3005,24 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   // زر في الشريط العلوي: أيقونة تحتها اسم صغير
   Widget _action(IconData icon, String label, VoidCallback? onTap) {
     final color = onTap == null ? Colors.white30 : Colors.white;
+    // يضيق الزر في الشاشات الصغيرة حتى يتسع الشريط كله
+    final width =
+        ((MediaQuery.of(context).size.width - 112) / 6).clamp(32.0, 44.0);
     return InkResponse(
       onTap: onTap,
       radius: 26,
       child: SizedBox(
-        width: 44,
+        width: width,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, size: 21, color: color, textDirection: TextDirection.ltr),
-            Text(label,
-                maxLines: 1,
-                style: TextStyle(fontSize: 9, height: 1.3, color: color)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 9, height: 1.3, color: color)),
+            ),
           ],
         ),
       ),
@@ -3045,7 +3051,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               () => _output('preview')),
           _action(Icons.save_outlined, 'حفظ', _save),
           const SizedBox(width: 4),
-          Material(
+          SizedBox(
+            width: 92,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Material(
             color: _blue,
             borderRadius: BorderRadius.circular(18),
             child: InkWell(
@@ -3064,6 +3074,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                           color: Colors.white)),
                 ]),
               ),
+            ),
+          ),
             ),
           ),
         ],

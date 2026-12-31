@@ -31,6 +31,7 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 
 Future<void> key(WidgetTester tester, String k) async {
   final item = find.byKey(ValueKey(k));
+  if (k.startsWith('tool-')) await revealElementTool(tester, item);
   // اللوحة صغيرة وثابتة: ما لم يظهر يُمرر إليه
   final built = find.byKey(ValueKey(k), skipOffstage: false);
   if (item.evaluate().isEmpty && built.evaluate().isNotEmpty) {

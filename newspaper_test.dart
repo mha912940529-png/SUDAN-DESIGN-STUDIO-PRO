@@ -1252,7 +1252,7 @@ void main() {
     await open(tester, const Size(360, 700));
     await addText(tester, 'خبر');
     await tool(tester, 'الترتيب', 'محاذاة');
-    await tester.tap(find.text('أعلى'));
+    await pressOn(tester, find.text('أعلى'));
     await tester.pumpAndSettle();
     expect(await draft(), contains('"y":24'));
     await pressOn(tester, find.byTooltip('رجوع للأقسام'));
