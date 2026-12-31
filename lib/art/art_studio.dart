@@ -508,6 +508,9 @@ class _ArtStudioState extends State<ArtStudio> {
                 key: const ValueKey('layer-fill')),
           _item(Icons.flip_to_back, artPlaces[l.place]!, () => _choosePlace(l),
               key: const ValueKey('layer-place')),
+          _item(Icons.delete_outline, 'حذف',
+              () => _setLayers([..._layers]..removeWhere((x) => x.id == l.id)),
+              key: const ValueKey('layer-delete')),
           _item(Icons.blur_on, 'دمج: ${artBlends[l.blend]!.$1}',
               () => _chooseBlend(l)),
           _item(Icons.gradient, 'تلاشي', () => _edit(l.copyWith(fade: !l.fade)),
@@ -521,9 +524,6 @@ class _ArtStudioState extends State<ArtStudio> {
               'نسخ',
               () => _add(l.copyWith(
                   x: min(1, l.x + 0.08), y: min(1, l.y + 0.05)))),
-          _item(Icons.delete_outline, 'حذف',
-              () => _setLayers([..._layers]..removeWhere((x) => x.id == l.id)),
-              key: const ValueKey('layer-delete')),
         ]),
       ] else
         Padding(
