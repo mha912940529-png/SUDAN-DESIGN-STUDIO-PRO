@@ -16,6 +16,8 @@ import 'package:sudan_design_studio/press_content.dart';
 import 'package:sudan_design_studio/press_templates.dart';
 import 'package:sudan_design_studio/quote_marks.dart';
 
+import 'studio_helpers.dart';
+
 Future<void> loadFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final textFont = FontLoader('Roboto');
@@ -183,8 +185,9 @@ void main() {
     Future<String> draft() async =>
         (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
 
-    await tester.tap(find.text('النصوص'));
+    await press(tester, find.text('النصوص'));
     await tester.pumpAndSettle();
+    await revealTool(tester, find.text('علامات الاقتباس'));
     await tester.ensureVisible(find.text('علامات الاقتباس'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('علامات الاقتباس'));

@@ -13,6 +13,8 @@ import 'package:sudan_design_studio/press/dock.dart';
 import 'package:sudan_design_studio/press/masks.dart';
 import 'package:sudan_design_studio/settings/store.dart';
 
+import 'studio_helpers.dart';
+
 Future<Map<String, dynamic>> first() async {
   final draft =
       (await SharedPreferences.getInstance()).getString('paper_draft')!;
@@ -264,7 +266,8 @@ void main() {
     await open(tester);
     await key(tester, 'dock-back');
     await tap(tester, find.text('تم'));
-    await tap(tester, find.text('النصوص'));
+    await press(tester, find.text('النصوص'));
+    await revealTool(tester, find.text('حوار ٣ أعمدة'));
     await tap(tester, find.text('حوار ٣ أعمدة'));
     await tester.enterText(find.byType(TextField).last, long);
     await tap(tester, find.text('موافق'));

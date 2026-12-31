@@ -18,6 +18,8 @@ import 'package:sudan_design_studio/newspaper_studio.dart';
 import 'package:sudan_design_studio/settings/store.dart';
 import 'package:sudan_design_studio/showcase/banner.dart';
 
+import 'studio_helpers.dart';
+
 const categories = [
   'قصاصات الأخبار',
   'قصاصات المقالات',
@@ -393,7 +395,8 @@ void main() {
       (tester) async {
     phone(tester);
     await show(tester, const NewspaperStudio());
-    await tap(tester, find.text('النصوص'));
+    await press(tester, find.text('النصوص'));
+    await revealTool(tester, find.text('قصاصات صحفية'));
     await tap(tester, find.text('قصاصات صحفية'));
     await chooseCategory(tester, categories[0]);
     await tap(tester, find.byKey(const ValueKey('clip-0')));

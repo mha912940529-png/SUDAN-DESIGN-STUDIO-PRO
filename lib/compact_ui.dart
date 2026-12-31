@@ -37,25 +37,34 @@ class IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: active
-            ? _blue
+            ? (StudioChrome.of(context) ? const Color(0xFF26292F) : _blue)
             : StudioChrome.of(context)
-                ? const Color(0xFF2A2D33)
+                ? Colors.transparent
                 : _soft,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
-          child: SizedBox(
-            width: width,
+          child: Container(
+            // في صف الاستوديو يتسع الزر لاسمه
+            width: StudioChrome.of(context) ? null : width,
+            constraints: StudioChrome.of(context)
+                ? const BoxConstraints(minWidth: 64, maxWidth: 104)
+                : null,
+            padding: StudioChrome.of(context)
+                ? const EdgeInsets.symmetric(horizontal: 5)
+                : null,
             height: 50,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconTheme(
                   data: IconThemeData(
-                      size: 20 * AppSettings.instance.iconScale, color: active || StudioChrome.of(context)
-                          ? Colors.white
-                          : color),
+                      size: 20 * AppSettings.instance.iconScale, color: StudioChrome.of(context)
+                          ? (active ? const Color(0xFF4D8DFF) : Colors.white)
+                          : active
+                              ? Colors.white
+                              : color),
                   child: icon,
                 ),
                 const SizedBox(height: 2),
@@ -67,9 +76,13 @@ class IconTile extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: active || StudioChrome.of(context)
-                                ? Colors.white
-                                : _navy)),
+                            color: StudioChrome.of(context)
+                                ? (active
+                                    ? const Color(0xFF4D8DFF)
+                                    : Colors.white)
+                                : active
+                                    ? Colors.white
+                                    : _navy)),
                   ),
                 ),
               ],

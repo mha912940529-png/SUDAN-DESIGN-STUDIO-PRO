@@ -68,41 +68,31 @@ PY
   sleep 2
 }
 
-# أدوات العنصر الجديدة
+# أدوات العنصر داخل فروعها
+up='رجوع لأدوات العنصر'
+shot bar-0-element
+tap_text 'مظهر'; shot bar-1-look
 tap_text 'الشفافية'; shot dock-1-opacity
-# تشخيص: لمس مباشر لزر المنظور في صف الأدوات
-adb shell input tap 504 2140; sleep 2; shot dock-1b-row-tap
-tap_text 'المنظور'; shot dock-2-perspective
-tap_text 'الموضع'; shot dock-3-position
 tap_text 'الحدود'; shot dock-4-stroke
 tap_text 'تلوين'; shot dock-5-color
-tap_text 'القص'; shot dock-6-cut
-tap_text 'القص'
-# المجسم والظل
-tap_text 'المنظور'; tap_text '3D مجسم'; tap_text 'طائر'; shot dock-7-solid
+tap_text "$up"; tap_text 'شكل'
+tap_text 'المنظور'; shot dock-2-perspective
+tap_text '3D مجسم'; tap_text 'طائر'; shot dock-7-solid
 tap_text 'الظل'; shot dock-8-shade
-tap_text 'المنظور'
-# الأقنعة: شكل جاهز ثم تعديل نقاطه
+tap_text 'القص'; shot dock-6-cut
 tap_text 'القناع'; tap_text 'نافذة مقوسة'; shot mask-1-arch
 tap_text 'النقاط'; shot mask-2-nodes
 tap_text 'الأشكال'; tap_text 'عضوية'; tap_text 'قطرة'; shot mask-3-drop
-tap_text 'بدون'; tap_text 'القناع'
-# الطبقات في آخر الشريط: يسحب الشريط ثم يضغطها
-tap_text 'الشفافية'; tap_text 'الشفافية'
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-adb pull /sdcard/u.xml device/u.xml >/dev/null 2>&1
-row=$(python3 - <<'PY'
-import re, xml.etree.ElementTree as ET
-for n in ET.parse('device/u.xml').iter('node'):
-    if 'الموضع' in (n.get('content-desc', '') + '\n' + n.get('text', '')).split('\n'):
-        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
-        print((b + d) // 2)
-        break
-PY
-)
-[ -n "$row" ] && adb shell input swipe 150 $row 950 $row 300 && sleep 2
+tap_text 'بدون'
+tap_text "$up"; tap_text 'مكان'
+tap_text 'الموضع'; shot dock-3-position
 tap_text 'الطبقات'; shot dock-9-layers
 tap_text 'إغلاق'
+# الأقسام وفروعها
+tap_text "$up"; tap_text 'تم'; shot bar-2-home
+tap_text 'النصوص'; shot bar-3-section
+tap_text 'إضافة'; shot bar-4-group
+tap_text 'رجوع للفروع'; tap_text 'رجوع للأقسام'
 alive "أدوات العنصر"
 
 # التصدير: الشاشة ثم WEBP وJPG بالمشاركة (يختبر الترميز على أندرويد)

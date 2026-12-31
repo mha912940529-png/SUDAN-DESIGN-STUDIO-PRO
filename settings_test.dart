@@ -28,6 +28,8 @@ import 'package:sudan_design_studio/settings/theme.dart';
 import 'package:sudan_design_studio/settings/widgets.dart';
 import 'package:sudan_design_studio/settings_screen.dart';
 
+import 'studio_helpers.dart';
+
 final settings = AppSettings.instance;
 
 // مجلد حقيقي بدلاً من مجلدات الهاتف
@@ -446,7 +448,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final category in ['النصوص', 'الصور']) {
       if (find.text(category).evaluate().isEmpty) continue;
-      await tester.tap(find.text(category).first);
+      await press(tester, find.text(category).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: category);
       final back = find.byTooltip('رجوع للأقسام');

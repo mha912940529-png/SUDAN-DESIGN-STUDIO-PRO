@@ -19,6 +19,8 @@ import 'package:sudan_design_studio/press/output.dart';
 import 'package:sudan_design_studio/press/perspective.dart';
 import 'package:sudan_design_studio/settings/store.dart';
 
+import 'studio_helpers.dart';
+
 // صورة اختبار: نصف أحمر ونصف أزرق
 Uint8List half(int w, int h) {
   final out = Uint8List(w * h * 4);
@@ -91,12 +93,13 @@ Future<void> key(WidgetTester tester, String k) async {
 Future<void> dock(WidgetTester tester, String tool) async {
   final item = find.byKey(ValueKey('tool-$tool'));
   if (item.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(item, 80,
-        scrollable: find
-            .descendant(
-                of: find.byKey(const ValueKey('dock')),
-                matching: find.byType(Scrollable))
-            .first);
+    final up = find.byTooltip('رجوع لأدوات العنصر');
+    if (up.evaluate().isNotEmpty) await press(tester, up);
+    for (final g in ['shape', 'look', 'place']) {
+      await press(tester, find.byKey(ValueKey('dgroup-$g')));
+      if (item.evaluate().isNotEmpty) break;
+      await press(tester, up);
+    }
   }
   await tap(tester, item);
 }
@@ -260,9 +263,9 @@ void main() {
     }
     // سهم الرجوع يغلق اللوحة ويعيد الأقسام
     await key(tester, 'dock-back');
-    expect(find.text('الصفحات'), findsOneWidget);
     await dock(tester, 'done');
     expect(find.byKey(const ValueKey('dock')), findsNothing);
+    expect(find.text('الصفحات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

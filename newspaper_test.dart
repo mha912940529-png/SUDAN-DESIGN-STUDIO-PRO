@@ -41,6 +41,8 @@ import 'package:sudan_design_studio/shapes.dart';
 import 'package:sudan_design_studio/templates.dart';
 import 'package:sudan_design_studio/tools_data.dart';
 
+import 'studio_helpers.dart';
+
 Future<String> draft() async =>
     (await SharedPreferences.getInstance()).getString('paper_draft') ?? '';
 
@@ -59,13 +61,9 @@ Future<void> open(WidgetTester tester,
 // يفتح قسم الأدوات السفلي ثم يضغط الأداة
 Future<void> tool(WidgetTester tester, String category, String label) async {
   if (find.text(label).evaluate().isEmpty) {
-    final back = find.byTooltip('رجوع للأقسام');
-    if (back.evaluate().isNotEmpty) {
-      await tester.tap(back);
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text(category));
-    await tester.pumpAndSettle();
+    await closeSection(tester);
+    await press(tester, find.text(category));
+    await revealTool(tester, find.text(label));
   }
   await tester.ensureVisible(find.text(label));
   await tester.pumpAndSettle();
@@ -74,8 +72,9 @@ Future<void> tool(WidgetTester tester, String category, String label) async {
 }
 
 Future<void> addText(WidgetTester tester, String text) async {
-  await tester.tap(find.text('النصوص'));
-  await tester.pumpAndSettle();
+  await closeSection(tester);
+  await press(tester, find.text('النصوص'));
+  await revealTool(tester, find.text('فقرة'));
   await tester.ensureVisible(find.text('فقرة'));
   await tester.tap(find.text('فقرة'));
   await tester.pumpAndSettle();
@@ -83,8 +82,7 @@ Future<void> addText(WidgetTester tester, String text) async {
   await tester.tap(find.text('موافق'));
   await tester.pumpAndSettle();
   // نغلق القسم حتى تعود مساحة العمل
-  await tester.tap(find.byTooltip('رجوع للأقسام'));
-  await tester.pumpAndSettle();
+  await closeSection(tester);
 }
 
 void main() {
@@ -453,12 +451,10 @@ void main() {
       'تعديل', 'العرض', 'الصفحات'
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
+      await press(tester, find.text(label));
       expect(find.byKey(const ValueKey('tools')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: label);
-      await tester.tap(find.byTooltip('رجوع للأقسام'));
-      await tester.pumpAndSettle();
+      await press(tester, find.byTooltip('رجوع للأقسام'));
     }
     await tool(tester, 'العرض', 'ملء الشاشة');
     expect(find.text('الصفحات'), findsNothing);
@@ -1259,11 +1255,9 @@ void main() {
     await tester.tap(find.text('أعلى'));
     await tester.pumpAndSettle();
     expect(await draft(), contains('"y":24'));
-    await tester.tap(find.byTooltip('رجوع للأقسام'));
-    await tester.pumpAndSettle();
-    expect(find.text('تحديد الكل'), findsOneWidget);
-    await tester.tap(find.byTooltip('رجوع للأقسام'));
-    await tester.pumpAndSettle();
+    await press(tester, find.byTooltip('رجوع للأقسام'));
+    expect(find.text('محاذاة'), findsOneWidget);
+    await closeSection(tester);
     expect(find.text('الصفحات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -1274,11 +1268,9 @@ void main() {
     for (final label in [
       'النصوص', 'الخط', 'الصور', 'الأشكال', 'الزخارف', 'الألوان', 'العرض'
     ]) {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
+      await press(tester, find.text(label));
       expect(tester.takeException(), isNull, reason: label);
-      await tester.tap(find.byTooltip('رجوع للأقسام'));
-      await tester.pumpAndSettle();
+      await press(tester, find.byTooltip('رجوع للأقسام'));
     }
     await tester.tap(find.byTooltip('الخصائص'));
     await tester.pumpAndSettle();
