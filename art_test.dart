@@ -10,6 +10,7 @@ import 'package:sudan_design_studio/art/art_render.dart';
 import 'package:sudan_design_studio/art/art_studio.dart';
 import 'package:sudan_design_studio/photo_ops.dart';
 import 'package:sudan_design_studio/photo_render.dart';
+import 'package:sudan_design_studio/smart_cutout.dart';
 
 const photoPath = 'test_assets/portrait.jpg';
 const cutoutPath = 'test_assets/cutout.png';
@@ -31,6 +32,25 @@ double difference(Pixels a, Pixels b) {
 }
 
 void main() {
+  test('إذا تعذر النموذج المنزّل يُستخدم المدمج', () async {
+    Future<List<double>> fails() async => throw Exception('لم ينزل');
+    expect(await bestMask(fails, () async => [1.0, 0.0]), [1.0, 0.0]);
+    // نموذج لم يجد شيئاً ينتقل أيضاً للمدمج
+    expect(await bestMask(() async => [0.0], () async => [0.9]), [0.9]);
+    expect(await bestMask(() async => [0.8], fails), [0.8]);
+    await expectLater(
+        bestMask(fails, () async => [0.1]),
+        throwsA(predicate((e) => '$e'.contains('شخص'))));
+  });
+
+  test('قناع أصغر من الصورة يمط إلى مقاسها', () {
+    final out = resizeMask([0, 1, 0, 1], 2, 2, 4, 4);
+    expect(out.length, 16);
+    expect(out[0], 0);
+    expect(out[3], 1);
+    expect(out[1], closeTo(0.25, 0.001));
+  });
+
   test('المرشح الزيتي يبقي الحواف ويمهد المساحات', () {
     // نصف أسود ونصف أبيض مع تشويش خفيف
     final rnd = Random(3);

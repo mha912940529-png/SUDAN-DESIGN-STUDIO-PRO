@@ -98,7 +98,12 @@ class _ArtStudioState extends State<ArtStudio> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      // تطفو فوق أدوات الضبط حتى لا تغطيها
+      ..showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 210),
+          duration: const Duration(seconds: 3),
+          content: Text(text)));
   }
 
   Future<ui.Image> _decode(Uint8List bytes) async =>
@@ -586,8 +591,9 @@ class _ArtStudioState extends State<ArtStudio> {
                     child: Row(children: [
                       Expanded(
                         child: Text(
-                            'لم ينجح فصل الشخص، فأنماط «رسم فني» فقط متاحة. $_cutError',
-                            maxLines: 3,
+                            'لم ينجح فصل الشخص، فالمتاح أنماط «رسم فني». $_cutError',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.black87)),
                       ),
