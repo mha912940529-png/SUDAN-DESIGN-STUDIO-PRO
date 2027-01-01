@@ -1016,13 +1016,7 @@ class _HomeScreenState extends State<HomeScreen> {
             leading: SizedBox(width: 60, height: 60, child: _thumb(p)),
             title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(p.updated.toString().substring(0, 16)),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                await ProjectStorage.delete(p);
-                await _reload();
-              },
-            ),
+            trailing: ProjectMenu(p, onChanged: _reload),
             onTap: () => _edit(p),
           ),
       ],

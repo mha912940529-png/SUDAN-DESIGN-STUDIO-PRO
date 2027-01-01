@@ -242,6 +242,12 @@ void main() {
     await tester.tap(find.text('تراجع'));
     await tester.pump();
     expect(find.byKey(const ValueKey('layer-1')), findsOneWidget);
+    // الرجوع مع طبقات غير محفوظة يسأل أولاً
+    await tester.tap(find.text('رجوع'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('تطلع بدون حفظ؟'), findsOneWidget);
+    await tester.tap(find.text('أكمل الشغل'));
+    await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pump(const Duration(seconds: 1));

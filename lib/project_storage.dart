@@ -34,6 +34,37 @@ class ProjectStorage {
     }
   }
 
+  // حفظ البيانات وحدها دون صورة مصغرة: للحفظ التلقائي أثناء العمل
+  static Future<void> saveData(Project p) async {
+    p.updated = DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_prefix${p.id}', jsonEncode(p.toJson()));
+  }
+
+  static Future<void> rename(Project p, String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = p.toJson()..['name'] = name;
+    await prefs.setString('$_prefix${p.id}', jsonEncode(data));
+  }
+
+  // نسخة مستقلة: معرف جديد وصورة مصغرة خاصة بها
+  static Future<void> duplicate(Project p) async {
+    final now = DateTime.now();
+    final id = '${now.microsecondsSinceEpoch}';
+    String? thumb;
+    if (p.thumb != null && await File(p.thumb!).exists()) {
+      thumb = await saveFile('thumbs', '${id}_copy.png',
+          await File(p.thumb!).readAsBytes());
+    }
+    final data = p.toJson()
+      ..['id'] = id
+      ..['name'] = '${p.name} (نسخة)'
+      ..['thumb'] = thumb
+      ..['updated'] = now.toIso8601String();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_prefix$id', jsonEncode(data));
+  }
+
   static Future<List<Project>> all() async {
     final prefs = await SharedPreferences.getInstance();
     final list = [
@@ -49,6 +80,74 @@ class ProjectStorage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('$_prefix${p.id}');
   }
+}
+
+Future<bool> confirmDelete(BuildContext context, String name) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف «$name»؟'),
+        content: const Text('لا يمكن استرجاع المشروع بعد حذفه'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حذف')),
+        ],
+      ),
+    ) ==
+    true;
+
+// قائمة المشروع: إعادة تسمية ونسخ وحذف بعد تأكيد
+class ProjectMenu extends StatelessWidget {
+  const ProjectMenu(this.project, {super.key, required this.onChanged});
+  final Project project;
+  final Future<void> Function() onChanged;
+
+  Future<void> _run(BuildContext context, String action) async {
+    if (action == 'copy') {
+      await ProjectStorage.duplicate(project);
+    } else if (action == 'delete') {
+      if (!await confirmDelete(context, project.name)) return;
+      await ProjectStorage.delete(project);
+    } else {
+      var name = project.name;
+      final next = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('الاسم الجديد'),
+          content: TextFormField(
+              initialValue: name,
+              autofocus: true,
+              onChanged: (v) => name = v),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('إلغاء')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, name.trim()),
+                child: const Text('موافق')),
+          ],
+        ),
+      );
+      if (next == null || next.isEmpty) return;
+      await ProjectStorage.rename(project, next);
+    }
+    await onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+        tooltip: 'خيارات المشروع',
+        onSelected: (v) => _run(context, v),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'rename', child: Text('إعادة تسمية')),
+          PopupMenuItem(value: 'copy', child: Text('عمل نسخة')),
+          PopupMenuItem(value: 'delete', child: Text('حذف')),
+        ],
+      );
 }
 
 class ProjectsScreen extends StatefulWidget {
@@ -93,13 +192,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   ),
                   title: Text(p.name),
                   subtitle: Text(p.updated.toString().substring(0, 16)),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete),
-                    onPressed: () async {
-                      await ProjectStorage.delete(p);
-                      if (mounted) _reload();
-                    },
-                  ),
+                  trailing: ProjectMenu(p, onChanged: () async {
+                    if (mounted) _reload();
+                  }),
                   onTap: () async {
                     await Navigator.push(
                       context,

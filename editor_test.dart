@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudan_design_studio/project_storage.dart';
 import 'package:sudan_design_studio/editor_engine.dart';
 import 'package:sudan_design_studio/tools_data.dart';
 
@@ -37,6 +39,32 @@ Layer shape(int id) =>
     Layer.create('shape', 'rect', 540, 540, w: 400, h: 400)..data['id'] = id;
 
 void main() {
+  testWidgets('التعديل يُحفظ تلقائياً دون ضغط حفظ', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await open(tester, [shape(1)]);
+    await tester.pump(const Duration(seconds: 4));
+    final prefs = await SharedPreferences.getInstance();
+    // تصميم لم يعدل لا يضاف إلى المشاريع
+    expect(prefs.getString('project_${p.id}'), isNull);
+    await key(tester, 'editor-layers');
+    await key(tester, 'layer-eye-0');
+    await tester.pump(const Duration(seconds: 4));
+    expect(prefs.getString('project_${p.id}'), contains('"hidden":true'));
+  });
+
+  test('إعادة تسمية المشروع ونسخه', () async {
+    SharedPreferences.setMockInitialValues({});
+    final project = Project.blank('تجربة', square)..layers.add(shape(1));
+    await ProjectStorage.saveData(project);
+    await ProjectStorage.rename(project, 'اسم جديد');
+    var all = await ProjectStorage.all();
+    expect(all.single.name, 'اسم جديد');
+    await ProjectStorage.duplicate(all.single);
+    all = await ProjectStorage.all();
+    expect(all.map((p) => p.name), containsAll(['اسم جديد', 'اسم جديد (نسخة)']));
+    expect(all.map((p) => p.id).toSet().length, 2);
+  });
+
   testWidgets('الطبقات: إخفاء ونسخ بمعرف مستقل وتراجع', (tester) async {
     final p = await open(tester, [shape(1)]);
     await key(tester, 'editor-layers');

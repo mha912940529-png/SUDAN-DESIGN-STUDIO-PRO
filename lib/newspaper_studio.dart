@@ -1815,6 +1815,9 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 tooltip: 'حذف المشروع',
                 icon: const Icon(Icons.delete),
                 onPressed: () async {
+                  if (!await confirmDelete(ctx, k.substring(prefix.length))) {
+                    return;
+                  }
                   await prefs.remove(k);
                   if (ctx.mounted) Navigator.pop(ctx);
                 },

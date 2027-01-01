@@ -598,6 +598,31 @@ class _ArtStudioState extends State<ArtStudio> {
     );
   }
 
+  // ما لم يُصدّر من تعديلات، حتى لا يضيع بالرجوع
+  _Step? _exported;
+  bool get _unsaved =>
+      (_layers.isNotEmpty || _undo.isNotEmpty) &&
+      _exported != (_style, _params, _layers);
+
+  Future<void> _leave() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تطلع بدون حفظ؟'),
+        content: const Text('التعديلات والطبقات ما محفوظة وبتضيع'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('أكمل الشغل')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('اطلع')),
+        ],
+      ),
+    );
+    if (yes == true && mounted) Navigator.pop(context);
+  }
+
   // ───── التصدير ─────
 
   Future<Uint8List?> _full(String format) async {
@@ -643,12 +668,16 @@ class _ArtStudioState extends State<ArtStudio> {
       if (action == 'save') {
         final path =
             await FilePicker.platform.saveFile(fileName: name, bytes: bytes);
-        if (path != null) _say('تم الحفظ');
+        if (path != null) {
+          _exported = (_style, _params, _layers);
+          _say('تم الحفظ');
+        }
       } else if (action == 'share') {
         final folder = await getTemporaryDirectory();
         final file = File('${folder.path}/$name');
         await file.writeAsBytes(bytes);
         await Share.shareXFiles([XFile(file.path, mimeType: 'image/png')]);
+        _exported = (_style, _params, _layers);
       } else {
         final path = await ProjectStorage.saveFile('images', name, bytes);
         final size = await decodeImageFromList(bytes);
@@ -930,7 +959,12 @@ class _ArtStudioState extends State<ArtStudio> {
   Widget build(BuildContext context) {
     final ready = _source != null;
     final busy = _status != null;
-    return Scaffold(
+    return PopScope(
+      canPop: !_unsaved,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: 4,
@@ -1068,7 +1102,7 @@ class _ArtStudioState extends State<ArtStudio> {
             ),
         ]),
       ),
-    );
+    ));
   }
 }
 

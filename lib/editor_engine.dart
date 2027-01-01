@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -186,7 +187,47 @@ class EditorScreen extends StatefulWidget {
   State<EditorScreen> createState() => _EditorScreenState();
 }
 
-class _EditorScreenState extends State<EditorScreen> {
+class _EditorScreenState extends State<EditorScreen>
+    with WidgetsBindingObserver {
+  // حفظ تلقائي: كل بضع ثوان وعند ترك التطبيق، حتى لا يضيع العمل
+  Timer? _autosave;
+  late String _stored;
+
+  @override
+  void initState() {
+    super.initState();
+    _stored = _snapshot();
+    WidgetsBinding.instance.addObserver(this);
+    _autosave =
+        Timer.periodic(const Duration(seconds: 3), (_) => _keep());
+  }
+
+  @override
+  void dispose() {
+    _autosave?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _keep();
+  }
+
+  Future<void> _keep() async {
+    if (!_dirty) return;
+    final now = _snapshot();
+    if (now == _stored) return;
+    _stored = now;
+    try {
+      await ProjectStorage.saveData(p);
+      _stored = _snapshot();
+    } catch (e) {
+      _stored = '';
+      debugPrint('تعذر الحفظ التلقائي: $e');
+    }
+  }
+
   final _canvasKey = GlobalKey();
   Layer? _selected;
   bool _dirty = false;
