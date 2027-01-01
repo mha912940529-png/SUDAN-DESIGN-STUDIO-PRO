@@ -7,6 +7,7 @@ import '../shapes.dart';
 import '../shadow.dart';
 import '../story/controls.dart';
 import 'masks.dart';
+import 'paths.dart';
 import 'perspective.dart';
 
 // لوحات أدوات العنصر المحدد أسفل صفحة الصحيفة
@@ -19,6 +20,7 @@ const dockTools = <(String, String, IconData)>[
   ('stroke', 'الحدود', Icons.crop_square),
   ('color', 'تلوين', Icons.palette),
   ('cut', 'القص', Icons.content_cut),
+  ('path', 'المسار', Icons.gesture),
 ];
 
 // ما تحتاجه اللوحات من المحرر
@@ -41,6 +43,7 @@ class DockHost {
     required this.setMaskMode,
     required this.node,
     required this.pickNode,
+    required this.clipToPath,
   });
   // وضع التحكم على الصفحة: shapes أو nodes أو draw أو image
   final String maskMode;
@@ -48,6 +51,8 @@ class DockHost {
   // العقدة المحددة: المسار ثم ترتيبها فيه
   final (int, int)? node;
   final ValueChanged<(int, int)?> pickNode;
+  // قص صورة بالمسار المحدد: صورة تحته، أو صورة جديدة
+  final ValueChanged<bool> clipToPath;
   final NewsDoc doc;
   final Json element;
   // الوسم يجمع تغييرات السحب الواحد في خطوة تراجع واحدة
@@ -770,6 +775,156 @@ class _DockPanelState extends State<DockPanel> {
 
   // ───── الحدود ─────
 
+  // ───── المسار المنحني ─────
+
+  Widget _path() {
+    final mode = host.maskMode;
+    return Column(children: [
+      _chips(const {
+        'shapes': 'الخط',
+        'nodes': 'النقاط',
+        'draw': 'ارسم',
+        'use': 'قص صورة',
+      }, mode, host.setMaskMode, 'path-mode'),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.only(top: 4),
+          children: switch (mode) {
+            'nodes' => _pathNodes(),
+            'draw' => const [
+                Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                      'ارسم المسار بإصبعك داخل المربع على الصفحة. '
+                      'إذا رجعت لنقطة البداية يُغلق المسار.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            'use' => _pathUse(),
+            _ => _pathLine(),
+          },
+        ),
+      ),
+    ]);
+  }
+
+  List<Widget> _pathLine() {
+    const caps = {'none': 'بلا', 'arrow': 'سهم', 'dot': 'دائرة'};
+    return [
+      _bar('stroke', 'السماكة', Icons.line_weight, 0, 60, other: 6),
+      _chips(
+          const {
+            'solid': 'متصل',
+            'double': 'مزدوج',
+            'dashed': 'متقطع',
+            'dotted': 'منقط',
+          },
+          (e['line'] ?? 'solid') as String,
+          (v) => _set('line', v),
+          'path-line'),
+      Swatches(
+          current: e['color'] as int, onPick: (c) => _set('color', c)),
+      _bar('lineShadow', 'ظل المسار', Icons.filter_drama, 0, 30),
+      if (e['closed'] != true) ...[
+        const Center(
+            child: Text('طرف البداية', style: TextStyle(fontSize: 11))),
+        _chips(caps, (e['startCap'] ?? 'none') as String,
+            (v) => _set('startCap', v), 'path-start'),
+        const Center(
+            child: Text('طرف النهاية', style: TextStyle(fontSize: 11))),
+        _chips(caps, (e['endCap'] ?? 'none') as String,
+            (v) => _set('endCap', v), 'path-end'),
+      ],
+      SwitchListTile(
+        key: const ValueKey('dock-path-fill'),
+        dense: true,
+        title: const Text('تعبئة داخل المسار'),
+        value: (e['fill'] ?? 0) != 0,
+        onChanged: (v) => _set('fill', v ? 0xFFFFE8A3 : null),
+      ),
+      if ((e['fill'] ?? 0) != 0)
+        Swatches(current: e['fill'] as int, onPick: (c) => _set('fill', c)),
+    ];
+  }
+
+  List<Widget> _pathNodes() {
+    final nodes = nodesOf(e);
+    final closed = e['closed'] == true;
+    final at = host.node;
+    final i = at != null && at.$2 < nodes.length ? at.$2 : null;
+    void change(String tag, void Function(MaskContour) f) =>
+        host.edit(tag, () {
+          final c = nodesOf(e);
+          f(c);
+          e['nodes'] = c;
+        });
+    Widget tile(String key, String label, IconData icon, VoidCallback onTap) =>
+        PickTile(
+            key: ValueKey('dock-node-$key'),
+            label: label,
+            icon: icon,
+            onTap: onTap);
+    return [
+      Center(
+          child: Text(
+              i != null
+                  ? 'اسحب النقطة، أو مقبضيها لضبط الانحناء'
+                  : 'المس نقطة على المسار لتعديلها',
+              style: const TextStyle(fontSize: 11))),
+      const SizedBox(height: 6),
+      if (i != null)
+        PickRow([
+          tile('add', 'نقطة جديدة', Icons.add_circle_outline, () {
+            // آخر المسار المفتوح: تضاف النقطة في القطعة التي قبلها
+            final from = !closed && i == nodes.length - 1 ? i - 1 : i;
+            change('add', (c) => splitNode(c, from));
+          }),
+          tile('smooth', 'ناعمة/حادة', Icons.gesture,
+              () => change('smooth', (c) => toggleSmooth(c, i))),
+          tile('delete', 'حذف النقطة', Icons.remove_circle_outline, () {
+            if (nodes.length <= (closed ? 3 : 2)) return;
+            host.pickNode(null);
+            change('delete', (c) => c.removeAt(i));
+          }),
+        ]),
+      SwitchListTile(
+        key: const ValueKey('dock-path-closed'),
+        dense: true,
+        title: const Text('مسار مغلق'),
+        value: closed,
+        onChanged: (v) => _set('closed', v),
+      ),
+    ];
+  }
+
+  List<Widget> _pathUse() => [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: Text(
+              'تُقص الصورة على شكل المسار، ويبقى الخط إطاراً لها '
+              '(اجعل سماكته صفراً لإخفائه).',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11)),
+        ),
+        Center(
+          child: FilledButton.icon(
+            key: const ValueKey('dock-path-clip'),
+            onPressed: () => host.clipToPath(false),
+            icon: const Icon(Icons.crop, size: 18),
+            label: const Text('قص الصورة التي تحته'),
+          ),
+        ),
+        Center(
+          child: TextButton.icon(
+            key: const ValueKey('dock-path-new'),
+            onPressed: () => host.clipToPath(true),
+            icon: const Icon(Icons.add_photo_alternate, size: 18),
+            label: const Text('ضع صورة جديدة داخله'),
+          ),
+        ),
+      ];
+
   Widget _stroke() => ListView(padding: EdgeInsets.zero, children: [
         _bar('border', 'السماكة', Icons.line_weight, 0, 30, step: 0.5),
         _chips(
@@ -1085,6 +1240,7 @@ class _DockPanelState extends State<DockPanel> {
             Expanded(
               child: switch (widget.tool) {
                 'mask' => _mask(),
+                'path' => _path(),
                 'opacity' => _opacity(),
                 'persp' => _perspective(),
                 'position' => _position(),

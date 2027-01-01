@@ -34,6 +34,7 @@ import 'export_sheet.dart';
 import 'press/dock.dart';
 import 'press/layers.dart';
 import 'press/masks.dart';
+import 'press/paths.dart';
 import 'press/output.dart';
 import 'press/perspective.dart';
 import 'press/straighten.dart';
@@ -1539,7 +1540,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   bool get _maskOpen =>
-      _dock == 'mask' && _sel != null && !_multi && _sel!['locked'] != true;
+      (_dock == 'mask' || _dock == 'path') &&
+      _sel != null &&
+      (_dock == 'path') == (_sel!['type'] == 'path') &&
+      !_multi &&
+      _sel!['locked'] != true;
 
   // مفاتيح الصورة القابلة للتحريك الآن داخل العنصر المحدد
   String? get _insideKey {
@@ -1565,10 +1570,18 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         final fx = e['flipX'] == true, fy = e['flipY'] == true;
         Offset place(double x, double y) =>
             Offset(pad + (fx ? 1 - x : x) * w, pad + (fy ? 1 - y : y) * h);
+        final isPath = e['type'] == 'path';
+        final closed = !isPath || e['closed'] == true;
         final mask = e['mask'] as Map?;
-        final paths = mask == null ? <MaskContour>[] : contoursOf(mask);
+        final paths = isPath
+            ? [nodesOf(e)]
+            : mask == null
+                ? <MaskContour>[]
+                : contoursOf(mask);
 
-        void write() => e['mask'] = <String, dynamic>{...mask!, 'paths': paths};
+        void write() => isPath
+            ? e['nodes'] = paths[0]
+            : e['mask'] = <String, dynamic>{...mask!, 'paths': paths};
 
         // part: صفر للنقطة، و2 لمقبض الدخول، و4 لمقبض الخروج
         Widget handle(int c, int i, int part) {
@@ -1693,7 +1706,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                         flipY: fy,
                         child: CustomPaint(
                             painter: _MaskOutline(paths, _blue, hs * 0.08,
-                                picked, '${e['mask']}')),
+                                picked, '${e['mask']}|${e['nodes']}|$closed',
+                                closed: closed)),
                       ),
                     ),
                   ),
@@ -1720,6 +1734,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   void _finishSketch(Json e) {
     final w = max(1.0, num_(e, 'w')), h = max(1.0, num_(e, 'h'));
+    if (e['type'] == 'path') return _finishPath(e, w, h);
     final mask = freehandMask([
       for (final p in _sketch)
         Offset(
@@ -1734,6 +1749,103 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       e.remove('radius');
     });
     setState(() => _maskMode = 'nodes');
+  }
+
+  // الرسم بالإصبع يصير مساراً، ومربع العنصر يضيق عليه
+  void _finishPath(Json e, double w, double h) {
+    final drawn = freehandPath([
+      for (final p in _sketch)
+        Offset(e['flipX'] == true ? w - p.dx : p.dx,
+            e['flipY'] == true ? h - p.dy : p.dy)
+    ]);
+    setState(_sketch.clear);
+    if (drawn == null) return;
+    _change(() {
+      e['nodes'] = drawn.nodes;
+      e['closed'] = drawn.closed;
+      final r = drawn.bounds;
+      // المركز الجديد يُدار مع العنصر حتى يبقى الرسم مكانه
+      final a = num_(e, 'angle') * pi / 180;
+      final d = r.center - Offset(w / 2, h / 2);
+      final cx = num_(e, 'x') + w / 2 + d.dx * cos(a) - d.dy * sin(a);
+      final cy = num_(e, 'y') + h / 2 + d.dx * sin(a) + d.dy * cos(a);
+      e['x'] = cx - r.width / 2;
+      e['y'] = cy - r.height / 2;
+      e['w'] = r.width;
+      e['h'] = r.height;
+    });
+    setState(() => _maskMode = 'nodes');
+  }
+
+  Future<void> _addPath() async {
+    final choice = await pickPath(context);
+    if (choice == null || !mounted) return;
+    final draw = choice < 0;
+    final preset = pathPresets[draw ? 0 : choice];
+    final w = _doc.contentWidth * (draw ? 1 : preset.width);
+    final h = draw ? w * 0.8 : w * preset.aspect;
+    _insert([
+      pathElement(preset, (_doc.w - w) / 2, (_doc.h - h) / 2, w, h),
+    ]);
+    setState(() {
+      _dock = 'path';
+      _maskMode = draw ? 'draw' : 'shapes';
+      _node = null;
+      _cat = null;
+    });
+  }
+
+  // قص صورة بشكل المسار. الصورة تأخذ مربع المسار وزاويته
+  Future<void> _clipToPath(Json path, bool fresh) async {
+    final area = Rect.fromLTWH(num_(path, 'x'), num_(path, 'y'),
+        num_(path, 'w'), num_(path, 'h'));
+    Json? target;
+    var most = 0.0;
+    if (!fresh) {
+      for (final e in _doc.items.cast<Json>()) {
+        if (e['type'] != 'image' || e['locked'] == true) continue;
+        final over = area.intersect(Rect.fromLTWH(
+            num_(e, 'x'), num_(e, 'y'), num_(e, 'w'), num_(e, 'h')));
+        final size = max(0.0, over.width) * max(0.0, over.height);
+        if (size > most) {
+          most = size;
+          target = e;
+        }
+      }
+      if (target == null) {
+        _message('لا توجد صورة تحت المسار، اختر «صورة جديدة»');
+        return;
+      }
+    }
+    String? file;
+    if (fresh) {
+      file = await BackgroundManager.fromGallery();
+      if (file == null || !mounted) return;
+    }
+    _apply(() {
+      final image = target ??
+          box('image', 0, 0, 1, 1,
+              {'path': file, 'fit': 'cover', 'tight': false});
+      image
+        ..['x'] = area.left
+        ..['y'] = area.top
+        ..['w'] = area.width
+        ..['h'] = area.height
+        ..['angle'] = num_(path, 'angle')
+        ..['flipX'] = path['flipX'] == true
+        ..['flipY'] = path['flipY'] == true
+        ..['mask'] = maskOf('مسار', [nodesOf(path)])
+        ..remove('clipShape')
+        ..remove('radius')
+        ..remove('base');
+      if (target == null) {
+        _doc.addAll([image]);
+      }
+      // الصورة تحت الخط مباشرة
+      _doc.items.remove(image);
+      _doc.items.insert(_doc.items.indexOf(path), image);
+    });
+    _message('قُصت الصورة على شكل المسار');
   }
 
   // صورة من الاستديو داخل قناع مباشرة
@@ -2163,6 +2275,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         }),
         node: _node,
         pickNode: (n) => setState(() => _node = n),
+        clipToPath: (fresh) => _clipToPath(e, fresh),
         straighten: () => _straighten(e),
         eyedropper: () async {
           final png = await _capture(1.5);
@@ -2177,7 +2290,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       if (e['type'] == 'text')
         'shapes': (Icons.view_column, 'أعمدة/شكل', () => _openDock('shapes')),
       for (final (key, label, icon) in dockTools)
-        key: (icon, label, () => _openDock(key)),
+        // المسار له أدواته، وأدوات الصورة لا تنطبق عليه
+        if (e['type'] == 'path'
+            ? !const ['mask', 'persp', 'stroke', 'cut'].contains(key)
+            : key != 'path')
+          key: (icon, label, () => _openDock(key)),
       if (e['type'] == 'text')
         'type': (
           Icons.text_format,
@@ -2262,13 +2379,16 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               : withGroup(_doc.items, e))
             if (m['locked'] != true) m,
         ];
+    // المسار يُلمس على خطه فقط، فلا يحجب ما داخل القوس
+    Widget hit(Widget child) =>
+        e['type'] == 'path' ? PathHit(e, child: child) : child;
     return Positioned(
       key: ObjectKey(e),
       left: snap(num_(e, 'x')),
       top: snap(num_(e, 'y')),
       width: max(1.0, num_(e, 'w')),
       height: max(1.0, num_(e, 'h')),
-      child: Listener(
+      child: hit(Listener(
         onPointerDown: (_) => _touchCat = _cat,
         child: GestureDetector(
         behavior: e['type'] == 'frame'
@@ -2322,7 +2442,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           ],
         ),
       ),
-      ),
+      )),
     );
   }
 
@@ -2767,7 +2887,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               _sel!['hidden'] != true &&
               _doc.items.contains(_sel))
             Positioned.fill(
-                child: _maskOpen && _maskMode != 'shapes'
+                child: _maskOpen &&
+                        const ['nodes', 'draw', 'image'].contains(_maskMode)
                     ? _maskLayer(_sel!)
                     : _overlay(_sel!)),
           if (_drawing)
@@ -3201,6 +3322,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               () => _needSelection(_removeBackground, 'image')),
         ],
       'shapes' => [
+          _tool(Icons.gesture, 'مسار منحني', _addPath),
           _tool(Icons.crop_square, 'مستطيل', () => _addShape('rect')),
           _tool(Icons.horizontal_rule, 'خطوط', _lines),
           _tool(Icons.interests, 'كل الأشكال', _shapes),
@@ -3546,7 +3668,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   // ترتيب أدوات العنصر المحدد
   static const _elementOrder = [
-    'shapes', 'mask', 'cut', 'persp', 'clip',
+    'path', 'shapes', 'mask', 'cut', 'persp', 'clip',
     'opacity', 'color', 'stroke', 'type',
     'position', 'layers',
   ];
@@ -4727,7 +4849,9 @@ class _Head extends StatelessWidget {
 // المقبض يستجيب لأصغر حركة: مهلة السحب المعتادة تضيع الضبط الدقيق
 // حدود القناع أثناء تعديل نقاطه، وأذرع مقبضي النقطة المحددة
 class _MaskOutline extends CustomPainter {
-  _MaskOutline(this.paths, this.color, this.width, this.picked, this.key);
+  _MaskOutline(this.paths, this.color, this.width, this.picked, this.key,
+      {this.closed = true});
+  final bool closed;
   final List<MaskContour> paths;
   final Color color;
   final double width;
@@ -4740,7 +4864,9 @@ class _MaskOutline extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..color = color;
-    canvas.drawPath(contourPath(paths, size), line);
+    canvas.drawPath(
+        closed ? contourPath(paths, size) : bezierPath(paths[0], false, size),
+        line);
     final at = picked;
     if (at == null || at.$1 >= paths.length || at.$2 >= paths[at.$1].length) {
       return;
