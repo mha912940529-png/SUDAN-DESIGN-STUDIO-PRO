@@ -82,6 +82,7 @@ Color get _accent => Color(Pal.dark ? 0xFF4D8DFF : 0xFF0F52D9);
 
 class _NewspaperStudioState extends State<NewspaperStudio> {
   bool _full = false;
+  bool _browse = false; // عرض الأقسام مع بقاء العنصر محدداً
   bool _quickColors = false; // شريط الألوان السريعة داخل القسم
   String? _touchCat; // القسم المفتوح لحظة لمس العنصر
   String? _cat;
@@ -2093,6 +2094,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   }
 
   void _openDock(String tool) => setState(() {
+        _browse = false;
         _dock = _dock == tool ? null : tool;
         _dockTarget = null;
         _dockImage = false;
@@ -2190,9 +2192,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         'clip': (Icons.edit_note, 'القصاصة', () => _editClipping(e)),
       'layers': (Icons.layers, 'الطبقات', _openLayers),
     };
-    Widget item(String key) => _barItem(
-        actions[key]!.$1, actions[key]!.$2, actions[key]!.$3,
-        key: ValueKey('tool-$key'), active: _dock == key);
     // كل الأدوات في شبكة واحدة بشكل الأقسام الرئيسية
     final keys = [
       for (final k in _elementOrder)
@@ -2202,8 +2201,16 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       key: const ValueKey('dock'),
       single: single,
       leading: _leading(Icons.check, 'تم', const ValueKey('tool-done'),
-          () => setState(() => _sel = _dock = null)),
+          () => setState(() {
+                _sel = _dock = null;
+                _browse = false;
+              })),
       title: 'أدوات العنصر',
+      trailing: _leading(Icons.grid_view, 'الأقسام',
+          const ValueKey('dock-sections'), () => setState(() {
+                _browse = true;
+                _dock = null;
+              })),
       body: _commandGrid([
         for (final (n, k) in keys.indexed)
           _barItem(actions[k]!.$1, actions[k]!.$2, actions[k]!.$3,
@@ -2224,6 +2231,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             _cat = null;
           }
           _sel = e;
+          _browse = false;
         });
     void tap() {
       final from = _linkFrom;
@@ -3439,6 +3447,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         }
         _cat = null;
         _showPanel = false;
+        _browse = true;
       });
 
   // ألوان النص السريعة على يمين أيقونات القسم
@@ -3578,6 +3587,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           required bool single,
           required Widget leading,
           required String title,
+          Widget? trailing,
           required Widget body}) =>
       Column(key: key, children: [
         SizedBox(
@@ -3593,7 +3603,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                       fontWeight: FontWeight.w800,
                       color: _fg)),
             ),
-            const SizedBox(width: 64),
+            trailing ?? const SizedBox(width: 64),
           ]),
         ),
         Expanded(child: body),
@@ -3773,9 +3783,21 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       level = 'cat-$_cat-$_quickColors-$_align';
       bar = KeyedSubtree(
           key: const ValueKey('tools'), child: _sectionPanel(single));
-    } else if (selected != null) {
+    } else if (selected != null && !_browse) {
       level = 'item';
       bar = _dockBar(selected, single);
+    } else if (selected != null) {
+      level = 'sections';
+      bar = _navPanel(
+        single: single,
+        leading: _leading(
+            Icons.arrow_back,
+            'أدوات العنصر',
+            const ValueKey('sections-back'),
+            () => setState(() => _browse = false)),
+        title: 'الأقسام',
+        body: Center(child: _grid2(_categoryItems(), single: single)),
+      );
     } else {
       level = 'home';
       bar = Center(child: _grid2(_categoryItems(), single: single));
@@ -3823,6 +3845,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
   void _openSection(String id) => setState(() {
         _cat = id;
         _quickColors = false;
+        _browse = false;
         _dock = null;
         _align = false;
         _showPanel = false;
@@ -4576,7 +4599,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           setState(() {
-            if (_dock == null && _cat == null) _sel = null;
+            if (_dock == null && _cat == null && !_browse) _sel = null;
+            _browse = false;
             _dock = null;
             _cat = null;
             _showPanel = false;

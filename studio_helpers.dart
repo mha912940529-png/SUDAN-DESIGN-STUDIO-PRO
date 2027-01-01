@@ -12,6 +12,9 @@ Future<void> pressOn(WidgetTester tester, Finder f) async {
 Future<void> closeSection(WidgetTester tester) async {
   final open = find.byTooltip('رجوع للأقسام');
   if (open.evaluate().isNotEmpty) await pressOn(tester, open);
+  // مع عنصر محدد تُفتح شبكة الأقسام من أدواته
+  final sections = find.byKey(const ValueKey('dock-sections'));
+  if (sections.evaluate().isNotEmpty) await pressOn(tester, sections);
 }
 
 // أوامر القسم والعنصر كلها في شبكة واحدة، فلا فروع تُفتح
