@@ -3855,12 +3855,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           height: height,
           color: sheet == null ? _ink : _night,
           child: StudioChrome(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 160),
-              child: KeyedSubtree(
-                key: ValueKey(level),
-                child: SizedBox.expand(child: bar),
-              ),
+            // بلا انتقال متحرك: اللوحة السابقة لا تسعها المساحة الجديدة
+            child: KeyedSubtree(
+              key: ValueKey(level),
+              child: SizedBox.expand(child: bar),
             ),
           ),
         ),
