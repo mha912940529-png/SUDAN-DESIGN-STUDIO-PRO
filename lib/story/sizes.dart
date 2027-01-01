@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../settings/store.dart';
+
 // مقاسات التصميم: بطاقات تعرض الشكل الحقيقي، ومقاس مخصص بمعاينة مباشرة
 
 class PageSize {
@@ -34,7 +36,7 @@ Future<PageSize?> pickPageSize(BuildContext context) =>
     showModalBottomSheet<PageSize>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF151A22),
+      backgroundColor: Pal.surface,
       builder: (_) => const SizePicker(),
     );
 
@@ -50,7 +52,7 @@ class _SizePickerState extends State<SizePicker> {
   bool _custom = false;
   double _w = 1080, _h = 1920;
 
-  static const _ink = Colors.white;
+  static Color get _ink => Pal.text;
 
   Widget _shape(num w, num h, {Widget? child, bool on = false}) => Center(
         child: AspectRatio(
@@ -92,15 +94,14 @@ class _SizePickerState extends State<SizePicker> {
                 child: Column(children: [
                   Expanded(
                       child: _shape(s.pxW, s.pxH,
-                          child: Icon(s.icon, color: _ink, size: 20))),
+                          child: Icon(s.icon, color: Colors.white, size: 20))),
                   const SizedBox(height: 4),
                   Text(s.name,
                       maxLines: 1,
-                      style: const TextStyle(color: _ink, fontSize: 12)),
+                      style: TextStyle(color: _ink, fontSize: 12)),
                   Text('${s.pxW}×${s.pxH}',
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                          color: Colors.white54, fontSize: 10)),
+                      style: TextStyle(color: Pal.muted, fontSize: 10)),
                 ]),
               ),
         ],
@@ -110,21 +111,21 @@ class _SizePickerState extends State<SizePicker> {
       Row(children: [
         SizedBox(
             width: 48,
-            child: Text(label, style: const TextStyle(color: _ink))),
+            child: Text(label, style: TextStyle(color: _ink))),
         IconButton(
             onPressed: () => change((value - 10).clamp(200, 4000)),
-            icon: const Icon(Icons.remove_circle, color: _ink)),
+            icon: Icon(Icons.remove_circle, color: _ink)),
         Expanded(
           child: Slider(
               min: 200, max: 4000, value: value, onChanged: change),
         ),
         IconButton(
             onPressed: () => change((value + 10).clamp(200, 4000)),
-            icon: const Icon(Icons.add_circle, color: _ink)),
+            icon: Icon(Icons.add_circle, color: _ink)),
         SizedBox(
             width: 40,
             child: Text('${value.round()}',
-                style: const TextStyle(color: _ink, fontSize: 12))),
+                style: TextStyle(color: _ink, fontSize: 12))),
       ]);
 
   Widget _customSize() => Padding(
@@ -144,7 +145,7 @@ class _SizePickerState extends State<SizePicker> {
                 _w = _h;
                 _h = t;
               }),
-              icon: const Icon(Icons.screen_rotation, color: _ink),
+              icon: Icon(Icons.screen_rotation, color: _ink),
             ),
             Expanded(
               child: FilledButton(
@@ -168,8 +169,8 @@ class _SizePickerState extends State<SizePicker> {
               IconButton(
                   tooltip: 'رجوع',
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: _ink)),
-              const Text('مقاس التصميم',
+                  icon: Icon(Icons.arrow_back, color: _ink)),
+              Text('مقاس التصميم',
                   style: TextStyle(
                       color: _ink,
                       fontWeight: FontWeight.bold,

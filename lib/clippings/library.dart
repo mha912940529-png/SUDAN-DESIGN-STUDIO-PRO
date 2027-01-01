@@ -384,8 +384,11 @@ class _ClippingEditorState extends State<ClippingEditor> {
                             child: Text(f,
                                 style: FontManager.style(
                                     f,
-                                    const TextStyle(
-                                        fontSize: 11, color: Colors.white))),
+                                    TextStyle(
+                                        fontSize: 11,
+                                        color: current == f
+                                            ? Colors.white
+                                            : chromeFg))),
                           ),
                         ),
                       ),

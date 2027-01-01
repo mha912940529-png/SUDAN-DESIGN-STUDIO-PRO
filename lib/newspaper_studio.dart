@@ -3942,7 +3942,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
               child: CircleAvatar(
                 radius: 11,
                 backgroundColor:
-                    e[key] == c ? Colors.greenAccent : Colors.white38,
+                    e[key] == c ? Colors.greenAccent : Pal.line,
                 child: CircleAvatar(radius: 9, backgroundColor: Color(c)),
               ),
             ),

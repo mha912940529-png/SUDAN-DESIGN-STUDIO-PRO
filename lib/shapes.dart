@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'settings/store.dart';
+
 const shapeGroups = <String, Map<String, String>>{
   'الخطوط': {
     'line': 'خط',
@@ -888,7 +890,7 @@ Future<String?> pickShape(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: Pal.surface,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) {
         final columns = max(4, (MediaQuery.of(ctx).size.width / 84).floor());
@@ -904,8 +906,8 @@ Future<String?> pickShape(BuildContext context) {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
               child: Text('${group.key} (${items.length})',
-                  style: const TextStyle(
-                      color: Colors.black,
+                  style: TextStyle(
+                      color: Pal.text,
                       fontWeight: FontWeight.bold,
                       fontSize: 15)),
             ),
@@ -923,9 +925,9 @@ Future<String?> pickShape(BuildContext context) {
                     child: Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F2F7),
+                        color: Pal.soft,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFD9DCE8)),
+                        border: Border.all(color: Pal.line),
                       ),
                       child: Column(
                         children: [
@@ -936,8 +938,8 @@ Future<String?> pickShape(BuildContext context) {
                                 child: Padding(
                                   padding: const EdgeInsets.all(4),
                                   child: CustomPaint(
-                                    painter: ShapePainter(e.key,
-                                        const Color(0xFF232A4D), true, 3),
+                                    painter: ShapePainter(
+                                        e.key, Pal.text, true, 3),
                                   ),
                                 ),
                               ),
@@ -946,8 +948,8 @@ Future<String?> pickShape(BuildContext context) {
                           Text(e.value,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: Colors.black87, fontSize: 9)),
+                              style: TextStyle(
+                                  color: Pal.text, fontSize: 9)),
                         ],
                       ),
                     ),
@@ -967,23 +969,22 @@ Future<String?> pickShape(BuildContext context) {
                   IconButton(
                       tooltip: 'رجوع',
                       onPressed: () => Navigator.pop(ctx),
-                      icon:
-                          const Icon(Icons.arrow_back, color: Colors.black)),
-                  const Text('الأشكال',
+                      icon: Icon(Icons.arrow_back, color: Pal.text)),
+                  Text('الأشكال',
                       style: TextStyle(
-                          color: Colors.black, fontWeight: FontWeight.bold)),
+                          color: Pal.text, fontWeight: FontWeight.bold)),
                 ]),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                   child: TextField(
-                    style: const TextStyle(color: Colors.black),
+                    style: TextStyle(color: Pal.text),
                     onChanged: (v) => setSheet(() => query = v.trim()),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
-                      prefixIcon: Icon(Icons.search, color: Colors.black54),
+                      prefixIcon: Icon(Icons.search, color: Pal.muted),
                       hintText: 'البحث عن أشكال',
-                      hintStyle: TextStyle(color: Colors.black45),
-                      border: OutlineInputBorder(),
+                      hintStyle: TextStyle(color: Pal.muted),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ),
@@ -1005,7 +1006,7 @@ Future<String?> pickShape(BuildContext context) {
                               decoration: BoxDecoration(
                                 color: section == name
                                     ? const Color(0xFF1E6BFF)
-                                    : const Color(0xFFE8EAF2),
+                                    : Pal.soft,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(name,
@@ -1013,7 +1014,7 @@ Future<String?> pickShape(BuildContext context) {
                                       fontSize: 12,
                                       color: section == name
                                           ? Colors.white
-                                          : Colors.black87)),
+                                          : Pal.text)),
                             ),
                           ),
                         ),
@@ -1118,7 +1119,7 @@ Future<String?> pickFrame(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFF151A22),
+    backgroundColor: Pal.surface,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) => SafeArea(
         child: SizedBox(
@@ -1128,10 +1129,10 @@ Future<String?> pickFrame(BuildContext context) {
               IconButton(
                   tooltip: 'رجوع',
                   onPressed: () => Navigator.pop(ctx),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white)),
-              const Text('البراويز',
+                  icon: Icon(Icons.arrow_back, color: Pal.text)),
+              Text('البراويز',
                   style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold)),
+                      color: Pal.text, fontWeight: FontWeight.bold)),
             ]),
             SizedBox(
               height: 40,
@@ -1185,8 +1186,8 @@ Future<String?> pickFrame(BuildContext context) {
                           Text(_frameNames[id]!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: Colors.white, fontSize: 10)),
+                              style: TextStyle(
+                                  color: Pal.text, fontSize: 10)),
                         ],
                       ),
                     ),

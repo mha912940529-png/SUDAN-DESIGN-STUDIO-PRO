@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../newspaper_model.dart';
+import '../settings/store.dart';
 import '../shapes.dart';
 import '../shadow.dart';
 import '../story/controls.dart';
@@ -150,7 +151,7 @@ class _DockPanelState extends State<DockPanel> {
           tooltip: tip,
           visualDensity: VisualDensity.compact,
           onPressed: onTap,
-          icon: Icon(icon, color: const Color(0xFF8FB8FF)));
+          icon: Icon(icon, color: chromeAccent));
 
   // ───── القناع ─────
 
@@ -475,10 +476,11 @@ class _DockPanelState extends State<DockPanel> {
                         style: IconButton.styleFrom(
                             backgroundColor: current == d.$2
                                 ? activeColor
-                                : Colors.white10),
+                                : Pal.soft),
                         onPressed: () => pick(d.$2),
                         icon: Icon(_arrows[d.$2],
-                            size: 18, color: Colors.white),
+                            size: 18,
+                            color: current == d.$2 ? Colors.white : chromeFg),
                       ),
               ),
           ]),
@@ -615,7 +617,7 @@ class _DockPanelState extends State<DockPanel> {
             tooltip: tip,
             padding: EdgeInsets.zero,
             onPressed: onTap,
-            icon: Icon(icon, size: 20, color: const Color(0xFF8FB8FF))),
+            icon: Icon(icon, size: 20, color: chromeAccent)),
       );
 
   // أسهم التحريك على شكل صليب، وبجانبها الخطوة والمحاذاة والموضع
@@ -1052,7 +1054,7 @@ class _DockPanelState extends State<DockPanel> {
   @override
   Widget build(BuildContext context) => Theme(
         data: ThemeData(
-            brightness: Brightness.dark,
+            brightness: Pal.dark ? Brightness.dark : Brightness.light,
             fontFamily: 'Cairo',
             colorSchemeSeed: activeColor),
         child: Material(
