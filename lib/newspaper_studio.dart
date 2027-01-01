@@ -2212,7 +2212,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           () => setState(() => _sel = _dock = _elementGroup = null)),
       tabs: [
         for (final g in groups)
-          _tab(g.$2, g.$1 == current.$1, ValueKey('dgroup-${g.$1}'),
+          _branchTab(g.$2, g.$1 == current.$1, ValueKey('dgroup-${g.$1}'),
               () => setState(() {
                     _elementGroup = g.$1;
                     _dock = null;
@@ -3562,7 +3562,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           color: color ?? _blue);
 
   // تبويب فرع باسمه، وتحت المختار خط
-  Widget _tab(String label, bool on, Key? key, VoidCallback onTap) => InkWell(
+  Widget _branchTab(String label, bool on, Key? key, VoidCallback onTap) => InkWell(
         key: key,
         onTap: onTap,
         child: Container(
@@ -3774,7 +3774,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       single: single,
       tabs: [
         for (final (i, name) in content.tabs.indexed)
-          _tab(name, name == content.tab, ValueKey('group-$i'),
+          _branchTab(name, name == content.tab, ValueKey('group-$i'),
               () => setState(() => _group = '$cat/$name'))
       ],
       body: content.tab == 'اللون'
