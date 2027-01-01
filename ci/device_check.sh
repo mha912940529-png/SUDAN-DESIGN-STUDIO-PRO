@@ -70,11 +70,10 @@ PY
 
 # أدوات العنصر داخل فروعها
 shot bar-0-element
-tap_text 'مظهر'; shot bar-1-look
+shot bar-1-look
 tap_text 'الشفافية'; shot dock-1-opacity
 tap_text 'الحدود'; shot dock-4-stroke
 tap_text 'تلوين'; shot dock-5-color
-tap_text 'شكل'
 tap_text 'المنظور'; shot dock-2-perspective
 tap_text '3D مجسم'; tap_text 'طائر'; shot dock-7-solid
 tap_text 'الظل'; shot dock-8-shade
@@ -83,14 +82,13 @@ tap_text 'القناع'; tap_text 'نافذة مقوسة'; shot mask-1-arch
 tap_text 'النقاط'; shot mask-2-nodes
 tap_text 'الأشكال'; tap_text 'عضوية'; tap_text 'قطرة'; shot mask-3-drop
 tap_text 'بدون'
-tap_text 'مكان'
 tap_text 'الموضع'; shot dock-3-position
 tap_text 'الطبقات'; shot dock-9-layers
 tap_text 'إغلاق'
 # الأقسام وفروعها
 tap_text 'تم'; shot bar-2-home
 tap_text 'النصوص'; shot bar-3-section
-tap_text 'إضافة'; shot bar-4-group
+tap_text 'رجوع للأقسام'; tap_text 'الصور'; shot bar-4-images; adb shell input swipe 540 2100 540 1850 400; sleep 1; shot bar-4b-images-scrolled
 tap_text 'رجوع للأقسام'
 # المظهر الغامق حسب الهاتف
 adb shell cmd uimode night yes; sleep 3; shot bar-5-dark
