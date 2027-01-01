@@ -194,6 +194,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('أوامر القسم شبكة مثل الأقسام مع زر رجوع', (tester) async {
+    await open(tester, const Size(400, 840));
+    await tester.tap(find.text('الصور'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('command-grid')), findsOneWidget);
+    // خمسة في الصف، والصف الثاني تحت الأول
+    final first = tester.getCenter(find.text('إضافة صورة'));
+    final next = tester.getCenter(find.text('صورة بقناع'));
+    expect(next.dy, moreOrLessEquals(first.dy, epsilon: 1));
+    expect(find.text('الصفحات'), findsNothing);
+    await tester.tap(find.byTooltip('رجوع للأقسام'));
+    await tester.pumpAndSettle();
+    expect(find.text('الصفحات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('كل الأشكال والبراويز والخلفيات ترسم دون خطأ', (tester) async {
     void draw(CustomPainter painter) {
       final recorder = PictureRecorder();

@@ -82,8 +82,7 @@ Color get _accent => Color(Pal.dark ? 0xFF4D8DFF : 0xFF0F52D9);
 
 class _NewspaperStudioState extends State<NewspaperStudio> {
   bool _full = false;
-  String? _group; // الفرع المفتوح داخل القسم
-  String? _elementGroup; // فرع أدوات العنصر المحدد
+  bool _quickColors = false; // شريط الألوان السريعة داخل القسم
   String? _touchCat; // القسم المفتوح لحظة لمس العنصر
   String? _cat;
   bool _showPanel = false;
@@ -2095,9 +2094,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   void _openDock(String tool) => setState(() {
         _dock = _dock == tool ? null : tool;
-        for (final g in _elementGroups) {
-          if (g.$4.contains(tool)) _elementGroup = g.$1;
-        }
         _dockTarget = null;
         _dockImage = false;
         _side = false;
@@ -2187,7 +2183,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           () => setState(() {
                 _dock = null;
                 _cat = 'font';
-                _group = null;
+                _quickColors = false;
               })
         ),
       if (e['type'] == 'clipping')
@@ -2197,33 +2193,23 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     Widget item(String key) => _barItem(
         actions[key]!.$1, actions[key]!.$2, actions[key]!.$3,
         key: ValueKey('tool-$key'), active: _dock == key);
-    // الفروع تبويبات ثابتة، وتحتها أوامر الفرع المختار
-    final groups = [
-      for (final g in _elementGroups)
-        if (g.$4.any(actions.containsKey)) g
+    // كل الأدوات في شبكة واحدة بشكل الأقسام الرئيسية
+    final keys = [
+      for (final k in _elementOrder)
+        if (actions.containsKey(k)) k
     ];
-    var open = _elementGroup;
-    for (final g in groups) {
-      if (_dock != null && g.$4.contains(_dock)) open = g.$1;
-    }
-    final current =
-        groups.firstWhere((g) => g.$1 == open, orElse: () => groups.first);
     return _navPanel(
       key: const ValueKey('dock'),
       single: single,
       leading: _leading(Icons.check, 'تم', const ValueKey('tool-done'),
-          () => setState(() => _sel = _dock = _elementGroup = null)),
-      tabs: [
-        for (final g in groups)
-          _branchTab(g.$2, g.$1 == current.$1, ValueKey('dgroup-${g.$1}'),
-              () => setState(() {
-                    _elementGroup = g.$1;
-                    _dock = null;
-                  }))
-      ],
-      body: _grid2([
-        for (final k in current.$4)
-          if (actions.containsKey(k)) item(k),
+          () => setState(() => _sel = _dock = null)),
+      title: 'أدوات العنصر',
+      body: _commandGrid([
+        for (final (n, k) in keys.indexed)
+          _barItem(actions[k]!.$1, actions[k]!.$2, actions[k]!.$3,
+              key: ValueKey('tool-$k'),
+              active: _dock == k,
+              color: _tileColor(n)),
       ], single: single),
     );
   }
@@ -2237,7 +2223,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (!_multi && !identical(_sel, e) && !_align && _cat == _touchCat) {
             _cat = null;
           }
-          if (!identical(_sel, e)) _elementGroup = null;
           _sel = e;
         });
     void tap() {
@@ -3448,6 +3433,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _align = false;
           return;
         }
+        if (_quickColors) {
+          _quickColors = false;
+          return;
+        }
         _cat = null;
         _showPanel = false;
       });
@@ -3505,53 +3494,52 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     );
   }
 
-  // فروع كل قسم. ما لا يُذكر هنا يدخل في الفرع الأول حتى لا تضيع أداة
-  static const _toolGroups = <String, List<(String, IconData, List<String>)>>{
+  // ترتيب أوامر كل قسم
+  static const _toolGroups = <String, List<List<String>>>{
     'text': [
-      ('إضافة', Icons.add_circle_outline, ['فقرة', 'عنوان', 'مانشيت', 'تعليق', 'تعديل النص']),
-      ('تخطيط', Icons.view_column, ['أعمدة', 'حوار ٣ أعمدة', 'نص في شكل', 'احتواء النص', 'التفاف النص', 'توزيع الأخبار']),
-      ('جاهز', Icons.newspaper, ['قوالب نصية', 'قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس', 'خيارات الاقتباس', 'الترويسة', 'مساعد المانشيت']),
-      ('الربط', Icons.link, ['ربط بمربع', 'تكملة بصفحة', 'فك الربط']),
+      ['فقرة', 'عنوان', 'مانشيت', 'تعليق', 'تعديل النص'],
+      ['أعمدة', 'حوار ٣ أعمدة', 'نص في شكل', 'احتواء النص', 'التفاف النص', 'توزيع الأخبار'],
+      ['قوالب نصية', 'قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس', 'خيارات الاقتباس', 'الترويسة', 'مساعد المانشيت'],
+      ['ربط بمربع', 'تكملة بصفحة', 'فك الربط'],
     ],
     'font': [
-      ('الحرف', Icons.text_fields, []),
-      ('النمط', Icons.format_bold, ['غامق', 'مائل', 'تحته خط']),
-      ('المحاذاة', Icons.format_align_right, ['يمين', 'وسط', 'يسار', 'ضبط']),
-      ('التباعد', Icons.density_medium, ['سطور أقرب', 'سطور أبعد']),
+      ['غامق', 'مائل', 'تحته خط'],
+      ['يمين', 'وسط', 'يسار', 'ضبط'],
+      ['سطور أقرب', 'سطور أبعد'],
     ],
     'images': [
-      ('إدراج', Icons.add_photo_alternate, ['إضافة صورة', 'صورة بقناع', 'الكاميرا', 'استبدال الصورة', 'عناصر PNG']),
-      ('معالجة', Icons.crop, ['قص الصورة', 'إزالة الخلفية', 'التفاف النص']),
-      ('تأثيرات', Icons.auto_fix_high, ['تلوين العنصر', 'تلاشي', 'ظل']),
+      ['إضافة صورة', 'صورة بقناع', 'الكاميرا', 'استبدال الصورة', 'عناصر PNG'],
+      ['قص الصورة', 'إزالة الخلفية', 'التفاف النص'],
+      ['تلوين العنصر', 'تلاشي', 'ظل'],
     ],
     'decor': [
-      ('أطر', Icons.filter_frames, ['إطارات', 'إطار الصفحة', 'زوايا زخرفية']),
-      ('عناصر', Icons.interests, ['فواصل', 'شارات', 'أختام', 'إيموجي', 'خلفيات']),
-      ('صحفية', Icons.content_cut, ['قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس']),
-      ('أدوات', Icons.brush, ['علامة مائية', 'رسم حر']),
+      ['إطارات', 'إطار الصفحة', 'زوايا زخرفية'],
+      ['فواصل', 'شارات', 'أختام', 'إيموجي', 'خلفيات'],
+      ['قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس'],
+      ['علامة مائية', 'رسم حر'],
     ],
     'order': [
-      ('اختيار', Icons.library_add_check, ['تحديد متعدد', 'تحديد الكل', 'تحديد', 'تجميع', 'فك التجميع']),
-      ('طبقات', Icons.layers, ['للأمام', 'للخلف', 'إلى المقدمة', 'إلى الآخر', 'طبقات العناصر']),
-      ('توزيع', Icons.align_horizontal_center, ['محاذاة', 'توزيع أفقي', 'توزيع رأسي']),
+      ['تحديد متعدد', 'تحديد الكل', 'تحديد', 'تجميع', 'فك التجميع'],
+      ['للأمام', 'للخلف', 'إلى المقدمة', 'إلى الآخر', 'طبقات العناصر'],
+      ['محاذاة', 'توزيع أفقي', 'توزيع رأسي'],
     ],
     'item': [
-      ('تحويل', Icons.crop_rotate, ['الحجم', 'تدوير', 'قلب أفقي', 'قلب عمودي', 'قص الصورة']),
-      ('مظهر', Icons.opacity, ['شفافية', 'ظل', 'خيارات الاقتباس', 'تعديل القصاصة']),
-      ('إجراءات', Icons.copy, ['قفل / فتح', 'نسخ', 'حذف', 'كل الخصائص']),
+      ['الحجم', 'تدوير', 'قلب أفقي', 'قلب عمودي', 'قص الصورة'],
+      ['شفافية', 'ظل', 'خيارات الاقتباس', 'تعديل القصاصة'],
+      ['قفل / فتح', 'نسخ', 'حذف', 'كل الخصائص'],
     ],
     'view': [
-      ('الزوم', Icons.zoom_in, ['تكبير', 'تصغير', 'ملاءمة الشاشة', 'ملاءمة العرض', 'ملء الشاشة']),
-      ('أدلة', Icons.grid_on, ['شبكة', 'أدلة الأعمدة']),
-      ('الصفحة', Icons.description, ['مقاس الصفحة', 'معاينة', 'فحص الطباعة']),
+      ['تكبير', 'تصغير', 'ملاءمة الشاشة', 'ملاءمة العرض', 'ملء الشاشة'],
+      ['شبكة', 'أدلة الأعمدة'],
+      ['مقاس الصفحة', 'معاينة', 'فحص الطباعة'],
     ],
   };
 
-  // أدوات العنصر المحدد
-  static const _elementGroups = <(String, String, IconData, List<String>)>[
-    ('shape', 'شكل', Icons.interests, ['shapes', 'mask', 'cut', 'persp', 'clip']),
-    ('look', 'مظهر', Icons.palette, ['opacity', 'color', 'stroke', 'type']),
-    ('place', 'مكان', Icons.open_with, ['position', 'layers']),
+  // ترتيب أدوات العنصر المحدد
+  static const _elementOrder = [
+    'shapes', 'mask', 'cut', 'persp', 'clip',
+    'opacity', 'color', 'stroke', 'type',
+    'position', 'layers',
   ];
 
   Widget _barItem(IconData icon, String label, VoidCallback onTap,
@@ -3563,27 +3551,6 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           onTap: onTap,
           active: active,
           color: color ?? _blue);
-
-  // تبويب فرع باسمه، وتحت المختار خط
-  Widget _branchTab(String label, bool on, Key? key, VoidCallback onTap) => InkWell(
-        key: key,
-        onTap: onTap,
-        child: Container(
-          height: 32,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-              border: Border(
-                  bottom: BorderSide(
-                      width: 3,
-                      color: on ? _accent : Colors.transparent))),
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: on ? FontWeight.w800 : FontWeight.w500,
-                  color: on ? _accent : _fg)),
-        ),
-      );
 
   // زر ثابت في أول شريط التبويبات
   Widget _leading(IconData icon, String label, Key key, VoidCallback onTap) =>
@@ -3605,74 +3572,41 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ),
       );
 
-  // الأقسام ثابتة أسفل اللوحة، والمفتوح ملون، والضغط عليه يغلقه
-  Widget _sectionStrip() => SizedBox(
-        height: 40,
-        child: SingleChildScrollView(
-          key: const ValueKey('section-strip'),
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final c in _categories)
-              () {
-                final on = _cat == c.$1;
-                final chip = InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => on ? _closePanel() : _openSection(c.$1),
-                  child: Container(
-                    height: 32,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                        color: on ? _accent : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18)),
-                    child: Row(children: [
-                      Icon(c.$3,
-                          size: 17,
-                          color: on ? Colors.white : Color(c.$4)),
-                      const SizedBox(width: 4),
-                      Text(c.$2,
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: on ? Colors.white : _fg)),
-                    ]),
-                  ),
-                );
-                return on
-                    ? Tooltip(message: 'رجوع للأقسام', child: chip)
-                    : chip;
-              }(),
-          ]),
-        ),
-      );
-
-  // لوحة القسم أو العنصر: تبويبات ثم أوامر ثم الأقسام
+  // لوحة القسم أو العنصر: سطر رجوع باسم القسم ثم الأوامر
   Widget _navPanel(
           {Key? key,
           required bool single,
-          Widget? leading,
-          required List<Widget> tabs,
+          required Widget leading,
+          required String title,
           required Widget body}) =>
       Column(key: key, children: [
-        if (leading != null || tabs.isNotEmpty)
-          SizedBox(
-            height: 32,
-            child: Row(children: [
-              if (leading != null) leading,
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: tabs),
-                ),
-              ),
-            ]),
-          ),
-        Expanded(child: Center(child: body)),
-        if (!single) ...[
-          Divider(height: 1, color: Pal.line),
-          _sectionStrip(),
-        ],
+        SizedBox(
+          height: 32,
+          child: Row(children: [
+            leading,
+            Expanded(
+              child: Text(title,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: _fg)),
+            ),
+            const SizedBox(width: 64),
+          ]),
+        ),
+        Expanded(child: body),
       ]);
+
+  // ألوان الأوامر بنفس ألوان الأقسام
+  Color _tileColor(int i) => Color(_categories[i % _categories.length].$4);
+
+  // أوامر القسم بشكل الأقسام الرئيسية: خمس في الصف، والزائد يُسحب لأعلى.
+  // وقت ضبط أداة تصير صفاً واحداً حتى تبقى مساحة التصميم
+  Widget _commandGrid(List<Widget> items, {required bool single}) => single
+      ? Center(child: _grid2(items, single: true))
+      : _CommandGrid(items: items);
 
   // أيقونات في صفين، خمس في عرض الشاشة وما زاد يُسحب أفقياً.
   // وقت ضبط أداة تصير صفاً واحداً حتى تبقى مساحة التصميم
@@ -3703,93 +3637,94 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         );
       });
 
-  // تبويبات القسم المفتوح وأوامر التبويب المختار (الأول إن لم يُختر)
-  ({List<String> tabs, String? tab, List<Widget> items}) _sectionContent() {
+  // كل أوامر القسم المفتوح، المتقاربة متجاورة
+  List<Widget> _sectionItems() {
     final cat = _cat!;
     if (_align) {
-      return (
-        tabs: const ['المحاذاة'],
-        tab: 'المحاذاة',
-        items: [
-          for (final a in [..._alignments, if (!_multi) ..._moves])
-            _tool(a.$1, a.$2, () => _alignTo(a.$3)),
-        ]
-      );
-    }
-    final open = _openGroup;
-    if (cat == 'shapes') {
-      final tabs = ['أدوات', ...shapeGroups.keys];
-      final tab = tabs.contains(open) ? open! : tabs.first;
-      final shapes = shapeGroups[tab];
-      return (
-        tabs: tabs,
-        tab: tab,
-        items: shapes == null
-            ? _tools('shapes')
-            : [
-                for (final e in shapes.entries)
-                  IconTile(
-                    icon: CustomPaint(
-                      size: const Size(24, 20),
-                      painter: ShapePainter(e.key, _fg, true, 2),
-                    ),
-                    label: e.value,
-                    onTap: () => _addShape(e.key),
-                  ),
-              ]
-      );
+      return [
+        for (final (i, a)
+            in [..._alignments, if (!_multi) ..._moves].indexed)
+          _tool(a.$1, a.$2, () => _alignTo(a.$3), color: _tileColor(i)),
+      ];
     }
     final all = cat == 'font' ? _fontTools() : _tools(cat);
-    final groups = _toolGroups[cat];
-    if (groups == null) return (tabs: const [], tab: null, items: all);
     String labelOf(Widget w) {
       final label = w is IconTile ? w.label : '';
       return label.startsWith('تحديد متعدد') ? 'تحديد متعدد' : label;
     }
 
-    List<Widget> members((String, IconData, List<String>) g) => [
-          for (final w in all)
-            if (g.$3.contains(labelOf(w)) ||
-                (g == groups.first &&
-                    !groups.any((o) => o.$3.contains(labelOf(w)))))
-              w,
-        ];
-    final tabs = [
-      for (final g in groups)
-        if (members(g).isNotEmpty) g.$1,
-      if (cat == 'text' || cat == 'font') 'اللون',
+    final order = [for (final g in _toolGroups[cat] ?? const []) ...g];
+    int rank(Widget w) {
+      final i = order.indexOf(labelOf(w));
+      return i < 0 ? -1 : i;
+    }
+
+    // ما لا يُذكر في الترتيب يأتي أولاً حتى لا تضيع أداة
+    final sorted = [
+      for (final w in all)
+        if (rank(w) < 0) w,
+      ...([
+        for (final w in all)
+          if (rank(w) >= 0) w
+      ]..sort((a, b) => rank(a).compareTo(rank(b)))),
+      if (cat == 'text')
+        _tool(Icons.color_lens, 'ألوان سريعة',
+            () => setState(() => _quickColors = true)),
     ];
-    final tab = tabs.contains(open) ? open! : tabs.first;
-    return (
-      tabs: tabs,
-      tab: tab,
-      items: [
-        for (final g in groups)
-          if (g.$1 == tab) ...members(g)
-      ]
-    );
+    const red = Color(0xFFD92D20);
+    return [
+      for (final (i, w) in sorted.indexed)
+        if (w is IconTile)
+          IconTile(
+              key: w.key,
+              icon: w.icon,
+              label: w.label,
+              onTap: w.onTap,
+              active: w.active,
+              color: w.color == red ? red : _tileColor(i))
+        else
+          w,
+      if (cat == 'shapes')
+        for (final (i, e)
+            in [for (final g in shapeGroups.values) ...g.entries].indexed)
+          IconTile(
+            icon: CustomPaint(
+              size: const Size(24, 20),
+              painter: ShapePainter(
+                  e.key,
+                  Pal.dark
+                      ? Color.lerp(_tileColor(i + sorted.length),
+                          Colors.white, 0.45)!
+                      : _tileColor(i + sorted.length),
+                  true,
+                  2),
+            ),
+            label: e.value,
+            onTap: () => _addShape(e.key),
+          ),
+    ];
   }
 
   Widget _sectionPanel(bool single) {
-    final content = _sectionContent();
     final cat = _cat!;
+    final name = _categories.firstWhere((c) => c.$1 == cat).$2;
     return _navPanel(
       single: single,
-      tabs: [
-        for (final (i, name) in content.tabs.indexed)
-          _branchTab(name, name == content.tab, ValueKey('group-$i'),
-              () => setState(() => _group = '$cat/$name'))
-      ],
-      body: content.tab == 'اللون'
-          ? _colorStrip()
-          : _grid2(content.items, single: single),
+      leading: Tooltip(
+        message: 'رجوع للأقسام',
+        child: _leading(Icons.arrow_back, 'رجوع',
+            const ValueKey('section-back'), _closePanel),
+      ),
+      title: _align
+          ? 'المحاذاة'
+          : _quickColors
+              ? 'ألوان سريعة'
+              : name,
+      body: _quickColors
+          ? Center(child: _colorStrip())
+          : _commandGrid(_sectionItems(), single: single),
     );
   }
-
-  String? get _openGroup =>
-      _cat != null && _group != null && _group!.startsWith('$_cat/')
-          ? _group!.substring(_cat!.length + 1)
-          : null;
 
   // لوحة صغيرة تظهر فوق الصف وقت ضبط أداة فقط
   Widget _sheet(double height, Widget child) => Container(
@@ -3835,11 +3770,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     // صف أوامر واحد بلا شريط أقسام وقت ضبط أداة أو في الشاشة العرضية
     final single = sheet != null || !portrait;
     if (_cat != null) {
-      level = 'cat-$_cat-$_group-$_align';
+      level = 'cat-$_cat-$_quickColors-$_align';
       bar = KeyedSubtree(
           key: const ValueKey('tools'), child: _sectionPanel(single));
     } else if (selected != null) {
-      level = 'item-$_elementGroup';
+      level = 'item';
       bar = _dockBar(selected, single);
     } else {
       level = 'home';
@@ -3887,7 +3822,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   void _openSection(String id) => setState(() {
         _cat = id;
-        _group = null;
+        _quickColors = false;
         _dock = null;
         _align = false;
         _showPanel = false;
@@ -4637,11 +4572,11 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _cat == null &&
           !_showPanel &&
           !_side &&
-          (selected == null || _elementGroup == null),
+          (selected == null),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           setState(() {
-            if (_dock == null && _cat == null) _elementGroup = null;
+            if (_dock == null && _cat == null) _sel = null;
             _dock = null;
             _cat = null;
             _showPanel = false;
@@ -4807,4 +4742,55 @@ class _FineDrag extends StatelessWidget {
             gestureSettings: const DeviceGestureSettings(touchSlop: 3)),
         child: Builder(builder: (context) => child),
       );
+}
+
+// شبكة أوامر القسم: صفان ظاهران، وطرف الثالث يدل على وجود المزيد
+class _CommandGrid extends StatefulWidget {
+  const _CommandGrid({required this.items});
+  final List<Widget> items;
+
+  @override
+  State<_CommandGrid> createState() => _CommandGridState();
+}
+
+class _CommandGridState extends State<_CommandGrid> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final items = widget.items;
+        final cell = box.maxWidth / 5;
+        return Scrollbar(
+          controller: _scroll,
+          thumbVisibility: items.length > 10,
+          child: Center(
+            child: SingleChildScrollView(
+              key: const ValueKey('command-grid'),
+              controller: _scroll,
+              child: SizedBox(
+                width: box.maxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < items.length; i += 5)
+                      SizedBox(
+                        height: 66,
+                        child: Row(children: [
+                          for (final w in items.skip(i).take(5))
+                            SizedBox(width: cell, child: Center(child: w)),
+                        ]),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      });
 }

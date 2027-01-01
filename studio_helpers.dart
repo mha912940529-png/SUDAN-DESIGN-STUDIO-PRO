@@ -14,20 +14,7 @@ Future<void> closeSection(WidgetTester tester) async {
   if (open.evaluate().isNotEmpty) await pressOn(tester, open);
 }
 
-// يفتح فروع القسم المفتوح واحداً واحداً حتى يظهر الزر
-Future<void> revealTool(WidgetTester tester, Finder item) async {
-  for (var i = 0; item.evaluate().isEmpty; i++) {
-    final group = find.byKey(ValueKey('group-$i'));
-    if (group.evaluate().isEmpty) return;
-    await pressOn(tester, group);
-  }
-}
+// أوامر القسم والعنصر كلها في شبكة واحدة، فلا فروع تُفتح
+Future<void> revealTool(WidgetTester tester, Finder item) async {}
 
-// أدوات العنصر المحدد داخل فروعها
-Future<void> revealElementTool(WidgetTester tester, Finder item) async {
-  if (item.evaluate().isNotEmpty) return;
-  for (final g in ['shape', 'look', 'place']) {
-    await pressOn(tester, find.byKey(ValueKey('dgroup-$g')));
-    if (item.evaluate().isNotEmpty) return;
-  }
-}
+Future<void> revealElementTool(WidgetTester tester, Finder item) async {}
