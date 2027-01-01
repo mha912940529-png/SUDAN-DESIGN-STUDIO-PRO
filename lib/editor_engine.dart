@@ -112,7 +112,18 @@ class Project {
     );
   }
 
-  factory Project.fromJson(Map<String, dynamic> j) => Project(
+  factory Project.fromJson(Map<String, dynamic> j) {
+    final project = Project._fields(j);
+    if (j['pages'] != null) {
+      project.pages = [
+        for (final m in j['pages'] as List) Map<String, dynamic>.from(m as Map)
+      ];
+      project.page = j['page'] as int;
+    }
+    return project;
+  }
+
+  factory Project._fields(Map<String, dynamic> j) => Project(
         id: j['id'] as String,
         name: j['name'] as String,
         w: (j['w'] as num).toDouble(),
@@ -155,7 +166,116 @@ class Project {
   String blendType;
   double blendAngle, intensity;
 
+  // الصفحات: الصفحة المفتوحة محتواها في الحقول أعلاه، والباقية محفوظة هنا.
+  // تصميم بصفحة واحدة تبقى قائمته فارغة كما كانت المشاريع القديمة
+  List<Map<String, dynamic>> pages = [];
+  int page = 0;
+  int get pageCount => pages.isEmpty ? 1 : pages.length;
+
+  Map<String, dynamic> pageData() => jsonDecode(jsonEncode({
+        'layers': [for (final l in layers) l.data],
+        'color': color,
+        'gradient': gradient,
+        'pattern': pattern,
+        'image': image,
+        'blur': blur,
+        'dim': dim,
+        'blend': blend,
+        'blendType': blendType,
+        'blendAngle': blendAngle,
+        'intensity': intensity,
+      })) as Map<String, dynamic>;
+
+  void _show(Map<String, dynamic> j) {
+    layers
+      ..clear()
+      ..addAll([
+        for (final l in j['layers'] as List)
+          Layer(Map<String, dynamic>.from(l as Map))
+      ]);
+    color = j['color'] as int;
+    gradient = j['gradient'] as int;
+    pattern = j['pattern'] as String;
+    image = j['image'] as String?;
+    blur = (j['blur'] as num).toDouble();
+    dim = (j['dim'] as num).toDouble();
+    blend = (j['blend'] as List?)?.cast<int>();
+    blendType = j['blendType'] as String;
+    blendAngle = (j['blendAngle'] as num).toDouble();
+    intensity = (j['intensity'] as num).toDouble();
+  }
+
+  void _stash() {
+    if (pages.isEmpty) pages = [pageData()];
+    pages[page] = pageData();
+  }
+
+  void goToPage(int i) {
+    if (i < 0 || i >= pageCount || i == page) return;
+    _stash();
+    page = i;
+    _show(pages[i]);
+  }
+
+  // صفحة بعد الحالية: فارغة بيضاء أو نسخة منها
+  void addPage({bool copy = false}) {
+    _stash();
+    final next = copy
+        ? pageData()
+        : {
+            ...pageData(),
+            'layers': <dynamic>[],
+            'color': 0xFFFFFFFF,
+            'gradient': -1,
+            'pattern': 'none',
+            'image': null,
+            'blur': 0,
+            'dim': 0,
+            'blend': null,
+            'intensity': 1,
+          };
+    pages.insert(page + 1, next);
+    page++;
+    _show(next);
+  }
+
+  void removePage() {
+    if (pageCount < 2) return;
+    pages.removeAt(page);
+    page = min(page, pages.length - 1);
+    _show(pages[page]);
+    if (pages.length == 1) pages = [];
+  }
+
+  void movePage(int step) {
+    final to = page + step;
+    if (to < 0 || to >= pageCount) return;
+    _stash();
+    pages.insert(to, pages.removeAt(page));
+    page = to;
+  }
+
+  // تغيير المقاس يشمل كل الصفحات
+  void scaleOtherPages(double sx, double sy, double k) {
+    for (var i = 0; i < pages.length; i++) {
+      if (i == page) continue;
+      for (final l in pages[i]['layers'] as List) {
+        final layer = Layer(l as Map<String, dynamic>);
+        l['x'] = layer.number('x') * sx;
+        l['y'] = layer.number('y') * sy;
+        l['scale'] = layer.number('scale') * k;
+      }
+    }
+  }
+
   Map<String, dynamic> toJson() => {
+        if (pages.length > 1) ...{
+          'pages': [
+            for (var i = 0; i < pages.length; i++)
+              i == page ? pageData() : pages[i]
+          ],
+          'page': page,
+        },
         if (blend != null) 'blend': blend,
         'blendType': blendType,
         'blendAngle': blendAngle,
@@ -298,6 +418,12 @@ class _EditorScreenState extends State<EditorScreen>
       p.px = old.px;
       p.blur = old.blur;
       p.dim = old.dim;
+      p.blend = old.blend;
+      p.blendType = old.blendType;
+      p.blendAngle = old.blendAngle;
+      p.intensity = old.intensity;
+      p.pages = old.pages;
+      p.page = old.page;
       _selected = null;
       _lastTag = null;
       _dirty = true;
@@ -377,38 +503,168 @@ class _EditorScreenState extends State<EditorScreen>
     _dirty = false;
   }
 
+  // ───── الصفحات ─────
+
+  void _goPage(int i) => setState(() {
+        p.goToPage(i);
+        _selected = null;
+        _panel = null;
+      });
+
+  void _pageAdd({bool copy = false}) => _change(() {
+        p.addPage(copy: copy);
+        _selected = null;
+      });
+
+  Future<void> _pageRemove() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف الصفحة ${p.page + 1}؟'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    _change(() {
+      p.removePage();
+      _selected = null;
+    });
+  }
+
+  // شريط صغير عائم: تنقل بين الصفحات وإضافة وخيارات
+  Widget _pageBar() {
+    Widget button(String tip, IconData icon, VoidCallback? onTap, String k) =>
+        IconButton(
+            key: ValueKey(k),
+            tooltip: tip,
+            visualDensity: VisualDensity.compact,
+            onPressed: onTap,
+            icon: Directionality(
+                textDirection: TextDirection.ltr, child: Icon(icon, size: 22)));
+    return Material(
+      color: Pal.surface.withOpacity(0.94),
+      elevation: 2,
+      borderRadius: BorderRadius.circular(22),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        button('الصفحة السابقة', Icons.chevron_right,
+            p.page == 0 ? null : () => _goPage(p.page - 1), 'page-prev'),
+        Text('${p.page + 1} / ${p.pageCount}',
+            key: const ValueKey('page-label'),
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        button(
+            'الصفحة التالية',
+            Icons.chevron_left,
+            p.page >= p.pageCount - 1 ? null : () => _goPage(p.page + 1),
+            'page-next'),
+        button('صفحة جديدة', Icons.note_add_outlined, _pageAdd, 'page-add'),
+        PopupMenuButton<String>(
+          key: const ValueKey('page-menu'),
+          tooltip: 'خيارات الصفحة',
+          icon: const Icon(Icons.more_vert, size: 20),
+          onSelected: (v) {
+            switch (v) {
+              case 'copy':
+                _pageAdd(copy: true);
+              case 'delete':
+                _pageRemove();
+              case 'before':
+                _change(() => p.movePage(-1));
+              case 'after':
+                _change(() => p.movePage(1));
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'copy', child: Text('نسخ الصفحة')),
+            PopupMenuItem(
+                value: 'before',
+                enabled: p.page > 0,
+                child: const Text('تقديم الصفحة')),
+            PopupMenuItem(
+                value: 'after',
+                enabled: p.page < p.pageCount - 1,
+                child: const Text('تأخير الصفحة')),
+            PopupMenuItem(
+                value: 'delete',
+                enabled: p.pageCount > 1,
+                child: const Text('حذف الصفحة')),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  // صور كل الصفحات بالترتيب، ثم العودة للصفحة التي كانت مفتوحة
+  Future<List<Uint8List>> _allPages(double ratio) async {
+    final open = p.page;
+    final shots = <Uint8List>[];
+    try {
+      for (var i = 0; i < p.pageCount; i++) {
+        setState(() => p.goToPage(i));
+        final files = [
+          if (p.image != null) p.image!,
+          for (final l in p.layers)
+            if (l.type == 'image') l.value,
+        ];
+        // الصور تُحمّل قبل الالتقاط حتى لا تخرج الصفحة ناقصة
+        for (final path in files) {
+          if (mounted && File(path).existsSync()) {
+            await precacheImage(FileImage(File(path)), context);
+          }
+        }
+        shots.add(await _capture(ratio));
+      }
+    } finally {
+      if (mounted) setState(() => p.goToPage(open));
+    }
+    return shots;
+  }
+
   Future<void> _export() async {
+    final many = p.pageCount > 1;
     final kind = await _pick({
-      'صورة PNG عالية الدقة': 'png',
+      many ? 'صورة PNG للصفحة الحالية' : 'صورة PNG عالية الدقة': 'png',
       'PNG بخلفية شفافة': 'png0',
-      'ملف PDF': 'pdf',
+      many ? 'ملف PDF بكل الصفحات (${p.pageCount})' : 'ملف PDF': 'pdf',
     });
     if (kind == null) return;
     try {
       await _save();
       if (kind == 'png0') setState(() => _clear = true);
-      final Uint8List png;
+      final List<Uint8List> shots;
+      final ratio = p.px == null
+          ? 3.0
+          : (p.px! / max(p.w, p.h)).clamp(1, 5).toDouble();
       try {
-        png = await _capture(p.px == null
-            ? 3
-            : (p.px! / max(p.w, p.h)).clamp(1, 5).toDouble());
+        shots = kind == 'pdf'
+            ? await _allPages(ratio)
+            : [await _capture(ratio)];
       } finally {
         if (mounted) setState(() => _clear = false);
       }
       if (kind != 'pdf') {
         final path = await FilePicker.platform
-            .saveFile(fileName: 'design_${p.id}.png', bytes: png);
+            .saveFile(fileName: 'design_${p.id}.png', bytes: shots.first);
         if (path != null) _message('تم الحفظ');
       } else {
         final doc = pw.Document();
         final isA4 = p.w == a4.w && p.h == a4.h;
-        doc.addPage(pw.Page(
-          pageFormat: isA4 ? PdfPageFormat.a4 : PdfPageFormat(p.w, p.h),
-          margin: pw.EdgeInsets.zero,
-          build: (_) => pw.Center(
-            child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain),
-          ),
-        ));
+        for (final shot in shots) {
+          doc.addPage(pw.Page(
+            pageFormat: isA4 ? PdfPageFormat.a4 : PdfPageFormat(p.w, p.h),
+            margin: pw.EdgeInsets.zero,
+            build: (_) => pw.Center(
+              child: pw.Image(pw.MemoryImage(shot), fit: pw.BoxFit.contain),
+            ),
+          ));
+        }
         await Printing.sharePdf(
             bytes: await doc.save(), filename: 'design_${p.id}.pdf');
       }
@@ -1092,6 +1348,7 @@ class _EditorScreenState extends State<EditorScreen>
         l.data['y'] = l.number('y') * sy;
         l.data['scale'] = l.number('scale') * k;
       }
+      p.scaleOtherPages(sx, sy, k);
       p.w = size.w;
       p.h = size.h;
       p.px = max(size.pxW, size.pxH);
@@ -2109,7 +2366,8 @@ class _EditorScreenState extends State<EditorScreen>
             boundaryMargin: const EdgeInsets.all(300),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                // متسع أسفل التصميم لشريط الصفحات
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 52),
                 child: DesignSurface(child: FittedBox(
                   child: CustomPaint(
                     painter: CheckerPainter(),
@@ -2148,6 +2406,13 @@ class _EditorScreenState extends State<EditorScreen>
           ),
         ),
         ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 4,
+            child: Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: _pageBar())),
+          ),
           // زر الطبقات ظاهر دائماً فوق مساحة العمل
           PositionedDirectional(
             top: 8,

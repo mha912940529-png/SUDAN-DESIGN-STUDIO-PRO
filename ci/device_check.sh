@@ -154,6 +154,11 @@ sleep 1; shot story-5-element-tools
 adb shell input tap 370 2100
 sleep 2; shot story-6-shadow
 alive "الستوري"
+# صفحتان ثم تصديرهما ملف PDF واحداً
+tap_text 'صفحة جديدة'; sleep 2; shot pages-1-added
+tap_text 'تصدير'; tap_text 'ملف PDF'; sleep 10; shot pages-2-pdf
+adb shell input keyevent 4; sleep 3
+alive "تصدير الصفحات"
 
 adb logcat -d > device/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter|Fatal signal" device/logcat.txt > device/errors.txt; then

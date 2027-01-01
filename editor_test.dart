@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,6 +52,46 @@ void main() {
     await key(tester, 'layer-eye-0');
     await tester.pump(const Duration(seconds: 4));
     expect(prefs.getString('project_${p.id}'), contains('"hidden":true'));
+  });
+
+  test('الصفحات: إضافة ونسخ وترتيب وحذف وحفظ، والمشاريع القديمة صفحة واحدة', () {
+    final p = Project.blank('كتاب', a4)..layers.add(shape(1));
+    expect(p.toJson().containsKey('pages'), isFalse);
+    p.addPage();
+    expect([p.pageCount, p.page, p.layers.length], [2, 1, 0]);
+    p.layers.add(shape(2));
+    p.color = 0xFF112233;
+    p.addPage(copy: true);
+    expect([p.pageCount, p.layers.single.data['id']], [3, 2]);
+    p.movePage(-1);
+    p.movePage(-1);
+    expect(p.page, 0);
+    // يعود كما هو بعد الحفظ والفتح
+    final back = Project.fromJson(
+        jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect([back.pageCount, back.page], [3, 0]);
+    back.goToPage(1);
+    expect(back.layers.single.data['id'], 1);
+    expect(back.color, 0xFFFFFFFF);
+    back.goToPage(2);
+    expect(back.color, 0xFF112233);
+    back.removePage();
+    back.removePage();
+    expect([back.pageCount, back.pages.length], [1, 0]);
+  });
+
+  testWidgets('شريط الصفحات: صفحة جديدة ثم رجوع وتراجع', (tester) async {
+    final p = await open(tester, [shape(1)]);
+    await key(tester, 'page-add');
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(p.layers, isEmpty);
+    await key(tester, 'page-prev');
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(p.layers.single.data['id'], 1);
+    await tap(tester, find.text('تراجع'));
+    expect(find.text('1 / 1'), findsOneWidget);
+    expect(p.layers.single.data['id'], 1);
+    expect(tester.takeException(), isNull);
   });
 
   test('إعادة تسمية المشروع ونسخه', () async {
