@@ -459,6 +459,267 @@ final newTemplates = <Template>[
   Template('فاتورة مبيعات', 'كتب', _bookInvoice),
 ];
 
+// ───── قوالب إضافية للشعارات والسوشيال والمنشورات ─────
+
+Project _logoCoffee() {
+  final b = _Builder('شعار', square, 0xFFF6EDE3);
+  b.shape('circle', 300, 235, 320, 320, 0xFF5C3A21);
+  b.shape('ring', 300, 235, 360, 360, 0xFFC8963E);
+  b.shape('drop', 300, 225, 140, 180, 0xFFF6EDE3);
+  b.text('بُن الصباح', 300, 470, 62, 0xFF5C3A21, font: 'Rakkas');
+  b.text('قهوة محمصة', 300, 545, 26, 0xFFC8963E);
+  return b.project;
+}
+
+Project _logoBuild() {
+  final b = _Builder('شعار', square, 0xFFFFFFFF);
+  b.shape('rect', 210, 290, 80, 180, 0xFF1F2A44);
+  b.shape('rect', 300, 245, 80, 270, 0xFFF59F00);
+  b.shape('rect', 390, 270, 80, 220, 0xFF1F2A44);
+  b.shape('line', 300, 395, 340, 16, 0xFF1F2A44, thickness: 8);
+  b.text('البنيان', 300, 465, 68, 0xFF1F2A44, font: 'Changa');
+  b.text('للمقاولات العامة', 300, 540, 26, 0xFFF59F00);
+  return b.project;
+}
+
+Project _logoBeauty() {
+  final b = _Builder('شعار', square, 0xFFFFF0F3);
+  b.shape('petals', 300, 230, 320, 320, 0xFFE0607E);
+  b.shape('circle', 300, 230, 130, 130, 0xFFFFF0F3);
+  b.text('ر', 300, 220, 74, 0xFFA61E4D, font: 'Aref Ruqaa', width: 120);
+  b.text('رونق', 300, 465, 76, 0xFFA61E4D, font: 'Aref Ruqaa');
+  b.text('مركز تجميل', 300, 545, 26, 0xFFE0607E);
+  return b.project;
+}
+
+Project _logoSchool() {
+  final b = _Builder('شعار', square, 0xFF0B3558);
+  b.shape('seal', 300, 240, 380, 380, 0xFFFFD43B);
+  b.shape('circle', 300, 240, 280, 280, 0xFF0B3558);
+  b.shape('star', 300, 175, 80, 80, 0xFFFFD43B);
+  b.text('العلم\nنور', 300, 280, 48, 0xFFFFFFFF, width: 220);
+  b.text('مدارس المستقبل', 300, 510, 48, 0xFFFFFFFF, font: 'Changa');
+  return b.project;
+}
+
+Project _logoMedical() {
+  final b = _Builder('شعار', square, 0xFFFFFFFF);
+  b.shape('squircle', 300, 230, 300, 300, 0xFF0CA678);
+  b.shape('plus', 300, 230, 180, 180, 0xFFFFFFFF);
+  b.text('عيادة الشفاء', 300, 455, 58, 0xFF087F5B);
+  b.text('رعاية تثق بها', 300, 535, 26, 0xFF495057, weight: 500);
+  return b.project;
+}
+
+Project _logoStore() {
+  final b = _Builder('شعار', square, 0xFF7048E8);
+  b.shape('bag', 300, 235, 300, 320, 0xFFFFFFFF);
+  b.shape('heart', 300, 265, 110, 100, 0xFFF03E3E);
+  b.text('متجر الفرح', 300, 470, 62, 0xFFFFFFFF, font: 'Lalezar');
+  b.text('تسوق بابتسامة', 300, 545, 26, 0xFFE5DBFF);
+  return b.project;
+}
+
+Project _logoCrown() {
+  final b = _Builder('شعار', square, 0xFF1A1A1A);
+  b.shape('crown', 300, 180, 240, 170, 0xFFD4AF37);
+  b.shape('line', 300, 300, 300, 12, 0xFFD4AF37, thickness: 3);
+  b.text('الملكي', 300, 385, 92, 0xFFFFFFFF, font: 'Reem Kufi');
+  b.shape('line', 300, 470, 300, 12, 0xFFD4AF37, thickness: 3);
+  b.text('عطور وهدايا', 300, 520, 28, 0xFFD4AF37);
+  return b.project;
+}
+
+Project _socialHiring() {
+  final b = _Builder('قصة', story, 0xFF0B7285);
+  b.shape('circle', 40, 40, 260, 260, 0xFF1098AD);
+  b.shape('megaphone', 225, 190, 150, 140, 0xFFFFD43B);
+  b.text('مطلوب\nموظفين', 225, 370, 66, _white, font: 'Lalezar', width: 400);
+  b.shape('rounded', 225, 560, 380, 140, _white);
+  b.text('دوام كامل أو جزئي\nالخبرة ميزة إضافية', 225, 560, 24, 0xFF0B3F47,
+      width: 350);
+  b.shape('pill', 225, 710, 320, 68, 0xFFFFD43B);
+  b.text('أرسل سيرتك الذاتية', 225, 710, 24, 0xFF0B3F47, width: 300);
+  return b.project;
+}
+
+Project _socialOpening() {
+  final b = _Builder('قصة', story, 0xFFFFF4E6);
+  b.shape('banner_arch', 225, 130, 390, 110, 0xFFD9480F);
+  b.text('قريباً', 225, 130, 40, _white, width: 300);
+  b.text('الافتتاح\nالكبير', 225, 330, 70, 0xFF5C2B0C,
+      font: 'Rakkas', width: 420);
+  b.shape('gift', 225, 510, 130, 130, 0xFFE8590C);
+  b.text('يوم الجمعة · العاشرة صباحاً', 225, 640, 26, 0xFF5C2B0C, width: 420);
+  b.text('هدايا لأول الحاضرين', 225, 710, 24, 0xFFD9480F, width: 420);
+  return b.project;
+}
+
+Project _socialQuestion() {
+  final b = _Builder('قصة', story, 0xFF5F3DC4);
+  b.shape('bubble_round', 225, 270, 390, 300, _white);
+  b.text('ما رأيك؟', 225, 245, 60, 0xFF3B1E8E, font: 'Lalezar', width: 330);
+  b.text('اكتب سؤالك لمتابعيك هنا', 225, 460, 28, _white, width: 400);
+  b.shape('pill', 225, 570, 340, 70, 0xFF7950F2);
+  b.text('الخيار الأول', 225, 570, 28, _white, width: 320);
+  b.shape('pill', 225, 660, 340, 70, 0xFF7950F2);
+  b.text('الخيار الثاني', 225, 660, 28, _white, width: 320);
+  return b.project;
+}
+
+Project _socialThanks() {
+  final b = _Builder('قصة', story, 0xFF0B1020);
+  b.shape('twinkle', 90, 110, 90, 90, 0xFFFFD43B);
+  b.shape('sparkle', 370, 180, 60, 60, 0xFF74C0FC);
+  b.shape('heart', 225, 270, 200, 180, 0xFFF06595);
+  b.text('شكراً لكم', 225, 450, 70, _white, font: 'Aref Ruqaa', width: 420);
+  b.text('وصلنا إلى', 225, 545, 28, 0xFF74C0FC, width: 420);
+  b.text('10,000', 225, 630, 80, 0xFFFFD43B, font: 'Lalezar', width: 420);
+  b.text('متابع', 225, 715, 28, _white, width: 420);
+  return b.project;
+}
+
+Project _socialDelivery() {
+  final b = _Builder('غلاف فيسبوك', const CanvasSize('غلاف فيسبوك', 820, 312),
+      0xFFFFD43B);
+  b.shape('circle', 140, 156, 240, 240, 0xFF212529);
+  b.shape('bag', 140, 156, 120, 130, 0xFFFFD43B);
+  b.text('توصيل سريع', 530, 100, 58, 0xFF212529,
+      width: 500, font: 'Lalezar');
+  b.text('لكل أحياء المدينة', 530, 180, 28, 0xFF212529, width: 500);
+  b.shape('pill', 530, 250, 320, 56, 0xFF212529);
+  b.text('اطلب: 0900000000', 530, 250, 22, _white, width: 300);
+  return b.project;
+}
+
+Project _socialLive() {
+  final b = _Builder('ثامنيل', const CanvasSize('ثامنيل يوتيوب', 640, 360),
+      0xFF101828);
+  b.shape('pill', 520, 60, 170, 56, 0xFFD92D20);
+  b.text('مباشر', 520, 60, 28, _white, width: 150);
+  b.text('لقاء خاص\nمع ضيف الأسبوع', 400, 180, 44, _white,
+      width: 420, font: 'Changa');
+  b.shape('circle', 100, 180, 150, 150, 0xFF2D7FF9);
+  b.shape('play', 105, 180, 70, 70, _white);
+  b.text('الليلة · التاسعة مساءً', 400, 305, 24, 0xFF74C0FC, width: 420);
+  return b.project;
+}
+
+Project _socialBeforeAfter() {
+  final b = _Builder('غلاف فيسبوك', const CanvasSize('غلاف فيسبوك', 820, 312),
+      0xFFF8F9FA);
+  b.shape('rect', 615, 156, 410, 312, 0xFF868E96);
+  b.shape('rect', 205, 156, 410, 312, 0xFF2B8A3E);
+  b.text('قبل', 615, 156, 72, _white, width: 300, font: 'Lalezar');
+  b.text('بعد', 205, 156, 72, _white, width: 300, font: 'Lalezar');
+  b.shape('circle', 410, 156, 80, 80, _white);
+  b.shape('arrow_left', 410, 156, 46, 40, 0xFF212529);
+  return b.project;
+}
+
+Project _postNewProduct() {
+  final b = _Builder('منشور', square, 0xFF111111);
+  b.shape('burst24', 300, 290, 380, 380, 0xFF2D2D2D);
+  b.shape('circle', 300, 290, 270, 270, 0xFFD4AF37);
+  b.text('صورة المنتج', 300, 290, 28, 0xFF111111, width: 220);
+  b.text('جديدنا وصل', 300, 70, 56, _white, font: 'Lalezar');
+  b.text('اسم المنتج وسعره', 300, 520, 30, 0xFFD4AF37);
+  return b.project;
+}
+
+Project _postRamadan() {
+  final b = _Builder('منشور', square, 0xFF10203F);
+  b.shape('moon', 455, 130, 150, 150, 0xFFFFD43B);
+  b.shape('star', 360, 90, 40, 40, 0xFFFFD43B);
+  b.shape('star', 130, 160, 30, 30, 0xFFFFD43B);
+  b.text('رمضان كريم', 300, 310, 78, 0xFFF6E27A, font: 'Aref Ruqaa');
+  b.text('كل عام وأنتم بخير', 300, 420, 32, _white);
+  b.shape('line', 300, 490, 260, 16, 0xFFFFD43B, thickness: 3);
+  b.text('اسم مؤسستكم', 300, 540, 24, 0xFFBAC8FF);
+  return b.project;
+}
+
+Project _postEid() {
+  final b = _Builder('منشور', square, 0xFFF3FBF7);
+  b.shape('arch', 300, 300, 440, 540, 0xFF0B6E4F);
+  b.shape('sparkle', 300, 130, 80, 80, 0xFFFFD43B);
+  b.text('عيد مبارك', 300, 280, 70, _white, font: 'Aref Ruqaa', width: 380);
+  b.text('تقبل الله طاعتكم', 300, 390, 30, 0xFFFFE066, width: 380);
+  b.text('أسرة المؤسسة', 300, 480, 22, _white, width: 380);
+  return b.project;
+}
+
+Project _postCourse() {
+  final b = _Builder('منشور', square, 0xFFFFFFFF);
+  b.shape('rect', 300, 100, 600, 200, 0xFF1F3A93);
+  b.text('دورة تدريبية', 300, 70, 52, _white, font: 'Changa');
+  b.text('أساسيات التصميم', 300, 145, 30, 0xFFFFD43B);
+  const facts = ['المدة: أربعة أسابيع', 'شهادة مشاركة', 'المقاعد محدودة'];
+  for (var i = 0; i < facts.length; i++) {
+    final y = 260.0 + i * 80;
+    b.shape('check', 520, y, 46, 46, 0xFF2B8A3E);
+    b.text(facts[i], 270, y, 30, 0xFF1F2A44, width: 400);
+  }
+  b.shape('pill', 300, 535, 360, 66, 0xFF1F3A93);
+  b.text('سجل الآن: 0900000000', 300, 535, 24, _white, width: 340);
+  return b.project;
+}
+
+Project _postCondolence() {
+  final b = _Builder('منشور', square, 0xFF1F1F1F);
+  b.shape('rect', 300, 300, 530, 530, 0xFFADB5BD, filled: false, thickness: 3);
+  b.text('إنا لله وإنا إليه راجعون', 300, 160, 40, _white,
+      font: 'Amiri', width: 490);
+  b.shape('line', 300, 230, 240, 16, 0xFFADB5BD, thickness: 2);
+  b.text('ننعى إليكم ببالغ الحزن', 300, 300, 26, 0xFFCED4DA, width: 490);
+  b.text('اسم المرحوم', 300, 380, 46, _white, font: 'Amiri', width: 490);
+  b.text('نسأل الله له الرحمة والمغفرة', 300, 470, 24, 0xFFCED4DA,
+      width: 490);
+  return b.project;
+}
+
+Project _postMorning() {
+  final b = _Builder('منشور', square, 0xFFFFF3BF);
+  b.shape('sun', 300, 170, 230, 230, 0xFFF59F00);
+  b.shape('semicircle', 300, 530, 600, 180, 0xFF74B816);
+  b.text('صباح الخير', 300, 350, 76, 0xFF5C3A00, font: 'Rakkas');
+  b.text('يومكم مليء بالنجاح', 300, 430, 30, 0xFF5C3A00);
+  return b.project;
+}
+
+Project _postQuestion() {
+  final b = _Builder('منشور', square, 0xFFE64980);
+  b.shape('bubble', 300, 260, 440, 340, _white);
+  b.text('هل تعلم؟', 300, 200, 60, 0xFFA61E4D, font: 'Lalezar', width: 380);
+  b.text('اكتب المعلومة هنا\nفي سطرين', 300, 300, 28, 0xFF343A40, width: 370);
+  b.text('شاركها مع أصدقائك', 300, 520, 30, _white);
+  return b.project;
+}
+
+final extraTemplates = <Template>[
+  Template('شعار مقهى', 'شعارات', _logoCoffee),
+  Template('شعار مقاولات', 'شعارات', _logoBuild),
+  Template('شعار تجميل', 'شعارات', _logoBeauty),
+  Template('شعار مدرسة', 'شعارات', _logoSchool),
+  Template('شعار عيادة', 'شعارات', _logoMedical),
+  Template('شعار متجر', 'شعارات', _logoStore),
+  Template('شعار ملكي', 'شعارات', _logoCrown),
+  Template('قصة وظائف', 'سوشيال', _socialHiring),
+  Template('قصة افتتاح', 'سوشيال', _socialOpening),
+  Template('قصة استطلاع رأي', 'سوشيال', _socialQuestion),
+  Template('قصة شكر المتابعين', 'سوشيال', _socialThanks),
+  Template('غلاف توصيل', 'سوشيال', _socialDelivery),
+  Template('ثامنيل بث مباشر', 'سوشيال', _socialLive),
+  Template('غلاف قبل وبعد', 'سوشيال', _socialBeforeAfter),
+  Template('منشور منتج جديد', 'منشورات', _postNewProduct),
+  Template('منشور رمضان', 'منشورات', _postRamadan),
+  Template('منشور العيد', 'منشورات', _postEid),
+  Template('منشور دورة', 'منشورات', _postCourse),
+  Template('منشور نعي', 'منشورات', _postCondolence),
+  Template('منشور صباح الخير', 'منشورات', _postMorning),
+  Template('منشور هل تعلم', 'منشورات', _postQuestion),
+];
+
 List<Template> buildTemplates() {
   const cards = [
     ('د. محمد أحمد', 'طبيب أسنان'),
@@ -477,6 +738,7 @@ List<Template> buildTemplates() {
   return [
     ...featuredTemplates,
     ...newTemplates,
+    ...extraTemplates,
     for (var layout = 0; layout < 2; layout++)
       for (var i = 0; i < cards.length; i++)
         Template('${cards[i].$2} ${layout + 1}', 'بطاقات',

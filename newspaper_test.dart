@@ -499,9 +499,10 @@ void main() {
         }
       }
     }
-    for (final s in ['posts', 'social', 'logos', 'books']) {
-      expect(templatesOf(buildTemplates(), s).length, 5);
+    for (final s in ['posts', 'social', 'logos']) {
+      expect(templatesOf(buildTemplates(), s).length, 12, reason: s);
     }
+    expect(templatesOf(buildTemplates(), 'books').length, 5);
   });
 
   testWidgets('محرر التصميم: الأدوات مقسمة وتعمل على هاتف طولي', (tester) async {

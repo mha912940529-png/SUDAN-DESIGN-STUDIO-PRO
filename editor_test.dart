@@ -1,11 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/project_storage.dart';
 import 'package:sudan_design_studio/editor_engine.dart';
 import 'package:sudan_design_studio/tools_data.dart';
+import 'package:sudan_design_studio/card_sheet.dart';
+import 'package:sudan_design_studio/templates.dart';
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -41,6 +47,82 @@ Layer shape(int id) =>
     Layer.create('shape', 'rect', 540, 540, w: 400, h: 400)..data['id'] = id;
 
 void main() {
+  test('ورقة الكروت: عشرة أفقية وتسعة طولية وصفحة لكل وجه', () async {
+    final flat = cardGrid(false), tall = cardGrid(true);
+    expect(flat.cols * flat.rows, 10);
+    expect(tall.cols * tall.rows, 9);
+    // صورة بكسل واحد للوش والضهر
+    final dot = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpPSQAAAABJRU5ErkJggg==');
+    final doc = cardSheet([dot, dot], portrait: false);
+    expect(doc.document.pdfPageList.pages.length, 2);
+    expect((await doc.save()).length, greaterThan(500));
+  });
+
+  testWidgets('خيار ورقة A4 يظهر للكرت فقط', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (size, shown) in [(businessCard, true), (square, false)]) {
+      await tester.pumpWidget(MaterialApp(
+          key: ValueKey(shown),
+          home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: EditorScreen(project: Project.blank('كرت', size)))));
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('تصدير'));
+      expect(find.text('صورة JPG (حجم أصغر)'), findsOneWidget);
+      expect(find.text('ورقة A4 للطباعة (10 كروت)'),
+          shown ? findsOneWidget : findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('صورة معاينة القوالب الإضافية', (tester) async {
+    for (final family in [
+      'Cairo', 'Lalezar', 'Rakkas', 'Changa', 'Aref Ruqaa', 'Reem Kufi',
+      'Amiri'
+    ]) {
+      final file = File('assets/fonts/${family.replaceAll(' ', '')}0.ttf');
+      if (!file.existsSync()) continue;
+      final loader = FontLoader(family)
+        ..addFont(
+            Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      await tester.runAsync(loader.load);
+    }
+    tester.view.physicalSize = const Size(1500, 1650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final key = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+        home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: RepaintBoundary(
+                key: key,
+                child: ColoredBox(
+                    color: const Color(0xFF888888),
+                    child: Wrap(spacing: 10, runSpacing: 10, children: [
+                      for (final t in extraTemplates)
+                        SizedBox(
+                            width: 240,
+                            height: 320,
+                            child: Center(child: TemplatePreview(t.create()))),
+                    ]))))));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() async {
+      final image = await (key.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary)
+          .toImage();
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('build/previews/templates_extra.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  });
+
   testWidgets('التعديل يُحفظ تلقائياً دون ضغط حفظ', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final p = await open(tester, [shape(1)]);

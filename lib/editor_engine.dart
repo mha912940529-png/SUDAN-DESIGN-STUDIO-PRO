@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
+import 'card_sheet.dart';
 import 'clippings/painter.dart' show ClipPhotos, blendShader, imageShader;
 import 'element_library.dart';
 import 'contour.dart';
@@ -28,6 +30,8 @@ import 'newspaper_painters.dart'
     show FlowPainter, elementContent, placedImage, textFits;
 import 'press/effects.dart' show decorate;
 import 'press/layers.dart';
+import 'press/encoders.dart';
+import 'press/output.dart' show Raw, decodeRaw;
 import 'press/masks.dart';
 import 'press/text_shapes.dart';
 import 'photo_studio.dart';
@@ -37,6 +41,9 @@ import 'tool_bar.dart';
 import 'tools_data.dart';
 import 'settings/store.dart';
 import 'settings/theme.dart';
+
+Uint8List _jpg(Raw raw) =>
+    encodeJpeg(raw.rgba, raw.width, raw.height, quality: 92);
 
 class Layer {
   Layer(this.data);
@@ -469,6 +476,7 @@ class _EditorScreenState extends State<EditorScreen>
   Future<T?> _pick<T>(Map<String, T> options) {
     return showModalBottomSheet<T>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => ListView(
         shrinkWrap: true,
         children: [
@@ -629,29 +637,44 @@ class _EditorScreenState extends State<EditorScreen>
 
   Future<void> _export() async {
     final many = p.pageCount > 1;
+    final card = isBusinessCard(p.w, p.h);
+    final grid = cardGrid(p.h > p.w);
     final kind = await _pick({
       many ? 'صورة PNG للصفحة الحالية' : 'صورة PNG عالية الدقة': 'png',
       'PNG بخلفية شفافة': 'png0',
+      'صورة JPG (حجم أصغر)': 'jpg',
       many ? 'ملف PDF بكل الصفحات (${p.pageCount})' : 'ملف PDF': 'pdf',
+      if (card)
+        'ورقة A4 للطباعة (${grid.cols * grid.rows} كروت'
+            '${many ? '، وجه لكل صفحة' : ''})': 'sheet',
     });
     if (kind == null) return;
     try {
       await _save();
       if (kind == 'png0') setState(() => _clear = true);
       final List<Uint8List> shots;
+      final all = kind == 'pdf' || kind == 'sheet';
       final ratio = p.px == null
           ? 3.0
           : (p.px! / max(p.w, p.h)).clamp(1, 5).toDouble();
       try {
-        shots = kind == 'pdf'
+        shots = all
             ? await _allPages(ratio)
             : [await _capture(ratio)];
       } finally {
         if (mounted) setState(() => _clear = false);
       }
-      if (kind != 'pdf') {
-        final path = await FilePicker.platform
-            .saveFile(fileName: 'design_${p.id}.png', bytes: shots.first);
+      if (kind == 'sheet') {
+        await Printing.sharePdf(
+            bytes: await cardSheet(shots, portrait: p.h > p.w).save(),
+            filename: 'cards_${p.id}.pdf');
+      } else if (!all) {
+        final jpg = kind == 'jpg';
+        final bytes = jpg
+            ? await compute(_jpg, await decodeRaw(shots.first))
+            : shots.first;
+        final path = await FilePicker.platform.saveFile(
+            fileName: 'design_${p.id}.${jpg ? 'jpg' : 'png'}', bytes: bytes);
         if (path != null) _message('تم الحفظ');
       } else {
         final doc = pw.Document();
