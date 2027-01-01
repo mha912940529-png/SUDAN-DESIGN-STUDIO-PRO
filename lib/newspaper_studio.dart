@@ -2223,6 +2223,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           if (actions.containsKey(k)) item(k),
       ], single: single),
     );
+  }
 
   Widget _element(Json e) {
     final selected = identical(_sel, e) || (_multi && _picked.contains(e));
