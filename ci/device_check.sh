@@ -155,7 +155,8 @@ adb shell input tap 370 2100
 sleep 2; shot story-6-shadow
 alive "الستوري"
 # صفحتان ثم تصديرهما ملف PDF واحداً
-tap_text 'صفحة جديدة'; sleep 2; shot pages-1-added
+# زر الصفحة الجديدة بموضعه لأن تلميحه لا يظهر لأداة الفحص
+adb shell input tap 459 1689; sleep 3; shot pages-1-added
 tap_text 'تصدير'; tap_text 'ملف PDF'; sleep 10; shot pages-2-pdf
 adb shell input keyevent 4; sleep 3
 alive "تصدير الصفحات"
