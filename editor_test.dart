@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/project_storage.dart';
 import 'package:sudan_design_studio/editor_engine.dart';
@@ -51,9 +52,8 @@ void main() {
     final flat = cardGrid(false), tall = cardGrid(true);
     expect(flat.cols * flat.rows, 10);
     expect(tall.cols * tall.rows, 9);
-    // صورة بكسل واحد للوش والضهر
-    final dot = base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpPSQAAAABJRU5ErkJggg==');
+    // صورة صغيرة للوش والضهر
+    final dot = img.encodePng(img.Image(width: 2, height: 2));
     final doc = cardSheet([dot, dot], portrait: false);
     expect(doc.document.pdfPageList.pages.length, 2);
     expect((await doc.save()).length, greaterThan(500));
