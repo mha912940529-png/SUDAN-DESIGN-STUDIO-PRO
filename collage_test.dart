@@ -294,6 +294,14 @@ void main() {
     tester.view.physicalSize = const Size(1200, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // تُفك الصور أولاً في الزمن الحقيقي ثم تُرسم الإطارات
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      for (final p in paths) {
+        await precacheImage(
+            FileImage(File(p)), tester.element(find.byType(SizedBox)));
+      }
+    });
     await tester.pumpWidget(Directionality(
         textDirection: TextDirection.ltr,
         child: RepaintBoundary(
@@ -309,11 +317,6 @@ void main() {
                             padding: const EdgeInsets.all(10),
                             child: CollageView(filled(n)))),
                 ])))));
-    await tester.runAsync(() async {
-      for (final p in paths) {
-        await precacheImage(FileImage(File(p)), shot.currentContext!);
-      }
-    });
     await tester.pumpAndSettle();
     // لا علامة صورة مكسورة في أي خانة
     expect(find.byIcon(Icons.broken_image), findsNothing);

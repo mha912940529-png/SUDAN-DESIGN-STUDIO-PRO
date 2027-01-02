@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:sudan_design_studio/photo_ops.dart';
@@ -61,19 +62,33 @@ void main() {
           img.fill(img.Image(width: 200, height: 200),
               color: img.ColorRgb8(200, 60, 60))));
 
-    Future<void> settle() async {
-      for (var i = 0; i < 6; i++) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => Directory('build/previews').absolute.path);
+
+    // قراءة الملفات وفك الصور تحتاج وقتاً حقيقياً بين كل خطوة وأخرى
+    Future<void> settle([bool Function()? until]) async {
+      for (var i = 0; i < (until == null ? 15 : 150); i++) {
         await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 120)));
-        await tester.pump();
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 40));
+        if (until != null && until()) return;
       }
     }
 
+    CutResult? result;
     await tester.pumpWidget(MaterialApp(
-        home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: CutEditor(source: file.absolute.path))));
-    await settle();
+        home: Builder(
+            builder: (context) => TextButton(
+                onPressed: () async => result = await Navigator.push<CutResult>(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            CutEditor(source: file.absolute.path))),
+                child: const Text('افتح')))));
+    await tester.tap(find.text('افتح'));
+    await settle(
+        () => find.byKey(const ValueKey('cut-canvas')).evaluate().isNotEmpty);
     final canvas = find.byKey(const ValueKey('cut-canvas'));
     expect(canvas, findsOneWidget);
 
@@ -103,8 +118,15 @@ void main() {
     await settle();
     await tester.tap(find.byKey(const ValueKey('cut-redo')));
     await settle();
+    await tester.tap(find.byKey(const ValueKey('cut-done')));
+    await settle(() => result != null);
+    expect(result, isNotNull);
+    // القصاصة أصغر من الأصل وحفظ القناع معها
+    expect(result!.width, lessThan(200));
+    expect(File(result!.path).existsSync(), isTrue);
+    expect(File(result!.mask).existsSync(), isTrue);
     expect(tester.takeException(), isNull);
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   testWidgets('الحد الملون والظل يتبعان شكل العنصر', (tester) async {
     // دائرة على خلفية شفافة تمثل عنصراً مقصوصاً
@@ -116,6 +138,9 @@ void main() {
       ..writeAsBytesSync(img.encodePng(source));
     final image = FileImage(file.absolute);
     final shot = GlobalKey();
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+        () => precacheImage(image, tester.element(find.byType(SizedBox))));
     await tester.pumpWidget(Directionality(
         textDirection: TextDirection.ltr,
         child: Center(
@@ -132,8 +157,6 @@ void main() {
                           'outlineColor': 0xFFFFFFFF,
                           'cutShadow': 0.6,
                         }, Image(image: image))))))));
-    await tester.runAsync(
-        () => precacheImage(image, shot.currentContext!));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       final boundary =
@@ -149,5 +172,5 @@ void main() {
           .writeAsBytesSync(png!.buffer.asUint8List());
     });
     expect(tester.takeException(), isNull);
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
