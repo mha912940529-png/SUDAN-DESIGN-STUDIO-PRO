@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudan_design_studio/newspaper_model.dart';
@@ -69,6 +70,19 @@ void main() {
     ];
     const columns = 4;
     final rows = (variants.length / columns).ceil();
+    // خط عربي حقيقي حتى تظهر الأسماء وتأثير الحروف في المعاينة
+    await tester.runAsync(() async {
+      final loader = FontLoader('Cairo');
+      final fonts = Directory('assets')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.contains('Cairo') && f.path.endsWith('.ttf'));
+      for (final f in fonts) {
+        loader.addFont(
+            Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await loader.load();
+    });
     tester.view.physicalSize = Size(columns * 300.0, rows * 260.0);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -105,6 +119,7 @@ void main() {
                         Text(names[i],
                             textDirection: TextDirection.rtl,
                             style: const TextStyle(
+                                fontFamily: 'Cairo',
                                 fontSize: 18, color: Colors.black)),
                       ]),
                     ),

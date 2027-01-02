@@ -439,27 +439,40 @@ Widget _bend(Fx fx, Size size, Widget child) {
   final amount = fxValue(fx, 'amount');
   final wave = _choice(fx, 'shape') == 1;
   final deep = size.height * 0.24 * amount.abs();
-  final scale = (size.height - deep) / size.height;
+  final tall = size.height - deep;
+  final scale = tall / size.height;
   final step = size.width / strips;
-  return Stack(fit: StackFit.expand, children: [
-    for (var i = 0; i < strips; i++)
-      () {
-        final t = (i + 0.5) / strips;
-        final curve =
-            wave ? (sin(t * pi * 2) + 1) / 2 : 1 - sin(t * pi);
-        final dy = deep * (amount >= 0 ? curve : 1 - curve);
-        return _clip(
+  double drop(double t) {
+    final curve = wave ? (sin(t * pi * 2) + 1) / 2 : 1 - sin(t * pi);
+    return deep * (amount >= 0 ? curve : 1 - curve);
+  }
+
+  // الشرائح متدرجة، فنقصها بمنحنى ناعم يخفي أطراف الدرجات
+  final inset = deep * pi / (strips * 2) + 0.5;
+  final outline = Path()
+    ..addPolygon([
+      for (var i = 0; i <= strips * 2; i++)
+        Offset(step * i / 2, drop(i / (strips * 2)) + inset),
+      for (var i = strips * 2; i >= 0; i--)
+        Offset(step * i / 2, drop(i / (strips * 2)) + tall - inset),
+    ], true);
+  return _clip(
+    outline,
+    Stack(fit: StackFit.expand, children: [
+      for (var i = 0; i < strips; i++)
+        _clip(
           Path()
-            ..addRect(Rect.fromLTWH(step * i - 0.4, 0, step + 0.8, size.height)),
+            ..addRect(
+                Rect.fromLTWH(step * i - 0.4, 0, step + 0.8, size.height)),
           Transform(
             transform: Matrix4.identity()
-              ..translate(0.0, dy)
+              ..translate(0.0, drop((i + 0.5) / strips))
               ..scale(1.0, scale),
             child: child,
           ),
-        );
-      }(),
-  ]);
+        ),
+    ]),
+  );
 }
 
 Widget _lift(Fx fx, Size size, Widget child) {
