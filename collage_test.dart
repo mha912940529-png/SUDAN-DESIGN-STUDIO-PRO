@@ -136,6 +136,9 @@ void main() {
     expect((await draft())['sep'], 0xFFE53935);
 
     await key(tester, 'collage-copy');
+    // تنتظر رسالة النسخ حتى لا تغطي الأزرار
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await key(tester, 'collage-save-palette');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(collageStyleKey), isNotNull);
