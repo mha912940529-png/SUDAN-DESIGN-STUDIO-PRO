@@ -410,11 +410,11 @@ final collageLayouts = <CollageLayout>[
       'اللانهاية',
       'أشكال',
       (g) => [
-            _circle(0.26, 0.5, 0.215),
-            _circle(0.74, 0.5, 0.215),
-            _cut(_circle(0.26, 0.5, 0.26), _circle(0.26, 0.5, 0.215 + g)),
+            _circle(0.26, 0.5, 0.19),
+            _circle(0.74, 0.5, 0.19),
+            _cut(_circle(0.26, 0.5, 0.26), _circle(0.26, 0.5, 0.19 + g)),
             _cut(_circle(0.74, 0.5, 0.26),
-                _circle(0.74, 0.5, 0.215 + g)),
+                _circle(0.74, 0.5, 0.19 + g)),
           ]),
   CollageLayout('sletter', 'حرف S', 'أشكال', (g) {
     const top = Offset(0.5, 0.275), bottom = Offset(0.5, 0.725);
