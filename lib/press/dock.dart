@@ -44,6 +44,7 @@ class DockHost {
     required this.node,
     required this.pickNode,
     required this.clipToPath,
+    required this.cutout,
   });
   // وضع التحكم على الصفحة: shapes أو nodes أو draw أو image
   final String maskMode;
@@ -61,7 +62,7 @@ class DockHost {
   final Future<int?> Function() eyedropper;
   final ValueChanged<String> order; // front, up, down, back
   final ValueChanged<double> zoomView;
-  final VoidCallback cropImage, straighten;
+  final VoidCallback cropImage, straighten, cutout;
   final Future<String?> Function() pickImage;
 }
 
@@ -1157,6 +1158,43 @@ class _DockPanelState extends State<DockPanel> {
   // ───── القص ─────
 
   Widget _cut() => ListView(padding: EdgeInsets.zero, children: [
+        if (e['type'] == 'image') ...[
+          Center(
+            child: FilledButton.icon(
+              key: const ValueKey('dock-cutout'),
+              onPressed: host.cutout,
+              icon: const Icon(Icons.content_cut),
+              label: const Text('قص العنصر من الخلفية'),
+            ),
+          ),
+          _bar('outline', 'حد حول العنصر', Icons.border_outer, 0, 24),
+          if (num_(e, 'outline') > 0)
+            Wrap(alignment: WrapAlignment.center, children: [
+              for (final c in const [
+                0xFFFFFFFF, 0xFF000000, 0xFFFFD600, 0xFFE53935, //
+                0xFF1E88E5, 0xFF43A047, 0xFF8E24AA, 0xFFFF6D00,
+              ])
+                InkWell(
+                  key: ValueKey('dock-outline-$c'),
+                  onTap: () => _set('outlineColor', c),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    margin: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                        color: Color(c),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: (e['outlineColor'] ?? 0xFFFFFFFF) == c
+                                ? chromeAccent
+                                : Colors.grey,
+                            width: 2)),
+                  ),
+                ),
+            ]),
+          _bar('cutShadow', 'ظل العنصر', Icons.wb_shade, 0, 1,
+              step: 0.05, show: (v) => '${(v * 100).round()}%'),
+        ],
         if (e['type'] == 'image')
           Center(
             child: FilledButton.icon(

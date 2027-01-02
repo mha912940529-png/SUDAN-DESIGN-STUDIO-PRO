@@ -34,6 +34,7 @@ import 'export_sheet.dart';
 import 'press/dock.dart';
 import 'press/layers.dart';
 import 'press/masks.dart';
+import 'press/cut_editor.dart';
 import 'press/paths.dart';
 import 'collage/studio.dart';
 import 'collage/view.dart';
@@ -2248,6 +2249,15 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       });
 
   void _reset(Json e) => _change(() {
+        // العنصر المقصوص يرجع صورة كاملة
+        if (e['cutSource'] != null) {
+          e['path'] = e['cutSource'];
+          for (final k in const [
+            'cutSource', 'cutMask', 'cutFeather', 'cutShrink', 'fit'
+          ]) {
+            e.remove(k);
+          }
+        }
         for (final k in lookKeys) {
           e.remove(k);
         }
@@ -2306,6 +2316,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         pickNode: (n) => setState(() => _node = n),
         clipToPath: (fresh) => _clipToPath(e, fresh),
         straighten: () => _straighten(e),
+        cutout: () => _cutout(e),
         eyedropper: () async {
           final png = await _capture(1.5);
           if (!mounted) return null;
@@ -3347,6 +3358,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.interests, 'صورة بقناع', _maskedImage),
           _tool(Icons.photo_camera, 'الكاميرا', _camera),
           _tool(Icons.swap_horiz, 'استبدال الصورة', _replaceImage),
+          _tool(Icons.content_cut, 'قص العنصر',
+              () => _needSelection(_cutout, 'image')),
           _tool(Icons.palette, 'تلوين العنصر',
               () => _needSelection((_) => _showColor(null))),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
@@ -4239,13 +4252,52 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     }
   }
 
+  // قص العنصر يدوياً أو ذكياً. يبقى قابلاً للتعديل من الصورة الأصلية
+  Future<void> _cutout(Json e) async {
+    final source = (e['cutSource'] ?? e['original'] ?? e['path']) as String;
+    final result = await Navigator.push<CutResult>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => CutEditor(
+                source: source,
+                mask: e['cutMask'] as String?,
+                feather: num_(e, 'cutFeather', 1).toInt(),
+                shrink: num_(e, 'cutShrink').toInt())));
+    if (result == null || !mounted) return;
+    _change(() {
+      // المربع يأخذ نسبة العنصر المقصوص فلا يُقص منه شيء
+      var w = num_(e, 'w'), h = w * result.height / result.width;
+      if (h > _doc.h) {
+        h = _doc.h;
+        w = h * result.width / result.height;
+      }
+      for (final k in const ['base', 'imgZoom', 'imgX', 'imgY', 'imgAngle']) {
+        e.remove(k);
+      }
+      e
+        ..['cutSource'] = source
+        ..['original'] ??= source
+        ..['cutMask'] = result.mask
+        ..['cutFeather'] = result.feather
+        ..['cutShrink'] = result.shrink
+        ..['path'] = result.path
+        ..['fit'] = 'contain'
+        ..['push'] = true
+        ..['w'] = w
+        ..['h'] = h;
+    });
+    _loadContours();
+  }
+
   Future<void> _removeBackground(Json e) async {
-    final smart = await _menu('إزالة الخلفية', [
-      (Icons.auto_awesome, 'ذكية (أشخاص ومنتجات)', true),
-      (Icons.format_color_reset, 'خلفية بيضاء فقط', false),
+    final how = await _menu('إزالة الخلفية', [
+      (Icons.auto_awesome, 'ذكية (أشخاص ومنتجات)', 'smart'),
+      (Icons.format_color_reset, 'خلفية بيضاء فقط', 'white'),
+      (Icons.gesture, 'يدوي: تحديد وممحاة واسترجاع', 'manual'),
     ]);
-    if (smart == null || !mounted) return;
-    if (!smart) return _removeWhite(e);
+    if (how == null || !mounted) return;
+    if (how == 'white') return _removeWhite(e);
+    if (how == 'manual') return _cutout(e);
     _message('جاري إزالة الخلفية...');
     try {
       final png =
@@ -4535,6 +4587,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         }),
         _field('قص وفلاتر', 'فتح', _crop),
         _field('الخلفية', 'إزالة', () => _removeBackground(e)),
+        _field('القص', 'قص العنصر يدوياً أو ذكياً', () => _cutout(e)),
         ..._wrapSection(e),
         _field(
             'العرض',

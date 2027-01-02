@@ -380,7 +380,9 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
         ),
       );
     case 'image':
-      return _stretched(
+      return sticker(
+          e,
+          _stretched(
         e,
         placedImage(
           e,
@@ -392,7 +394,7 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
                 const Icon(Icons.broken_image, color: Colors.grey),
           ),
         ),
-      );
+      ));
     case 'scene':
       return _stretched(
         e,

@@ -10,6 +10,7 @@ import '../photo_render.dart';
 import '../project_storage.dart';
 import '../shapes.dart';
 import '../smart_cutout.dart';
+import '../press/cut_editor.dart';
 
 // إزالة خلفية الصورة بطريقتين: بلون الخلفية (بدون إنترنت) أو بالذكاء الاصطناعي
 
@@ -143,6 +144,13 @@ class _CutoutScreenState extends State<CutoutScreen> {
     }
   }
 
+  // تحديد بالإصبع وممحاة واسترجاع على الصورة الأصلية
+  Future<void> _manual() async {
+    final result = await Navigator.push<CutResult>(context,
+        MaterialPageRoute(builder: (_) => CutEditor(source: widget.path)));
+    if (result != null && mounted) Navigator.pop(context, result.path);
+  }
+
   Future<void> _done() async {
     final path = await ProjectStorage.saveFile('images',
         'cut_${DateTime.now().microsecondsSinceEpoch}.png', _result!);
@@ -209,6 +217,12 @@ class _CutoutScreenState extends State<CutoutScreen> {
                     style: const TextStyle(color: Colors.white)),
                 const SizedBox(width: 12),
               ]),
+              TextButton.icon(
+                key: const ValueKey('cutout-manual'),
+                onPressed: _busy ? null : _manual,
+                icon: const Icon(Icons.gesture),
+                label: const Text('قص يدوي: تحديد وممحاة واسترجاع'),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(children: [
