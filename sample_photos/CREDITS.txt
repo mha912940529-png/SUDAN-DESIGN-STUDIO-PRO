@@ -1,0 +1,3 @@
+صور للاختبار فقط، لا تدخل في التطبيق.
+chelsea, coffee, rocket, hubble_deep_field: من scikit-image (ملكية عامة أو CC0)
+china, flower: من scikit-learn (رخصة CC BY 2.0)

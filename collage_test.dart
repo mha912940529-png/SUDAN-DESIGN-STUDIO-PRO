@@ -257,4 +257,71 @@ void main() {
     });
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('صور حقيقية داخل الإطارات', (tester) async {
+    const names = [
+      'flower', 'chelsea', 'coffee', 'china', 'rocket', 'hubble_deep_field'
+    ];
+    final paths = [
+      for (final n in names) File('sample_photos/$n.jpg').absolute.path
+    ];
+    const shown = [
+      'wheel8', 'flower6', 'heart', 'swirl10', 'cring', 'honey',
+      'arch5', 'frame12', 'swoosh'
+    ];
+    CollageData filled(int n) {
+      final d = newCollage(shown[n]);
+      final count = layoutById(shown[n]).slots(0.016).length;
+      d['photos'] = <String, dynamic>{
+        for (var i = 0; i < count; i++)
+          '$i': <String, dynamic>{'path': paths[(i + n) % paths.length]}
+      };
+      if (n.isOdd) {
+        d['rings'] = [
+          {'c': 0xFFD4AF37, 'w': 0.012}
+        ];
+        d['line'] = 0xFF7A5A00;
+      }
+      return d;
+    }
+
+    final shot = GlobalKey();
+    tester.view.physicalSize = const Size(1200, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+            key: shot,
+            child: ColoredBox(
+                color: const Color(0xFFF4F4F4),
+                child: Wrap(children: [
+                  for (var n = 0; n < shown.length; n++)
+                    SizedBox(
+                        width: 400,
+                        height: 400,
+                        child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: CollageView(filled(n)))),
+                ])))));
+    await tester.runAsync(() async {
+      for (final p in paths) {
+        await precacheImage(FileImage(File(p)), shot.currentContext!);
+      }
+    });
+    await tester.pumpAndSettle();
+    // لا علامة صورة مكسورة في أي خانة
+    expect(find.byIcon(Icons.broken_image), findsNothing);
+    await tester.runAsync(() async {
+      final boundary =
+          shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('build/previews/collage_photos.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(data!.buffer.asUint8List());
+    });
+    expect(tester.takeException(), isNull);
+  });
+
 }
