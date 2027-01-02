@@ -276,12 +276,20 @@ class _Over extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = w
         ..strokeJoin = StrokeJoin.round;
+      if (piece == null) {
+        canvas.drawPath(
+            s,
+            paintWith(line, d['line'] as int, d['line_grad'] as Map?, all));
+        continue;
+      }
+      // لون القطعة داخل حدودها فقط فلا يغطي الفراغ بينها وبين جارتها
+      canvas.save();
+      canvas.clipPath(s);
       canvas.drawPath(
           s,
-          piece == null
-              ? paintWith(line, d['line'] as int, d['line_grad'] as Map?, all)
-              : paintWith(line, piece['c'] as int, piece['grad'] as Map?,
-                  s.getBounds()));
+          paintWith(line..strokeWidth = w * 2, piece['c'] as int,
+              piece['grad'] as Map?, s.getBounds()));
+      canvas.restore();
     }
     final at = selected;
     if (at != null && at < slots.length) {
