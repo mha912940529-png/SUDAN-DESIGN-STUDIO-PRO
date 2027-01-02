@@ -11,6 +11,7 @@ import 'kashida.dart';
 import 'font_manager.dart';
 import 'clippings/painter.dart';
 import 'newspaper_model.dart';
+import 'collage/view.dart';
 import 'press/paths.dart';
 import 'press/effects.dart';
 import 'quote_marks.dart';
@@ -422,6 +423,8 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
       );
     case 'draw':
       return _gradient(e, CustomPaint(painter: _DrawPainter(e)));
+    case 'collage':
+      return CollageView((e['collage'] as Map).cast<String, dynamic>());
     case 'path':
       return _gradient(
           e, CustomPaint(size: Size.infinite, painter: PathPainter(e)));

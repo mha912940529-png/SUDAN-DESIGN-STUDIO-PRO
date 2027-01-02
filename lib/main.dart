@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'art/art_studio.dart';
+import 'collage/studio.dart';
 import 'background_manager.dart';
 import 'editor_engine.dart';
 import 'story/sizes.dart';
@@ -886,6 +887,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       _heading(u, Icons.bolt, const Color(0xFFFFB300), 'ابدأ التصميم سريعاً'),
       _quick(u),
+      _row(u, 170, [
+        (
+          1,
+          KeyedSubtree(
+            key: const ValueKey('home-collage'),
+            child: _card(u,
+                label: 'إطارات الصور المنحنية',
+                icon: Icons.filter_vintage,
+                colors: const [Color(0xFFFF5F6D), Color(0xFF7B2FF7)],
+                onTap: () => _go(const CollageStudio())),
+          )
+        ),
+      ]),
       _heading(u, Icons.apps, _purple, 'أقسام التطبيق'),
       _sections(u),
       _heading(u, Icons.star, const Color(0xFFFFB300), 'قوالب جاهزة للاستخدام',

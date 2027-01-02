@@ -16,6 +16,8 @@ import 'package:printing/printing.dart';
 
 import 'background_manager.dart';
 import 'card_sheet.dart';
+import 'collage/studio.dart';
+import 'collage/view.dart';
 import 'clippings/painter.dart' show ClipPhotos, blendShader, imageShader;
 import 'element_library.dart';
 import 'contour.dart';
@@ -620,6 +622,8 @@ class _EditorScreenState extends State<EditorScreen>
           if (p.image != null) p.image!,
           for (final l in p.layers)
             if (l.type == 'image') l.value,
+          for (final l in p.layers)
+            if (l.type == 'collage') ...collagePhotos(l.data['collage'] as Map),
         ];
         // الصور تُحمّل قبل الالتقاط حتى لا تخرج الصفحة ناقصة
         for (final path in files) {
@@ -708,6 +712,29 @@ class _EditorScreenState extends State<EditorScreen>
     if (!mounted) return;
     _add('image', path, w: 300, h: 300 * img.height / img.width);
     img.dispose();
+  }
+
+  Future<void> _collage([Layer? old]) async {
+    final data = await Navigator.push<CollageData>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => CollageStudio(
+                initial: old == null
+                    ? newCollage()
+                    : (old.data['collage'] as Map).cast<String, dynamic>())));
+    if (data == null || !mounted) return;
+    if (old != null) {
+      _change(() => old.data['collage'] = data);
+      return;
+    }
+    final side = min(p.w, p.h) * 0.8;
+    _change(() {
+      final layer = Layer.create(
+          'collage', 'collage', p.w / 2, p.h / 2, w: side, h: side);
+      layer.data['collage'] = data;
+      p.layers.add(layer);
+      _selected = layer;
+    });
   }
 
   Future<void> _addElement() async {
@@ -910,6 +937,12 @@ class _EditorScreenState extends State<EditorScreen>
           size: Size(w, h),
           painter: FramePainter(l.value, color, l.number('thickness')),
         );
+      case 'collage':
+        child = SizedBox(
+            width: w,
+            height: h,
+            child: CollageView(
+                (l.data['collage'] as Map).cast<String, dynamic>()));
       default:
         child = CustomPaint(
           size: Size(w, h),
@@ -2464,6 +2497,10 @@ class _EditorScreenState extends State<EditorScreen>
                         Icons.collections_bookmark, 'عناصر PNG', _addElement),
                     ToolItem(Icons.category, 'شكل', _addShape),
                     ToolItem(Icons.crop_square, 'برواز', _addFrame),
+                    ToolItem(Icons.filter_vintage, 'إطارات منحنية', _collage),
+                    if (_selected?.type == 'collage')
+                      ToolItem(Icons.edit, 'تعديل الإطار',
+                          () => _collage(_selected)),
                     ToolItem(Icons.emoji_emotions, 'إيموجي', _addEmoji),
                     ToolItem(Icons.wallpaper, 'خلفية',
                         () => _open('background')),

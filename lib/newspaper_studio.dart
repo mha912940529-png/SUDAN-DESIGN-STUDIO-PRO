@@ -35,6 +35,8 @@ import 'press/dock.dart';
 import 'press/layers.dart';
 import 'press/masks.dart';
 import 'press/paths.dart';
+import 'collage/studio.dart';
+import 'collage/view.dart';
 import 'press/output.dart';
 import 'press/perspective.dart';
 import 'press/straighten.dart';
@@ -1795,6 +1797,27 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     });
   }
 
+  // إطار صور منحني: يفتح استديوه ثم يوضع في الصفحة عنصراً كغيره
+  Future<void> _collage([Json? old]) async {
+    final data = await Navigator.push<CollageData>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => CollageStudio(
+                initial: old == null
+                    ? newCollage()
+                    : (old['collage'] as Map).cast<String, dynamic>())));
+    if (data == null || !mounted) return;
+    if (old != null) {
+      _apply(() => old['collage'] = data);
+      return;
+    }
+    final side = _doc.contentWidth * 0.9;
+    _insert([
+      box('collage', (_doc.w - side) / 2, max(0, (_doc.h - side) / 2), side,
+          side, {'collage': data, 'tight': false}),
+    ]);
+  }
+
   // قص صورة بشكل المسار. الصورة تأخذ مربع المسار وزاويته
   Future<void> _clipToPath(Json path, bool fresh) async {
     final area = Rect.fromLTWH(num_(path, 'x'), num_(path, 'y'),
@@ -1951,6 +1974,12 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       final e = item as Json;
       if (e['type'] == 'image') {
         await precacheImage(FileImage(File(e['path'] as String)), context);
+      } else if (e['type'] == 'collage') {
+        for (final path in collagePhotos(e['collage'] as Map)) {
+          if (mounted && File(path).existsSync()) {
+            await precacheImage(FileImage(File(path)), context);
+          }
+        }
       } else if (e['type'] == 'clipping') {
         for (final path in clippingImages(e)) {
           await ClipPhotos.instance.load(path);
@@ -2291,9 +2320,13 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         'shapes': (Icons.view_column, 'أعمدة/شكل', () => _openDock('shapes')),
       for (final (key, label, icon) in dockTools)
         // المسار له أدواته، وأدوات الصورة لا تنطبق عليه
-        if (e['type'] == 'path'
-            ? !const ['mask', 'persp', 'stroke', 'cut'].contains(key)
-            : key != 'path')
+        if (switch (e['type']) {
+          'path' => !const ['mask', 'persp', 'stroke', 'cut'].contains(key),
+          // تلوين الإطار وقصه من استديوه
+          'collage' =>
+            !const ['path', 'mask', 'stroke', 'cut', 'color'].contains(key),
+          _ => key != 'path',
+        })
           key: (icon, label, () => _openDock(key)),
       if (e['type'] == 'text')
         'type': (
@@ -2305,6 +2338,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
                 _quickColors = false;
               })
         ),
+      if (e['type'] == 'collage')
+        'frames': (Icons.filter_vintage, 'تعديل الإطار', () => _collage(e)),
       if (e['type'] == 'clipping')
         'clip': (Icons.edit_note, 'القصاصة', () => _editClipping(e)),
       'layers': (Icons.layers, 'الطبقات', _openLayers),
@@ -2396,7 +2431,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             : HitTestBehavior.opaque,
         onTap: tap,
         onDoubleTap: () {
-          if (e['type'] == 'text') {
+          if (e['type'] == 'collage') {
+            select();
+            _collage(e);
+          } else if (e['type'] == 'text') {
             _editText(e);
           } else if (e['type'] == 'clipping') {
             select();
@@ -3315,6 +3353,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.gradient, 'تلاشي',
               () => _needSelection(_fadeSheet, 'image')),
           _tool(Icons.collections_bookmark, 'عناصر PNG', () => _elements()),
+          _tool(Icons.filter_vintage, 'إطارات منحنية', _collage),
           _tool(Icons.crop, 'قص الصورة', _crop),
           _tool(Icons.filter_drama, 'ظل',
               () => _needSelection(_shadowSheet)),
@@ -3668,7 +3707,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   // ترتيب أدوات العنصر المحدد
   static const _elementOrder = [
-    'path', 'shapes', 'mask', 'cut', 'persp', 'clip',
+    'frames', 'path', 'shapes', 'mask', 'cut', 'persp', 'clip',
     'opacity', 'color', 'stroke', 'type',
     'position', 'layers',
   ];

@@ -129,7 +129,7 @@ void resizeElement(Json e, int sx, int sy, Offset delta,
 const minSide = 10.0;
 
 // العناصر التي يُرسم محتواها بنسبته الأصلية ثم يمتد مع المربع، فلا يُقص
-const _stretchable = {'image', 'scene', 'quote', 'clipping'};
+const _stretchable = {'image', 'scene', 'quote', 'clipping', 'collage'};
 
 // يحفظ المقاس الأصلي مرة واحدة قبل أول تغيير
 void beginTransform(Json e) {
