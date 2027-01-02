@@ -1827,10 +1827,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           box('image', 0, 0, 1, 1,
               {'path': file, 'fit': 'cover', 'tight': false});
       image
-        ..['x'] = area.left
-        ..['y'] = area.top
-        ..['w'] = area.width
-        ..['h'] = area.height
+        ..['x'] = path['x']
+        ..['y'] = path['y']
+        ..['w'] = path['w']
+        ..['h'] = path['h']
         ..['angle'] = num_(path, 'angle')
         ..['flipX'] = path['flipX'] == true
         ..['flipY'] = path['flipY'] == true
