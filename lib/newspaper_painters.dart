@@ -14,6 +14,7 @@ import 'newspaper_model.dart';
 import 'collage/view.dart';
 import 'press/paths.dart';
 import 'press/effects.dart';
+import 'press/fx.dart';
 import 'press/page_header.dart';
 import 'quote_marks.dart';
 import 'scenes.dart';
@@ -383,7 +384,9 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
     case 'image':
       return sticker(
           e,
-          _stretched(
+          applyFx(
+              e,
+              _stretched(
         e,
         placedImage(
           e,
@@ -395,7 +398,7 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
                 const Icon(Icons.broken_image, color: Colors.grey),
           ),
         ),
-      ));
+      )));
     case 'scene':
       return _stretched(
         e,

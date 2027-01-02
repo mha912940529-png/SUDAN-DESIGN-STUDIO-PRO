@@ -35,6 +35,7 @@ import 'press/dock.dart';
 import 'press/layers.dart';
 import 'press/masks.dart';
 import 'press/cut_editor.dart';
+import 'press/fx.dart';
 import 'press/header_studio.dart';
 import 'press/page_header.dart';
 import 'press/paths.dart';
@@ -2033,6 +2034,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       final e = item as Json;
       if (e['type'] == 'image') {
         await precacheImage(FileImage(File(e['path'] as String)), context);
+        final second = fxImage(e);
+        if (second != null && mounted && File(second).existsSync()) {
+          await precacheImage(FileImage(File(second)), context);
+        }
       } else if (e['type'] == 'collage') {
         for (final path in collagePhotos(e['collage'] as Map)) {
           if (mounted && File(path).existsSync()) {
@@ -2390,13 +2395,17 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       for (final (key, label, icon) in dockTools)
         // المسار له أدواته، وأدوات الصورة لا تنطبق عليه
         if (switch (e['type']) {
-          'path' => !const ['mask', 'persp', 'stroke', 'cut'].contains(key),
+          'path' => !const ['mask', 'persp', 'stroke', 'cut', 'fx'].contains(key),
           // تلوين الإطار وقصه من استديوه
           'collage' =>
-            !const ['path', 'mask', 'stroke', 'cut', 'color'].contains(key),
+            !const ['path', 'mask', 'stroke', 'cut', 'color', 'fx']
+                .contains(key),
           'header' =>
-            !const ['path', 'mask', 'stroke', 'cut', 'color'].contains(key),
-          _ => key != 'path',
+            !const ['path', 'mask', 'stroke', 'cut', 'color', 'fx']
+                .contains(key),
+          // التأثيرات للصور
+          'image' => key != 'path',
+          _ => key != 'path' && key != 'fx',
         })
           key: (icon, label, () => _openDock(key)),
       if (e['type'] == 'text')
@@ -3426,6 +3435,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.swap_horiz, 'استبدال الصورة', _replaceImage),
           _tool(Icons.content_cut, 'قص العنصر',
               () => _needSelection(_cutout, 'image')),
+          _tool(Icons.auto_awesome, 'تأثيرات',
+              () => _needSelection((_) => _openDock('fx'), 'image')),
           _tool(Icons.palette, 'تلوين العنصر',
               () => _needSelection((_) => _showColor(null))),
           _tool(Icons.wrap_text, 'التفاف النص', _wrapMenu),
@@ -3787,7 +3798,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   // ترتيب أدوات العنصر المحدد
   static const _elementOrder = [
-    'header', 'frames', 'path', 'shapes', 'mask', 'cut', 'persp', 'clip',
+    'header', 'frames', 'path', 'shapes', 'fx', 'mask', 'cut', 'persp', 'clip',
     'opacity', 'color', 'stroke', 'type',
     'position', 'layers',
   ];

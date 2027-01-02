@@ -234,7 +234,7 @@ Widget extruded(Map<String, dynamic> e, Widget child) {
 
 // كل خصائص المظهر التي يزيلها زر «إعادة الأصل»
 const lookKeys = [
-  'outline', 'outlineColor', 'cutShadow', //
+  'outline', 'outlineColor', 'cutShadow', 'fx', //
   'mask', 'imgZoom', 'imgX', 'imgY', 'imgAngle', 'opacity', 'persp', 'border', 'borderColor', 'borderStyle', 'radius', //
   'innerShadow', 'shadow', 'tint', 'tintAmount', 'clipShape',
   'flipX', 'flipY', 'angle', 'gradient', 'fade', 'tiltX', 'tiltY', 'depth',

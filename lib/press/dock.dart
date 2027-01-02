@@ -6,6 +6,7 @@ import '../settings/store.dart';
 import '../shapes.dart';
 import '../shadow.dart';
 import '../story/controls.dart';
+import 'fx.dart';
 import 'masks.dart';
 import 'paths.dart';
 import 'perspective.dart';
@@ -21,6 +22,7 @@ const dockTools = <(String, String, IconData)>[
   ('color', 'تلوين', Icons.palette),
   ('cut', 'القص', Icons.content_cut),
   ('path', 'المسار', Icons.gesture),
+  ('fx', 'تأثيرات', Icons.auto_awesome),
 ];
 
 // ما تحتاجه اللوحات من المحرر
@@ -1155,6 +1157,129 @@ class _DockPanelState extends State<DockPanel> {
     ]);
   }
 
+  // ───── التأثيرات ─────
+
+  Fx? get _fxData => (e['fx'] as Map?)?.cast<String, dynamic>();
+
+  void _fx(String key, Object? value) => host.edit('fx-$key', () {
+        e['fx'] = <String, dynamic>{...?_fxData, key: value};
+      });
+
+  Future<void> _fxImage() async {
+    final path = await host.pickImage();
+    if (path != null && mounted) _fx('image', path);
+  }
+
+  Widget _fxPanel() {
+    final fx = _fxData;
+    final kind = fxKinds[fx?['type']];
+    return ListView(padding: EdgeInsets.zero, children: [
+      PickRow([
+        PickTile(
+            key: const ValueKey('dock-fx-none'),
+            label: 'بدون',
+            icon: Icons.block,
+            on: kind == null,
+            onTap: () => host.edit('fx', () => e.remove('fx'))),
+        for (final entry in fxKinds.entries)
+          PickTile(
+              key: ValueKey('dock-fx-${entry.key}'),
+              label: entry.value.name,
+              icon: entry.value.icon,
+              on: fx?['type'] == entry.key,
+              // الصورة الثانية المختارة تبقى عند تبديل التأثير
+              onTap: () => host.edit(
+                  'fx',
+                  () => e['fx'] = <String, dynamic>{
+                        'type': entry.key,
+                        if (fx?['image'] != null) 'image': fx!['image'],
+                      })),
+      ]),
+      if (kind != null) ...[
+        if (kind.image)
+          Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+            FilledButton.icon(
+              key: const ValueKey('dock-fx-image'),
+              onPressed: _fxImage,
+              icon: const Icon(Icons.add_photo_alternate, size: 18),
+              label: Text(fx!['image'] == null
+                  ? 'اختر الصورة الثانية'
+                  : 'تغيير الصورة الثانية'),
+            ),
+            if (fx['image'] != null)
+              TextButton(
+                  onPressed: () => host.edit(
+                      'fx',
+                      () => e['fx'] = <String, dynamic>{...fx}
+                        ..remove('image')),
+                  child: const Text('إزالتها')),
+          ]),
+        if (kind.text)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextFormField(
+              key: ValueKey('dock-fx-text-${e['id']}'),
+              initialValue: (fx!['text'] ?? '') as String,
+              textAlign: TextAlign.center,
+              decoration: const InputDecoration(
+                  isDense: true, hintText: 'اكتب الكلمة أو الرقم'),
+              onChanged: (v) => _fx('text', v),
+            ),
+          ),
+        for (final choice in kind.choices.entries)
+          _chips(
+              {for (final (i, n) in choice.value.indexed) '$i': n},
+              '${fx![choice.key] ?? 0}',
+              (v) => _fx(choice.key, int.parse(v)),
+              'fx-${choice.key}'),
+        for (final (key, label, min, max, _) in kind.bars)
+          _bar('fx-$key', label, Icons.tune, min, max,
+              step: max - min >= 8 ? 1 : (max > 4 ? 1 : 0.05),
+              value: fxValue(fx!, key).clamp(min, max),
+              show: (v) => max > 4 ? '${v.round()}' : '${(v * 100).round()}%',
+              change: (v) => _fx(key, v)),
+        for (final (key, label, _) in kind.colors) ...[
+          Text(label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11)),
+          Wrap(alignment: WrapAlignment.center, children: [
+            for (final c in const [
+              0xFFFFFFFF, 0xFF111827, 0xFFD4AF37, 0xFFC0C0C0, 0xFFE53935, //
+              0xFF1E88E5, 0xFF43A047, 0xFF8E24AA, 0xFFFF6D00, 0xFF5D4037,
+            ])
+              InkWell(
+                key: ValueKey('dock-fx-$key-$c'),
+                onTap: () => _fx(key, c),
+                child: Container(
+                  width: 27,
+                  height: 27,
+                  margin: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                      color: Color(c),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: fxColor(fx!, key) == c
+                              ? chromeAccent
+                              : Colors.grey,
+                          width: fxColor(fx, key) == c ? 3 : 1)),
+                ),
+              ),
+          ]),
+        ],
+        if (kind.seed)
+          Center(
+            child: TextButton.icon(
+              key: const ValueKey('dock-fx-seed'),
+              onPressed: () =>
+                  _fx('seed', ((fx!['seed'] ?? 7) as int) + 13),
+              icon: const Icon(Icons.casino, size: 18),
+              label: const Text('شكل آخر'),
+            ),
+          ),
+      ],
+    ]);
+  }
+
   // ───── القص ─────
 
   Widget _cut() => ListView(padding: EdgeInsets.zero, children: [
@@ -1279,6 +1404,7 @@ class _DockPanelState extends State<DockPanel> {
               child: switch (widget.tool) {
                 'mask' => _mask(),
                 'path' => _path(),
+                'fx' => _fxPanel(),
                 'opacity' => _opacity(),
                 'persp' => _perspective(),
                 'position' => _position(),
