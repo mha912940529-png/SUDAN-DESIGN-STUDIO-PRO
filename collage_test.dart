@@ -276,7 +276,12 @@ void main() {
         for (var i = 0; i < count; i++)
           '$i': <String, dynamic>{'path': paths[(i + n) % paths.length]}
       };
-      if (n.isOdd) {
+      if (n % 3 == 2) {
+        d['pieces'] = <String, dynamic>{
+          for (var i = 0; i < count; i++)
+            '$i': <String, dynamic>{'c': pieceColors[i % pieceColors.length]}
+        };
+      } else if (n.isOdd) {
         d['rings'] = [
           {'c': 0xFFD4AF37, 'w': 0.012}
         ];

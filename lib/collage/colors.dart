@@ -14,7 +14,7 @@ const collagePalettesKey = 'collage_palettes';
 const _styleKeys = [
   'line', 'line_grad', 'lineW', 'edge', 'edge_grad', 'edgeW', 'sep',
   'sep_grad', 'bg', 'bg_grad', 'gap', 'shadow', 'shadowColor', 'inner',
-  'innerColor', 'rings', 'pieces'
+  'innerColor', 'rings', 'pieces', 'pieceW'
 ];
 
 CollageData styleOf(CollageData d) => (jsonDecode(jsonEncode({
@@ -35,11 +35,22 @@ const pieceColors = [
   0xFF1E88E5, 0xFF5E35B1, 0xFFD81B60
 ];
 
+// مجموعات جاهزة: كل إطار في الشكل يأخذ لوناً منها بالترتيب
+const pieceSets = <String, List<int>>{
+  'قوس قزح': pieceColors,
+  'دافئ': [0xFFB71C1C, 0xFFE53935, 0xFFFB8C00, 0xFFFFB300],
+  'بارد': [0xFF0D47A1, 0xFF1E88E5, 0xFF00ACC1, 0xFF00897B],
+  'ملكي': [0xFF4A148C, 0xFFD4AF37, 0xFF1A237E, 0xFFD4AF37],
+  'ذهبي': [0xFF8D6708, 0xFFD4AF37, 0xFFF2D675, 0xFFB8860B],
+  'باستيل': [0xFFF48FB1, 0xFF90CAF9, 0xFFA5D6A7, 0xFFFFCC80, 0xFFCE93D8],
+  'أرضي': [0xFF5D4037, 0xFF8D6E63, 0xFF33691E, 0xFFBF8040],
+};
+
 const _targets = {
   'line': 'الخط',
   'edge': 'الحدود',
   'sep': 'الفواصل',
-  'piece': 'القطعة',
+  'piece': 'إطار واحد',
   'bg': 'الخلفية',
   'shadowColor': 'الظل الخارجي',
   'innerColor': 'الظل الداخلي',
@@ -216,7 +227,7 @@ class _CollageColorsState extends State<CollageColors> {
       return const [
         Padding(
           padding: EdgeInsets.all(10),
-          child: Text('المس قطعة في المعاينة لتلوينها وحدها',
+          child: Text('المس إطاراً في المعاينة لتلوينه وحده',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
         )
       ];
@@ -260,7 +271,7 @@ class _CollageColorsState extends State<CollageColors> {
                 d.remove('${t}_grad');
               }), icon: Icons.block, on: color == 0),
         if (t == 'piece' && pieceOf(d, widget.slot!) != null)
-          _chip('piece-clear', 'مثل الإطار',
+          _chip('piece-clear', 'مثل الباقي',
               () => widget.onChange(
                   () => (d['pieces'] as Map).remove('${widget.slot}')),
               icon: Icons.restart_alt),
@@ -349,6 +360,63 @@ class _CollageColorsState extends State<CollageColors> {
     ];
   }
 
+  void _colorPieces(List<int> colors) => widget.onChange(() {
+        d['pieces'] = <String, dynamic>{
+          for (var i = 0; i < widget.slotCount; i++)
+            '$i': <String, dynamic>{'c': colors[i % colors.length]}
+        };
+      });
+
+  // أول ما يظهر في اللوحة: تلوين كل إطار بلون
+  List<Widget> _sets() => [
+        const Padding(
+          padding: EdgeInsets.all(4),
+          child: Text('كل إطار بلون: اختر مجموعة، أو المس إطاراً ولوّنه وحده',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        ),
+        Wrap(alignment: WrapAlignment.center, children: [
+          for (final (n, set) in pieceSets.entries.indexed)
+            InkWell(
+              key: ValueKey(n == 0 ? 'collage-rainbow' : 'collage-set-$n'),
+              onTap: () => _colorPieces(set.value),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: SweepGradient(colors: [
+                        for (final c in set.value) ...[Color(c), Color(c)]
+                      ], stops: [
+                        for (var i = 0; i < set.value.length; i++) ...[
+                          i / set.value.length,
+                          (i + 1) / set.value.length
+                        ]
+                      ]),
+                    ),
+                  ),
+                  Text(set.key, style: const TextStyle(fontSize: 10)),
+                ]),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(2),
+            child: _chip(
+                'pieces-clear',
+                'لون موحد',
+                () => widget
+                    .onChange(() => d['pieces'] = <String, dynamic>{}),
+                icon: Icons.format_color_reset),
+          ),
+        ]),
+        if ((d['pieces'] as Map?)?.isNotEmpty ?? false)
+          _slider('piece-width', 'عرض الإطار الملوّن',
+              cNum(d, 'pieceW', 0.024), 0.05, (v) => d['pieceW'] = v),
+      ];
+
   Future<void> _copy() async {
     await (await SharedPreferences.getInstance())
         .setString(collageStyleKey, jsonEncode(styleOf(d)));
@@ -383,6 +451,14 @@ class _CollageColorsState extends State<CollageColors> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
+        ..._sets(),
+        // عند لمس إطار تظهر ألوانه مباشرة
+        if (widget.target == 'piece' && widget.slot != null) ...[
+          Text('لون الإطار رقم ${widget.slot! + 1}',
+              style: const TextStyle(fontSize: 12)),
+          ..._editor(),
+        ],
+        const Divider(height: 12),
         Wrap(alignment: WrapAlignment.center, children: [
           for (final t in _targets.entries)
             _chip('target-${t.key}', t.value, () => widget.onTarget(t.key),
@@ -404,20 +480,9 @@ class _CollageColorsState extends State<CollageColors> {
               widget.onTarget('ring$n');
             }, icon: Icons.add_circle_outline),
         ]),
-        ..._editor(),
+        if (!(widget.target == 'piece' && widget.slot != null)) ..._editor(),
         const Divider(height: 12),
         Wrap(alignment: WrapAlignment.center, children: [
-          _chip('rainbow', 'لوّن كل قطعة', () {
-            widget.onChange(() => d['pieces'] = <String, dynamic>{
-                  for (var i = 0; i < widget.slotCount; i++)
-                    '$i': <String, dynamic>{
-                      'c': pieceColors[i % pieceColors.length]
-                    }
-                });
-          }, icon: Icons.looks),
-          _chip('pieces-clear', 'توحيد القطع',
-              () => widget.onChange(() => d['pieces'] = <String, dynamic>{}),
-              icon: Icons.format_color_reset),
           _chip('copy', 'نسخ التنسيق', _copy, icon: Icons.copy),
           _chip('paste', 'لصق التنسيق', _paste, icon: Icons.paste),
           _chip('save-palette', 'حفظ في المفضلة', () {

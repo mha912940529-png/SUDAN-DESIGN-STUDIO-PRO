@@ -269,8 +269,9 @@ class _Over extends CustomPainter {
     }
     for (final (i, s) in slots.indexed) {
       final piece = pieceOf(d, i);
-      // خط القطعة الملونة عريض بما يكفي ليظهر لونها فوق الصورة
-      final w = piece == null ? width : max(width, side * 0.016);
+      // الإطار الملوّن للقطعة عريض حتى يظهر لونه حول الصورة
+      final w =
+          piece == null ? width : max(width, cNum(d, 'pieceW', 0.024) * side);
       if (w <= 0) continue;
       final line = Paint()
         ..style = PaintingStyle.stroke

@@ -532,7 +532,11 @@ class _CollageStudioState extends State<CollageStudio> {
           ]),
           SizedBox(
             height: min(260, tall * 0.3),
-            child: ListView(key: ValueKey('panel-$_tab'), children: _panel()),
+            // لمس إطار آخر يعيد لوحة الألوان إلى أعلاها
+            child: ListView(
+                key: ValueKey(
+                    'panel-$_tab-${_tab == 'colors' ? _slot : ''}'),
+                children: _panel()),
           ),
         ]),
       ),
