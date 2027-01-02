@@ -166,16 +166,13 @@ class _Under extends CustomPainter {
       }
       width -= cNum(r, 'w') * side;
     }
-    for (final (i, s) in slots.indexed) {
-      if (edge <= 0) break;
-      final piece = pieceOf(d, i);
-      canvas.drawPath(
-          s,
-          paintWith(
-              _stroke(edge * 2),
-              (piece?['c'] ?? d['edge']) as int,
-              (piece == null ? d['edge_grad'] : piece['grad']) as Map?,
-              piece == null ? all : s.getBounds().inflate(edge)));
+    // الحد الأبيض يبقى بلونه حتى لا تلتحم القطع الملونة ببعضها
+    if (edge > 0) {
+      final paint = paintWith(
+          _stroke(edge * 2), d['edge'] as int, d['edge_grad'] as Map?, all);
+      for (final s in slots) {
+        canvas.drawPath(s, paint);
+      }
     }
     _separators(canvas, side, all);
     // خلفية كل خانة: لون القطعة إن اختير، وإلا تدرج هادئ
@@ -270,21 +267,21 @@ class _Over extends CustomPainter {
       }
       canvas.restore();
     }
-    if (width > 0) {
-      for (final (i, s) in slots.indexed) {
-        final piece = pieceOf(d, i);
-        final line = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..strokeJoin = StrokeJoin.round;
-        canvas.drawPath(
-            s,
-            piece == null
-                ? paintWith(
-                    line, d['line'] as int, d['line_grad'] as Map?, all)
-                : paintWith(line, piece['c'] as int, piece['grad'] as Map?,
-                    s.getBounds()));
-      }
+    for (final (i, s) in slots.indexed) {
+      final piece = pieceOf(d, i);
+      // خط القطعة الملونة عريض بما يكفي ليظهر لونها فوق الصورة
+      final w = piece == null ? width : max(width, side * 0.016);
+      if (w <= 0) continue;
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w
+        ..strokeJoin = StrokeJoin.round;
+      canvas.drawPath(
+          s,
+          piece == null
+              ? paintWith(line, d['line'] as int, d['line_grad'] as Map?, all)
+              : paintWith(line, piece['c'] as int, piece['grad'] as Map?,
+                  s.getBounds()));
     }
     final at = selected;
     if (at != null && at < slots.length) {
