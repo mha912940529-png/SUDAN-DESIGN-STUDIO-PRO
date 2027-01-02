@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.sudandesign.sudan_design_studio/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.sudandesign.sudan_design_studio/.MainActivity
+TotalTime: 2906
+WaitTime: 3036
+Complete

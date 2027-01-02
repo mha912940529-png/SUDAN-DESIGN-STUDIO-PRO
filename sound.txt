@@ -1,0 +1,20 @@
+01-02 15:10:36.693   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:36.698   691   691 D AvrcpMediaPlayerList: Name of package changed: com.android.nfc
+01-02 15:10:36.932   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:36.932   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.googlequicksearchbox
+01-02 15:10:36.961   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:36.961   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.apps.messaging
+01-02 15:10:37.022   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.022   691   691 D AvrcpMediaPlayerList: Name of package changed: com.android.camera2
+01-02 15:10:37.022   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.022   691   691 D AvrcpMediaPlayerList: Name of package changed: com.android.stk
+01-02 15:10:37.035   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.035   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.apps.wellbeing
+01-02 15:10:37.041   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.041   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.apps.docs
+01-02 15:10:37.048   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.048   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.apps.maps
+01-02 15:10:37.048   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.048   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.gms
+01-02 15:10:37.049   691   691 V AvrcpMediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-02 15:10:37.049   691   691 D AvrcpMediaPlayerList: Name of package changed: com.google.android.gsf
