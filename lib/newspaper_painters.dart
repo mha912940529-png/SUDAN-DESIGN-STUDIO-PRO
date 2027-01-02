@@ -14,6 +14,7 @@ import 'newspaper_model.dart';
 import 'collage/view.dart';
 import 'press/paths.dart';
 import 'press/effects.dart';
+import 'press/page_header.dart';
 import 'quote_marks.dart';
 import 'scenes.dart';
 import 'press/masks.dart';
@@ -425,6 +426,10 @@ Widget _inner(Json e, List<dynamic> items, bool selected) {
       );
     case 'draw':
       return _gradient(e, CustomPaint(painter: _DrawPainter(e)));
+    case 'header':
+      return CustomPaint(
+          painter: HeaderPainter((e['header'] as Map).cast<String, dynamic>()),
+          child: const SizedBox.expand());
     case 'collage':
       return CollageView((e['collage'] as Map).cast<String, dynamic>());
     case 'path':

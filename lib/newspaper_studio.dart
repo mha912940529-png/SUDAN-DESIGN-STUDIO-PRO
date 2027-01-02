@@ -35,6 +35,8 @@ import 'press/dock.dart';
 import 'press/layers.dart';
 import 'press/masks.dart';
 import 'press/cut_editor.dart';
+import 'press/header_studio.dart';
+import 'press/page_header.dart';
 import 'press/paths.dart';
 import 'collage/studio.dart';
 import 'collage/view.dart';
@@ -1798,6 +1800,62 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     });
   }
 
+  // رأس صفحة داخلية: يضاف لهذه الصفحة أو لكل الصفحات بعد الأولى
+  Future<void> _pageHeader([Json? old]) async {
+    final result = await Navigator.push<HeaderResult>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => HeaderStudio(
+                initial: old == null
+                    ? (newHeader()..['number'] = '${_doc.page + 1}')
+                    : (old['header'] as Map).cast<String, dynamic>())));
+    if (result == null || !mounted) return;
+    final data = result.data;
+    final height = _doc.contentWidth * (data['ratio'] as num);
+    Json make(int page) => box(
+        'header',
+        pageMargin,
+        data['flipV'] == true ? _doc.h - pageMargin * 0.4 - height : 8,
+        _doc.contentWidth,
+        height,
+        {
+          'header': <String, dynamic>{...data, 'number': '${page + 1}'},
+        });
+
+    if (result.allPages && _doc.pages.length > 1) {
+      _apply(() {
+        _doc.checkpoint();
+        for (var i = 1; i < _doc.pages.length; i++) {
+          final items = _doc.pages[i] as List<dynamic>;
+          // الرأس السابق في نفس الموضع (أعلى أو أسفل) يُستبدل
+          items.removeWhere((x) =>
+              x['type'] == 'header' &&
+              (x['header']['flipV'] == true) == (data['flipV'] == true));
+          items.add(make(i));
+        }
+        _sel = null;
+      });
+      _message('أضيف الرأس إلى ${_doc.pages.length - 1} صفحة داخلية');
+      return;
+    }
+    if (old != null) {
+      _apply(() {
+        _doc.checkpoint();
+        if (data['ratio'] != old['header']['ratio']) {
+          old['h'] = num_(old, 'w') * (data['ratio'] as num);
+        }
+        old['header'] = data;
+      });
+    } else {
+      final added = make(_doc.page);
+      added['header']['number'] = data['number'];
+      _insert([added]);
+    }
+    if (result.allPages) {
+      _message('لا توجد صفحات داخلية بعد. أضيف الرأس لهذه الصفحة');
+    }
+  }
+
   // إطار صور منحني: يفتح استديوه ثم يوضع في الصفحة عنصراً كغيره
   Future<void> _collage([Json? old]) async {
     final data = await Navigator.push<CollageData>(
@@ -2336,6 +2394,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           // تلوين الإطار وقصه من استديوه
           'collage' =>
             !const ['path', 'mask', 'stroke', 'cut', 'color'].contains(key),
+          'header' =>
+            !const ['path', 'mask', 'stroke', 'cut', 'color'].contains(key),
           _ => key != 'path',
         })
           key: (icon, label, () => _openDock(key)),
@@ -2351,6 +2411,8 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
         ),
       if (e['type'] == 'collage')
         'frames': (Icons.filter_vintage, 'تعديل الإطار', () => _collage(e)),
+      if (e['type'] == 'header')
+        'header': (Icons.web_asset, 'تعديل الرأس', () => _pageHeader(e)),
       if (e['type'] == 'clipping')
         'clip': (Icons.edit_note, 'القصاصة', () => _editClipping(e)),
       'layers': (Icons.layers, 'الطبقات', _openLayers),
@@ -2442,7 +2504,10 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             : HitTestBehavior.opaque,
         onTap: tap,
         onDoubleTap: () {
-          if (e['type'] == 'collage') {
+          if (e['type'] == 'header') {
+            select();
+            _pageHeader(e);
+          } else if (e['type'] == 'collage') {
             select();
             _collage(e);
           } else if (e['type'] == 'text') {
@@ -3333,6 +3398,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
             _tool(Icons.format_quote_outlined, 'خيارات الاقتباس',
                 () => _quoteSheet(_sel!)),
           _tool(Icons.badge, 'الترويسة', _editInfo),
+          _tool(Icons.web_asset, 'رؤوس الصفحات', _pageHeader),
           _tool(Icons.auto_awesome_mosaic, 'توزيع الأخبار', _planNews),
           _tool(Icons.campaign, 'مساعد المانشيت',
               () => _needSelection(_headlineHelper, 'text')),
@@ -3380,6 +3446,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
           _tool(Icons.interests, 'كل الأشكال', _shapes),
         ],
       'decor' => [
+          _tool(Icons.web_asset, 'رؤوس الصفحات', _pageHeader),
           _tool(Icons.content_cut, 'قصاصات صحفية', _clippings),
           if (_sel?['type'] == 'clipping')
             _tool(Icons.edit_note, 'تعديل القصاصة',
@@ -3682,7 +3749,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
     'text': [
       ['فقرة', 'عنوان', 'مانشيت', 'تعليق', 'تعديل النص'],
       ['أعمدة', 'حوار ٣ أعمدة', 'نص في شكل', 'احتواء النص', 'التفاف النص', 'توزيع الأخبار'],
-      ['قوالب نصية', 'قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس', 'خيارات الاقتباس', 'الترويسة', 'مساعد المانشيت'],
+      ['قوالب نصية', 'قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس', 'خيارات الاقتباس', 'الترويسة', 'رؤوس الصفحات', 'مساعد المانشيت'],
       ['ربط بمربع', 'تكملة بصفحة', 'فك الربط'],
     ],
     'font': [
@@ -3696,7 +3763,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
       ['تلوين العنصر', 'تلاشي', 'ظل'],
     ],
     'decor': [
-      ['إطارات', 'إطار الصفحة', 'زوايا زخرفية'],
+      ['رؤوس الصفحات', 'إطارات', 'إطار الصفحة', 'زوايا زخرفية'],
       ['فواصل', 'شارات', 'أختام', 'إيموجي', 'خلفيات'],
       ['قصاصات صحفية', 'تعديل القصاصة', 'علامات الاقتباس'],
       ['علامة مائية', 'رسم حر'],
@@ -3720,7 +3787,7 @@ class _NewspaperStudioState extends State<NewspaperStudio> {
 
   // ترتيب أدوات العنصر المحدد
   static const _elementOrder = [
-    'frames', 'path', 'shapes', 'mask', 'cut', 'persp', 'clip',
+    'header', 'frames', 'path', 'shapes', 'mask', 'cut', 'persp', 'clip',
     'opacity', 'color', 'stroke', 'type',
     'position', 'layers',
   ];

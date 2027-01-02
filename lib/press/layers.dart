@@ -13,6 +13,7 @@ const _typeNames = {
   'frame': 'إطار',
   'path': 'مسار منحني',
   'collage': 'إطار صور منحني',
+  'header': 'رأس صفحة',
   'draw': 'رسم',
   'backdrop': 'خلفية',
   'scene': 'صورة توضيحية',
