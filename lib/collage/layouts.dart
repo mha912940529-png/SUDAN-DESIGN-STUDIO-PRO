@@ -508,6 +508,19 @@ final collageLayouts = <CollageLayout>[
           ]),
 ];
 
+// الحدود الفعلية للمسار: getBounds تشمل نقاط التحكم فتخرج عن الشكل
+Rect tightBounds(Path path) {
+  Rect? box;
+  for (final m in path.computeMetrics()) {
+    for (var i = 0; i <= 48; i++) {
+      final p = m.getTangentForOffset(m.length * i / 48)!.position;
+      final dot = Rect.fromPoints(p, p);
+      box = box?.expandToInclude(dot) ?? dot;
+    }
+  }
+  return box ?? path.getBounds();
+}
+
 CollageLayout layoutById(String? id) => collageLayouts.firstWhere(
     (l) => l.id == id,
     orElse: () => collageLayouts.first);

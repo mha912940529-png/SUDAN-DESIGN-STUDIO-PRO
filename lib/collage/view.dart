@@ -73,7 +73,7 @@ List<Path> collageSlots(CollageData d, double side) {
   return [
     for (final slot in raw)
       () {
-        final centre = slot.getBounds().center;
+        final centre = tightBounds(slot).center;
         final away = (centre - const Offset(0.5, 0.5)) * spread;
         final m = Matrix4.identity()
           ..translate(side / 2, side / 2)
@@ -332,7 +332,7 @@ class CollageView extends StatelessWidget {
       });
 
   Widget _slot(int i, Path slot, Map? photo, double side) {
-    final r = slot.getBounds();
+    final r = tightBounds(slot);
     if (r.isEmpty) return const SizedBox.shrink();
     Widget child;
     if (photo == null) {

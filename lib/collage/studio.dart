@@ -288,7 +288,7 @@ class _CollageStudioState extends State<CollageStudio> {
                 onScaleUpdate: (u) {
                   final photo = _photo;
                   if (photo == null) return;
-                  final r = collageSlots(d, _side)[_slot!].getBounds();
+                  final r = tightBounds(collageSlots(d, _side)[_slot!]);
                   setState(() {
                     final raw = d['photos']['$_slot'] as Map;
                     if (u.pointerCount > 1) {

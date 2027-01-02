@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../color_studio.dart';
-import '../story/controls.dart' show Swatches;
+import '../tools_data.dart';
 import 'view.dart';
 
 const collageStyleKey = 'collage_style';
@@ -226,7 +226,28 @@ class _CollageColorsState extends State<CollageColors> {
     final colors = (grad?['colors'] as List?)?.cast<int>();
     final ring = t.startsWith('ring') ? int.parse(t.substring(4)) : null;
     return [
-      Swatches(current: color | 0xFF000000, onPick: _set),
+      Wrap(alignment: WrapAlignment.center, children: [
+        for (final c in {...pieceColors, ...palette})
+          InkWell(
+            key: ValueKey('swatch-$c'),
+            onTap: () => _set(c),
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 30,
+              height: 30,
+              margin: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Color(c),
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: color != 0 && c == color | 0xFF000000
+                        ? Colors.amber
+                        : Colors.grey.withOpacity(0.6),
+                    width: color != 0 && c == color | 0xFF000000 ? 3 : 1),
+              ),
+            ),
+          ),
+      ]),
       Wrap(alignment: WrapAlignment.center, children: [
         _chip('custom', 'لون مخصص', () async {
           final c = await pickColorStudio(

@@ -64,7 +64,7 @@ void main() {
         final slots = layout.slots(gap);
         expect(slots.length, greaterThan(1), reason: layout.id);
         for (final (i, s) in slots.indexed) {
-          final r = s.getBounds();
+          final r = tightBounds(s);
           final reason = '${layout.id} #$i gap=$gap $r';
           expect(r.isEmpty, isFalse, reason: reason);
           expect(r.left, greaterThan(-0.06), reason: reason);
