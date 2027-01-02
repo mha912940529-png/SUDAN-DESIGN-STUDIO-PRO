@@ -83,7 +83,7 @@ void main() {
       }
       await loader.load();
     });
-    tester.view.physicalSize = Size(columns * 300.0, rows * 260.0);
+    tester.view.physicalSize = Size(columns * 300.0, rows * 280.0);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const SizedBox());
@@ -104,7 +104,7 @@ void main() {
                   for (final (i, v) in variants.indexed)
                     SizedBox(
                       width: 300,
-                      height: 260,
+                      height: 280,
                       child: Column(children: [
                         const SizedBox(height: 8),
                         SizedBox(
