@@ -153,13 +153,6 @@ Path _round(double l, double t, double r, double b, double radius) => Path()
   ..addRRect(RRect.fromRectAndRadius(
       Rect.fromLTRB(l, t, r, b), Radius.circular(radius)));
 
-Path _star(double outer, double inner, int points,
-        [Offset c = const Offset(0.5, 0.53)]) =>
-    _poly([
-      for (var i = 0; i < points * 2; i++)
-        _at(c, i.isEven ? outer : inner, -90 + 180 / points * i)
-    ]);
-
 Path _hexagon(Offset c, double r) =>
     _poly([for (var i = 0; i < 6; i++) _at(c, r, 60.0 * i)]);
 
